@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="marblocks-title">
+  <title id="marblocks-title">marblocks</title>
+  <defs>
+    <linearGradient id="marblocks-ground" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f3b"/>
+      <stop offset="1" stop-color="#3a2a6b"/>
+    </linearGradient>
+    <linearGradient id="marblocks-active" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <clipPath id="marblocks-clip">
+      <rect x="8" y="8" width="112" height="112" rx="26"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#marblocks-ground)"/>
+  <g clip-path="url(#marblocks-clip)" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-opacity="0.09" stroke-width="2">
+    <path d="M-4 44 C 24 30, 40 62, 70 46 S 112 20, 134 38"/>
+    <path d="M-6 96 C 22 82, 46 112, 78 94 S 116 78, 136 92"/>
+    <path d="M30 -4 C 44 22, 22 44, 40 70 S 58 110, 46 134"/>
+  </g>
+  <rect x="38" y="30" width="62" height="16" rx="8" fill="#ffffff" fill-opacity="0.92"/>
+  <rect x="38" y="56" width="52" height="16" rx="8" fill="url(#marblocks-active)"/>
+  <rect x="38" y="82" width="38" height="16" rx="8" fill="#ffffff" fill-opacity="0.45"/>
+  <g fill="#c4b5fd">
+    <circle cx="24" cy="60" r="2.4"/>
+    <circle cx="30" cy="60" r="2.4"/>
+    <circle cx="24" cy="68" r="2.4"/>
+    <circle cx="30" cy="68" r="2.4"/>
+  </g>
+  <rect x="94" y="54" width="3" height="20" rx="1.5" fill="#ffffff"/>
+</svg>

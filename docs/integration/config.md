@@ -1,0 +1,86 @@
+---
+title: Host callbacks
+description: The config fields the engine calls to ask the host for data, such as search results, media, dates, coordinates and polls.
+tags: [config, callbacks, media, mentions, polls]
+order: 1
+---
+
+A host callback is a field on the engine config that the engine calls when it needs something only the host has. Each returns its answer, most of them as a promise. A field the host leaves out turns the feature that needs it off.
+
+## Usage
+
+### Pass the callbacks to the engine
+
+```ts
+import { createBlockEditor } from "@nimling/marblocks";
+
+const engine = createBlockEditor({
+  searchMentions: (query) => api.searchPeople(query),
+  requestMedia: (kind, current) => openMediaPicker(kind, current),
+  requestDate: (current, anchor) => openDatePicker(current, anchor),
+  resolveCoordinates: (address) => geocode(address),
+});
+```
+
+### Pass the callbacks to the mounted editor
+
+`MarBlockEditor` takes every callback on this page as a prop under the same name and hands it to the engine it creates.
+
+```vue
+<MarBlockEditor
+  v-model="value"
+  :search-mentions="searchPeople"
+  :request-media="openMediaPicker"
+  :request-date="openDatePicker"
+/>
+```
+
+### Pass the callbacks to a reader
+
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue reader takes `resolveArticle` and `resolveRecordingUrl` as well.
+
+## Requests
+
+A request asks the host to let the person choose something.
+
+| Field | Signature | Description |
+|---|---|---|
+| `requestMedia` | `(kind, current?) => Promise<MarMediaAsset \| null>` | Opens the host media picker for an image, video, audio, pdf or file. Resolves to `null` on cancel |
+| `requestDate` | `(current, anchor?) => Promise<Date \| null \| undefined>` | Opens the host date and time picker for the countdown target. Resolves to `undefined` on cancel and `null` to clear |
+| `uploadFile` | `(file, documentId?) => Promise<AssetRef>` | Stores a dropped or pasted file and resolves to its asset |
+| `createPageBlock` | `(name) => Promise<PageRef \| null>` | Creates a page when a page block is inserted |
+| `createPoll` | `(question, options) => Promise<PollRef \| null>` | Creates the poll behind a poll block |
+
+## Searches
+
+| Field | Signature | Description |
+|---|---|---|
+| `searchMentions` | `(query) => Promise<MentionItem[]>` | Suggestions after `@` |
+| `searchPages` | `(query) => Promise<PageRef[]>` | Suggestions for a page block |
+| `searchArticles` | `(query) => Promise<MarArticleBlockRef[]>` | Suggestions for an article block |
+
+## Lookups
+
+| Field | Signature | Description |
+|---|---|---|
+| `resolveLinkPreview` | `(url) => Promise<Record<string, unknown>>` | Title, description and image of a link, for bookmark blocks and link cards |
+| `resolveArticle` | `(articleId) => Promise<MarArticleBlockRef>` | The current entry of an article block |
+| `resolvePoll` | `(pollId) => Promise<PollData>` | Question, options and tallies of a poll |
+| `votePoll` | `(pollId, optionIndex) => Promise<PollData>` | Casts a vote and returns the tallies |
+| `updatePoll` | `(pollId, patch) => Promise<void>` | Stores an edited question or option list |
+| `resolveCoordinates` | `(address) => Promise<Coordinates \| null>` | Latitude and longitude of an address, for the map block |
+| `resolveRecordingUrl` | `(recId) => string` | The audio url of a recording, for the download option of the recorder block |
+
+## Values
+
+| Field | Type | Description |
+|---|---|---|
+| `contentType` | `"json" \| "html" \| "markdown"` | How a string value is read and emitted |
+| `type` | `"document" \| "template"` | A template sets the edit modes and a document enforces them |
+| `placeholder` | `string` | Hint on an empty paragraph |
+| `slashCommands` | `SlashCommand[]` | The command set of the slash menu |
+| `mentionTypes` | `string[]` | The mention types the host opens. A mention of any other type stays inert |
+| `audioSocketUrl` | `string` | Socket endpoint of the recorder block |
+| `createAudioSocket` | `() => WebSocket` | Factory for the recorder socket |
+| `countdownLabels` | `CountdownLabels` | Translated unit labels of the countdown block |
+| `openAsset` | `(assetId) => void` | Opens an asset from a file block |

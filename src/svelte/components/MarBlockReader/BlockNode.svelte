@@ -1,0 +1,118 @@
+<script lang="ts">
+  import type { Component } from "svelte";
+  import type { MarBlock } from "@/model/types";
+  import { contentShapeOf, isTextKind } from "@/model/schema";
+  import { childIds } from "@/model/tree";
+  import { blockAttrs, blockTag, READONLY_LINK_TYPES, readonlyMeta } from "@/render/nodeProps";
+  import type { IconType } from "@/types/icon.types";
+  import BlockIcon from "./BlockIcon.svelte";
+  import BlockText from "./BlockText.svelte";
+  import BlockTree from "./BlockTree.svelte";
+  import { readerContext } from "./reader";
+  import { hasBlockView, loadBlockView, loadedBlockView, resolveBlockPart } from "./views";
+
+  const { block, headingNumber }: { block: MarBlock; headingNumber?: string } = $props();
+
+  const ctx = readerContext();
+
+  const Checkbox = resolveBlockPart("checkbox")?.component;
+
+  const shape = $derived(contentShapeOf(block));
+  const text = $derived(isTextKind(block.kind));
+  const leaf = $derived(shape === "none" || (shape === "delta" && !text));
+  const readonlyLink = $derived(leaf && READONLY_LINK_TYPES.has(block.kind));
+  const link = $derived(readonlyMeta(block));
+  const linkDisplay = $derived(String(block.options.readonlyDisplay ?? "link"));
+  const attrs = $derived(blockAttrs(block, "mar-block-edit-block"));
+
+  let View = $state<Component<any> | undefined>(loadedBlockView(block.kind));
+
+  $effect(() => {
+    const kind = block.kind;
+    if (readonlyLink || !hasBlockView(kind)) {
+      View = undefined;
+      return;
+    }
+    View = loadedBlockView(kind);
+    if (View) return;
+    let live = true;
+    void loadBlockView(kind).then((view) => {
+      if (live) View = view;
+    });
+    return () => {
+      live = false;
+    };
+  });
+
+  const toggleHeading = () => ctx.update(block.id, { collapsed: !block.options.collapsed });
+</script>
+
+{#snippet content()}
+  {#if text}
+    <BlockText {block} />
+  {:else}
+    <BlockTree ids={childIds(block)} />
+  {/if}
+{/snippet}
+
+{#if readonlyLink}
+  {#if linkDisplay === "hidden"}
+    <span data-block-id={block.id} style="display:none"></span>
+  {:else}
+    <div data-block-id={block.id} class="mar-be-readonly" contenteditable="false">
+      {#if linkDisplay === "icon" || !link.href}
+        <span class="mar-be-readonly-link mar-be-readonly-plain">
+          <BlockIcon icon={link.icon as IconType} class="mar-block-reader-link-icon" />
+          <span>{link.label}</span>
+        </span>
+      {:else}
+        <a class="mar-be-readonly-link" href={link.href} target="_blank" rel="noopener">
+          <BlockIcon icon={link.icon as IconType} class="mar-block-reader-link-icon" />
+          <span>{link.label}</span>
+        </a>
+      {/if}
+    </div>
+  {/if}
+{:else if View}
+  <View {block} children={leaf ? undefined : content} />
+{:else if hasBlockView(block.kind)}
+  <div data-block-id={block.id} class="mar-block-edit-block"></div>
+{:else if leaf}
+  <svelte:element this={blockTag(block)} {...attrs} contenteditable="false"></svelte:element>
+{:else if block.kind === "heading"}
+  <div class="mar-heading-wrap">
+    <BlockText {block} {headingNumber} />
+    <button
+      type="button"
+      contenteditable="false"
+      class={["mar-heading-toggle", block.options.collapsed ? "mar-heading-toggle-collapsed" : ""]}
+      onmousedown={(e) => e.preventDefault()}
+      onclick={toggleHeading}
+    >
+      <BlockIcon icon="chevron-down" class="mar-block-reader-heading-icon" />
+    </button>
+  </div>
+{:else if text}
+  <BlockText {block} />
+{:else if block.kind === "taskItem"}
+  <li {...attrs} data-checked={block.options.checked === true ? "true" : "false"}>
+    {#if Checkbox}
+      <Checkbox value={block.options.checked === true} disabled class="mar-task-check" />
+    {:else}
+      <input type="checkbox" checked={block.options.checked === true} disabled class="mar-task-check" />
+    {/if}
+    <div class="mar-task-content"><BlockTree ids={childIds(block)} /></div>
+  </li>
+{:else}
+  <svelte:element this={blockTag(block)} {...attrs}><BlockTree ids={childIds(block)} /></svelte:element>
+{/if}
+
+<style>
+  :global(.mar-block-reader-link-icon) {
+    font-size: 1.1429em;
+  }
+
+  :global(.mar-block-reader-heading-icon) {
+    font-size: 1.2em;
+  }
+</style>

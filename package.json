@@ -1,0 +1,83 @@
+{
+  "name": "@nimling/marblocks",
+  "version": "0.1.0",
+  "description": "A block document engine with a Vue editor core, a Svelte reader and a framework free model",
+  "author": "nimling",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nimling/marblocks.git"
+  },
+  "type": "module",
+  "main": "./dist/marblocks.umd.js",
+  "module": "./dist/marblocks.es.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/marblocks.es.js",
+      "require": "./dist/marblocks.umd.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/marblocks-svelte.es.js",
+      "import": "./dist/svelte/marblocks-svelte.es.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/marblocks-core.es.js"
+    },
+    "./dist/style.css": "./dist/style.css",
+    "./dist/svelte/style.css": "./dist/svelte/style.css"
+  },
+  "files": [
+    "dist",
+    "logo.svg"
+  ],
+  "scripts": {
+    "build:lib": "vite build --mode library",
+    "build:core": "vite build --mode core-library",
+    "build:svelte": "vite build --mode svelte-library",
+    "dev": "nimpress dev",
+    "docs:build": "nimpress build",
+    "docs:lint": "nimpress lint",
+    "type-check": "vue-tsc --build --force"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "peerDependencies": {
+    "svelte": "^5.56.4",
+    "vue": "^3.5.22"
+  },
+  "peerDependenciesMeta": {
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "js-yaml": "^5.5.0",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.31"
+  },
+  "devDependencies": {
+    "@nimtech/nimpress": "2.10.6",
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@types/node": "^26.1.0",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "@vue/tsconfig": "^0.9.1",
+    "jsdom": "^31.0.0",
+    "svelte": "^5.56.4",
+    "svelte2tsx": "^0.7.61",
+    "typescript": "~6.0.3",
+    "vite": "^8.1.3",
+    "vite-plugin-dts": "^5.0.3",
+    "vitest": "^5.0.5",
+    "vue-tsc": "^3.3.6"
+  },
+  "packageManager": "pnpm@10.18.3"
+}
