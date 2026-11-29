@@ -187,8 +187,8 @@ const inlineEmail = (content: Delta): string => {
 const shell = (inner: string, style: string): string =>
   `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;${style}"><tr><td style="font-family:${FONT};color:${TEXT};">${inner}</td></tr></table>`;
 
-const panel = (inner: string, bg: string, border: string, radius = "6px"): string =>
-  `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;width:100%;margin:0 0 16px 0;"><tr><td style="padding:16px;background-color:${bg};border:1px solid ${border};border-radius:${radius};font-family:${FONT};color:${TEXT};">${inner}</td></tr></table>`;
+const panel = (inner: string, bg: string, border: string, radius = "6px", bordered = true): string =>
+  `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;width:100%;margin:0 0 16px 0;"><tr><td style="padding:16px;${bordered ? `background-color:${bg};border:1px solid ${border};` : ""}border-radius:${radius};font-family:${FONT};color:${TEXT};">${inner}</td></tr></table>`;
 
 const kindLabel = (label: string, color: string): string =>
   `<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:${color};margin:0 0 6px 0;">${escapeText(label)}</div>`;
@@ -305,7 +305,9 @@ const articleEmail = (block: MarBlock): string => {
     : "";
   const text = head + byline + teaser + more;
   const radius = articleRadii[option(block, "radius") || "default"] ?? articleRadii.default;
-  if (!beside || !image) return panel((beside ? "" : image) + text, SURFACE, BORDER, radius);
+  const design = option(block, "design");
+  const bordered = design !== "mosaic" && design !== "text";
+  if (!beside || !image) return panel((beside ? "" : image) + text, SURFACE, BORDER, radius, bordered);
   const imageCell = `<td width="40%" valign="top" style="width:40%;">${image}</td>`;
   const textCell = (gap: string): string =>
     `<td width="60%" valign="top" style="width:60%;padding:${gap};">${text}</td>`;
@@ -318,6 +320,7 @@ const articleEmail = (block: MarBlock): string => {
     SURFACE,
     BORDER,
     radius,
+    bordered,
   );
 };
 

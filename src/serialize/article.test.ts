@@ -166,6 +166,36 @@ describe("article block email", () => {
     expect(html).toContain("Read more");
   });
 
+  it("keeps the bordered card for the uniform design and for a design left out", () => {
+    const uniform = marDocumentToEmailHtml(docOf(makeBlock("article", { ...full, design: "uniform" })));
+    const missing = marDocumentToEmailHtml(docOf(makeBlock("article", { ...full, design: undefined })));
+    for (const html of [uniform, missing]) {
+      expect(html).toMatch(/padding:16px;background-color:[^;]+;border:1px solid [^;]+;border-radius:/);
+    }
+  });
+
+  it("draws the mosaic design without the border and the card background", () => {
+    const html = marDocumentToEmailHtml(docOf(makeBlock("article", { ...full, design: "mosaic" })));
+    expect(html).toContain("padding:16px;border-radius:6px;");
+    expect(html).not.toContain("border:1px solid");
+    expect(html).toContain("Quarterly results");
+  });
+
+  it("draws the text design without the border and the card background", () => {
+    const html = marDocumentToEmailHtml(docOf(makeBlock("article", { ...full, design: "text" })));
+    expect(html).toContain("padding:16px;border-radius:6px;");
+    expect(html).not.toContain("border:1px solid");
+  });
+
+  it("draws the mosaic design without the border when the image sits beside the text", () => {
+    const html = marDocumentToEmailHtml(
+      docOf(makeBlock("article", { ...full, design: "mosaic", arrange: "left" })),
+    );
+    expect(html).toContain('<td width="40%"');
+    expect(html).toContain("padding:16px;border-radius:6px;");
+    expect(html).not.toContain("border:1px solid");
+  });
+
   it("draws the title in a plain span and no Read more without a url", () => {
     const html = marDocumentToEmailHtml(docOf(makeBlock("article", { ...full, url: null, imageUrl: null })));
     expect(html).not.toContain("<a ");
@@ -229,7 +259,7 @@ describe("article block style html", () => {
 describe("article block email radius", () => {
   const cardRadius = (radius?: string): string | undefined => {
     const html = marDocumentToEmailHtml(docOf(makeBlock("article", radius ? { ...full, radius } : full)));
-    return /background-color:[^;]+;border:1px solid [^;]+;border-radius:([^;]+);/.exec(html)?.[1];
+    return /padding:16px;[^"]*?border-radius:([^;]+);/.exec(html)?.[1];
   };
 
   it("rounds the card 6px by default and for block", () => {
