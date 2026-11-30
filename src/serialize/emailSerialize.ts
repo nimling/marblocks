@@ -549,6 +549,30 @@ const blockEmail = (
       return columnListEmail(doc, block, ctx);
     case "column":
       return children();
+    case "feature": {
+      const title = escapeText(option(block, "title"));
+      const link = option(block, "link");
+      const head = title
+        ? `<div style="font-weight:600;font-size:16px;color:${TEXT};margin:0 0 6px 0;">${link ? `<a href="${escapeAttr(link)}" style="color:${TEXT};text-decoration:none;">${title}</a>` : title}</div>`
+        : "";
+      return panel(head + children(), SURFACE, BORDER);
+    }
+    case "actions": {
+      const links = listOption(block, "items")
+        .map((item) => {
+          const { text, link, variant } = item as Record<string, unknown>;
+          const look =
+            variant === "secondary"
+              ? `background-color:${SURFACE};color:${TEXT};border:1px solid ${BORDER};`
+              : variant === "ghost"
+                ? `color:${MUTED};`
+                : `background-color:${LINK};color:${SURFACE};`;
+          return `<a href="${escapeAttr(String(link ?? ""))}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 20px;border-radius:6px;font-family:${FONT};font-size:15px;font-weight:600;text-decoration:none;${look}">${escapeText(String(text ?? ""))}</a>`;
+        })
+        .join("");
+      const align = ({ center: "center", end: "right" } as Record<string, string>)[option(block, "align")] ?? "left";
+      return links ? `<div style="margin:0 0 16px 0;text-align:${align};">${links}</div>` : "";
+    }
     case "toggle": {
       const summary = option(block, "summary");
       const head = summary

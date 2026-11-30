@@ -19,6 +19,8 @@ const loaders: Record<string, () => Promise<ViewModule>> = {
   callout: () => import("./CalloutView.svelte"),
   toggle: () => import("./ToggleView.svelte"),
   section: () => import("./SectionView.svelte"),
+  feature: () => import("./FeatureView.svelte"),
+  actions: () => import("./ActionsView.svelte"),
   break: () => import("./BreakView.svelte"),
   template: () => import("./TemplateView.svelte"),
   html: () => import("./HtmlView.svelte"),

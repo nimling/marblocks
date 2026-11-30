@@ -51,12 +51,14 @@ export const adapt = (
         ? wrap("taskItem", block.id)
         : destParentKind === "columnList"
           ? wrap("column", block.id)
-          : destParentKind === "tableRow"
-            ? wrap("tableCell", block.id)
-            : null;
+          : destParentKind === "features"
+            ? wrap("feature", block.id)
+            : destParentKind === "tableRow"
+              ? wrap("tableCell", block.id)
+              : null;
   if (wrapper) return { doc: putBlocks(doc, [wrapper]), block: wrapper };
 
-  if (block.kind === "listItem" || block.kind === "taskItem" || block.kind === "column") {
+  if (block.kind === "listItem" || block.kind === "taskItem" || block.kind === "column" || block.kind === "feature") {
     const first = getBlock(doc, childIds(block)[0] ?? "");
     if (first) return { doc, block: first };
   }

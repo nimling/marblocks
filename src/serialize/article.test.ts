@@ -106,9 +106,9 @@ describe("article block markdown", () => {
     const md = marDocumentToMarkdown(docOf(makeBlock("article", full)));
     const lines = md.split("\n");
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toBe(`\`\`\`article ${JSON.stringify(makeBlock("article", full).options)}`);
-    expect(lines[0]?.startsWith("```article {")).toBe(true);
-    expect(lines[1]).toBe("```");
+    expect(lines[0]).toBe(`:::article ${JSON.stringify(makeBlock("article", full).options)}`);
+    expect(lines[0]?.startsWith(":::article {")).toBe(true);
+    expect(lines[1]).toBe(":::");
   });
 
   it("keeps every option through the markdown round trip", () => {

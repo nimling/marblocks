@@ -165,6 +165,65 @@ const renderCodeFallback = (block: MarBlock): VNode =>
     ),
   );
 
+const followLink = (engine: BlockEngine) => (e: MouseEvent): void => {
+  if (engine.editable.value) e.preventDefault();
+};
+
+const renderActions = (engine: BlockEngine, block: MarBlock): VNode =>
+  h(
+    "div",
+    {
+      ...blockAttrs(block, `${blockClass(engine, block.id)} mar-be-actions`),
+      contenteditable: "false",
+    },
+    (Array.isArray(block.options.items) ? (block.options.items as Record<string, unknown>[]) : []).map(
+      (item, i) =>
+        h(
+          "a",
+          {
+            key: i,
+            class: `mar-be-action mar-be-action-${String(item.variant ?? "primary")}`,
+            href: String(item.link ?? ""),
+            onClick: followLink(engine),
+          },
+          String(item.text ?? ""),
+        ),
+    ),
+  );
+
+const renderFeatureIcon = (icon: string): VNode | null => {
+  if (!icon) return null;
+  if (/\.svg(?:\?.*)?$/i.test(icon)) {
+    return h("span", {
+      class: "mar-be-feature-icon mar-be-feature-icon-svg",
+      style: `-webkit-mask-image:url('${icon}');mask-image:url('${icon}')`,
+      contenteditable: "false",
+    });
+  }
+  if (/^(?:(?:https?:)?\/\/|\.{0,2}\/)|\.(?:png|jpe?g|webp|gif|avif)(?:\?.*)?$/i.test(icon)) {
+    return h("img", { class: "mar-be-feature-icon", src: icon, alt: "", contenteditable: "false" });
+  }
+  return h("span", { class: "mar-be-feature-icon mar-be-feature-icon-text", contenteditable: "false" }, icon);
+};
+
+const renderFeature = (engine: BlockEngine, block: MarBlock, childTree: VNode): VNode => {
+  const title = String(block.options.title ?? "");
+  const link = String(block.options.link ?? "");
+  return h("div", blockAttrs(block, `${blockClass(engine, block.id)} mar-be-feature`), [
+    renderFeatureIcon(String(block.options.icon ?? "")),
+    h("div", { class: "mar-be-feature-content" }, [
+      title
+        ? h(
+            "h3",
+            { class: "mar-be-feature-title", contenteditable: "false" },
+            link ? h("a", { href: link, onClick: followLink(engine) }, title) : title,
+          )
+        : null,
+      h("div", { class: "mar-be-feature-body" }, childTree),
+    ]),
+  ]);
+};
+
 const renderReadonlyBlock = (block: MarBlock): VNode => {
   const mode = String(block.options.readonlyDisplay ?? "link");
   if (mode === "hidden") {
@@ -225,6 +284,7 @@ export const BlockNode: Component = defineComponent({
           });
         }
         if (block.kind === "codeBlock") return renderCodeFallback(block);
+        if (block.kind === "actions") return renderActions(engine, block);
         return h(blockTag(block), {
           ...blockAttrs(block, blockClass(engine, block.id)),
           contenteditable: "false",
@@ -356,6 +416,7 @@ export const BlockNode: Component = defineComponent({
       if (view) {
         return h(view.component, { key: block.id, ...viewProps(engine, block) });
       }
+      if (block.kind === "feature") return renderFeature(engine, block, childTree);
       return h(blockTag(block), blockAttrs(block, blockClass(engine, block.id)), childTree);
     };
   },

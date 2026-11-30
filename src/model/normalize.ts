@@ -20,6 +20,7 @@ const DROP_WHEN_EMPTY = new Set([
   "orderedList",
   "taskList",
   "columnList",
+  "features",
   "table",
   "tableRow",
 ]);

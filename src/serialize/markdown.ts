@@ -14,6 +14,8 @@ import { fitBlocks } from "../model/normalize";
 
 type Blocks = Record<BlockId, MarBlock>;
 
+type Fence = "colon" | "backtick";
+
 const option = (block: MarBlock, key: string): string => String(block.options[key] ?? "");
 
 const deltaOf = (block: MarBlock | undefined): Delta =>
@@ -48,9 +50,9 @@ const inlineToMd = (content: Delta): string =>
     })
     .join("");
 
-const childrenMd = (doc: MarDocument, block: MarBlock, depth: number): string =>
+const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string =>
   childIds(block)
-    .map((id) => blockToMd(doc, id, depth))
+    .map((id) => blockToMd(doc, id, depth, fence))
     .join("\n\n");
 
 export const MARKDOWN_FENCED_BLOCKS = new Set([
@@ -79,28 +81,46 @@ export const MARKDOWN_FENCED_BLOCKS = new Set([
   "template",
   "columnList",
   "column",
+  "features",
+  "feature",
+  "actions",
   "break",
 ]);
 
-const fenceRun = (body: string): string => {
+const fenceRun = (runs: string[] | null, mark: string): string => {
   let longest = 0;
-  for (const run of body.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
-  return "`".repeat(Math.max(3, longest + 1));
+  for (const run of runs ?? []) longest = Math.max(longest, run.trim().length);
+  return mark.repeat(Math.max(3, longest + 1));
 };
 
-const fenceMd = (doc: MarDocument, block: MarBlock, depth: number): string => {
-  const body = isTextKind(block.kind)
-    ? inlineToMd(deltaOf(block))
-    : childrenMd(doc, block, depth);
-  const keys = Object.keys(block.options);
-  const info = keys.length ? ` ${JSON.stringify(block.options)}` : "";
-  const ticks = fenceRun(body);
+const actionsMd = (block: MarBlock): string =>
+  (Array.isArray(block.options.items) ? (block.options.items as Record<string, unknown>[]) : [])
+    .map(({ text, link, ...attrs }) => {
+      const json = Object.keys(attrs).length ? JSON.stringify(attrs) : "";
+      return `[${String(text ?? "")}](${String(link ?? "")})${json}`;
+    })
+    .join("\n");
+
+const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string => {
+  const actions = block.kind === "actions";
+  const body = actions
+    ? actionsMd(block)
+    : isTextKind(block.kind)
+      ? inlineToMd(deltaOf(block))
+      : childrenMd(doc, block, depth, fence);
+  const options = actions
+    ? Object.fromEntries(Object.entries(block.options).filter(([key]) => key !== "items"))
+    : block.options;
+  const keys = Object.keys(options);
+  const info = keys.length ? ` ${JSON.stringify(options)}` : "";
+  const mark = fence === "colon" ? ":" : "`";
+  const ticks = fenceRun(body.match(new RegExp(`^[ \\t]*${mark}+`, "gm")), mark);
   return body
     ? `${ticks}${block.kind}${info}\n${body}\n${ticks}`
     : `${ticks}${block.kind}${info}\n${ticks}`;
 };
 
-const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
+const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): string => {
   const block = doc.blocks[id];
   if (!block) return "";
   const pad = "  ".repeat(depth);
@@ -111,7 +131,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
       return `${"#".repeat(Number(block.options.level) || 1)} ${inlineToMd(deltaOf(block))}`;
     case "blockquote":
       return childIds(block)
-        .map((childId) => `> ${blockToMd(doc, childId, 0)}`)
+        .map((childId) => `> ${blockToMd(doc, childId, 0, fence)}`)
         .join("\n");
     case "bulletList":
     case "orderedList":
@@ -129,7 +149,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
                 : "-";
           const inner = item
             ? childIds(item)
-                .map((childId) => blockToMd(doc, childId, 0))
+                .map((childId) => blockToMd(doc, childId, 0, fence))
                 .join("\n\n")
             : "";
           const [head = "", ...rest] = inner.split("\n");
@@ -141,7 +161,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
         .join("\n");
     case "codeBlock": {
       const code = deltaText(deltaOf(block));
-      const ticks = fenceRun(code);
+      const ticks = fenceRun(code.match(/`+/g), "`");
       return `${ticks}${option(block, "language")}\n${code}\n${ticks}`;
     }
     case "horizontalRule":
@@ -173,13 +193,13 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
       return option(block, "html");
     case "callout": {
       const variant = (option(block, "variant") || "info").toUpperCase();
-      const inner = childrenMd(doc, block, 0);
+      const inner = childrenMd(doc, block, 0, fence);
       return [`> [!${variant}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
     }
     default:
       return MARKDOWN_FENCED_BLOCKS.has(block.kind)
-        ? fenceMd(doc, block, depth)
-        : childrenMd(doc, block, depth);
+        ? fenceMd(doc, block, depth, fence)
+        : childrenMd(doc, block, depth, fence);
   }
 };
 
@@ -189,8 +209,11 @@ export const marBlockRangeToMarkdown = (
   to: number,
 ): string => inlineToMd(sliceDelta(deltaOf(block), from, to));
 
-export const marBlockToMarkdown = (block: MarBlock, doc: MarDocument): string =>
-  blockToMd(doc, block.id);
+export const marBlockToMarkdown = (
+  block: MarBlock,
+  doc: MarDocument,
+  { fence = "colon" }: { fence?: Fence } = {},
+): string => blockToMd(doc, block.id, 0, fence);
 
 const YAML_LOAD_SCHEMA = CORE_SCHEMA.withTags(realMapTag);
 const YAML_DUMP_SCHEMA = new Schema(DUMP_SCHEMA.tags.filter((tag) => tag !== timestampTag)).withTags(
@@ -205,8 +228,11 @@ const frontmatterToMd = (entries: FrontmatterEntry[]): string =>
       })}---`
     : "";
 
-export const marDocumentToMarkdown = (doc: MarDocument): string =>
-  [frontmatterToMd(doc.frontmatter ?? []), ...doc.root.map((id) => blockToMd(doc, id))]
+export const marDocumentToMarkdown = (
+  doc: MarDocument,
+  { fence = "colon" }: { fence?: Fence } = {},
+): string =>
+  [frontmatterToMd(doc.frontmatter ?? []), ...doc.root.map((id) => blockToMd(doc, id, 0, fence))]
     .filter((s) => s !== "")
     .join("\n\n");
 
@@ -259,6 +285,26 @@ const listItemOf = (
   return { kind: "bulletList", checked: false, text };
 };
 
+const jsonObject = (text: string): Record<string, unknown> => {
+  if (!text) return {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+const ACTION_LINE = /^\[([^\]]*)\]\(([^)\s]*)\)[ \t]*(\{.*\})?$/;
+
+const actionsFromMd = (text: string): Record<string, unknown>[] =>
+  text.split("\n").flatMap((line) => {
+    const m = ACTION_LINE.exec(line.trim());
+    return m ? [{ ...jsonObject(m[3] ?? ""), text: m[1] ?? "", link: m[2] ?? "" }] : [];
+  });
+
 const put = (blocks: Blocks, block: MarBlock): BlockId => {
   blocks[block.id] = block;
   return block.id;
@@ -274,12 +320,15 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       i += 1;
       continue;
     }
-    const fence = /^(`{3,})[ \t]*([^\s`]*)[ \t]*(.*)$/.exec(line);
+    const fence =
+      /^(`{3,})[ \t]*([^\s`]*)[ \t]*(.*)$/.exec(line) ??
+      /^(:{3,})[ \t]*([^\s:{]+)[ \t]*(.*)$/.exec(line);
     if (fence) {
       const ticks = fence[1] ?? "```";
+      const mark = ticks.charAt(0);
       const name = fence[2] ?? "";
       const info = (fence[3] ?? "").trim();
-      const closing = new RegExp(`^\`{${ticks.length},}\\s*$`);
+      const closing = new RegExp(`^${mark}{${ticks.length},}\\s*$`);
       const body: string[] = [];
       i += 1;
       while (i < lines.length && !closing.test(lines[i] ?? "")) {
@@ -288,26 +337,22 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       }
       i += 1;
       if (MARKDOWN_FENCED_BLOCKS.has(name)) {
-        let options: Record<string, unknown> = {};
-        if (info) {
-          try {
-            const parsed: unknown = JSON.parse(info);
-            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-              options = parsed as Record<string, unknown>;
-            }
-          } catch {
-            options = {};
-          }
-        }
+        const options = jsonObject(info);
         const inner = body.join("\n").trim();
         root.push(
           put(
             blocks,
-            isTextKind(name)
-              ? makeBlock(name, options, inner ? inlineFromMd(inner) : [])
-              : makeBlock(name, options, inner ? parseInto(inner, blocks) : []),
+            name === "actions"
+              ? makeBlock(name, { ...options, items: actionsFromMd(inner) })
+              : isTextKind(name)
+                ? makeBlock(name, options, inner ? inlineFromMd(inner) : [])
+                : makeBlock(name, options, inner ? parseInto(inner, blocks) : []),
           ),
         );
+        continue;
+      }
+      if (mark === ":") {
+        root.push(...parseInto(body.join("\n"), blocks));
         continue;
       }
       root.push(

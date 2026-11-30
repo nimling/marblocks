@@ -262,6 +262,44 @@ export const blockSpecs: BlockSpec[] = [
     ],
   },
   {
+    type: "features",
+    tag: "div",
+    dataType: "features",
+    attrs: [numberAttr("columns", "data-columns")],
+  },
+  {
+    type: "feature",
+    tag: "div",
+    dataType: "feature",
+    attrs: [
+      optionalAttr("icon", "data-icon"),
+      optionalAttr("title", "data-title"),
+      optionalAttr("link", "data-link"),
+    ],
+  },
+  {
+    type: "actions",
+    tag: "div",
+    dataType: "actions",
+    attrs: [
+      optionalAttr("align", "data-align"),
+      {
+        name: "items",
+        parse: (el) => {
+          try {
+            return JSON.parse(el.getAttribute("data-items") || "[]");
+          } catch {
+            return [];
+          }
+        },
+        render: (value) =>
+          Array.isArray(value) && value.length
+            ? { "data-items": JSON.stringify(value) }
+            : null,
+      },
+    ],
+  },
+  {
     type: "video",
     tag: "div",
     dataType: "video",
