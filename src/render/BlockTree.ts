@@ -1,4 +1,4 @@
-import { defineComponent, h, provide, type Component, type PropType, type VNode } from "vue";
+import { defineComponent, h, provide, ref, type Component, type PropType, type Ref, type VNode } from "vue";
 import type { BlockId, Delta, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { contentShapeOf, isTextKind } from "../model/schema";
@@ -224,6 +224,51 @@ const renderFeature = (engine: BlockEngine, block: MarBlock, childTree: VNode): 
   ]);
 };
 
+const renderComponent = (engine: BlockEngine, block: MarBlock, childTree: VNode): VNode =>
+  h("div", blockAttrs(block, `${blockClass(engine, block.id)} mar-be-component`), [
+    h("div", { class: "mar-be-component-label", contenteditable: "false" }, [
+      h("span", { class: "mar-be-component-kind" }, "Component"),
+      h("span", { class: "mar-be-component-name" }, String(block.options.component ?? "")),
+    ]),
+    h("div", { class: "mar-be-component-body" }, childTree),
+  ]);
+
+const renderTabs = (
+  engine: BlockEngine,
+  block: MarBlock,
+  panels: { id: BlockId; label: string; attrs: Record<string, unknown>; body: VNode }[],
+  active: Ref<number>,
+  className: string,
+): VNode => {
+  const current = Math.min(active.value, Math.max(0, panels.length - 1));
+  return h("div", blockAttrs(block, `${blockClass(engine, block.id)} ${className}`), [
+    h(
+      "div",
+      { class: "mar-be-tabs-bar", role: "tablist", contenteditable: "false" },
+      panels.map((panel, i) =>
+        h(
+          "button",
+          {
+            key: panel.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": i === current,
+            class: ["mar-be-tabs-tab", i === current ? "mar-be-tabs-tab-active" : ""],
+            onMousedown: (e: MouseEvent) => e.preventDefault(),
+            onClick: () => {
+              active.value = i;
+            },
+          },
+          panel.label,
+        ),
+      ),
+    ),
+    ...panels.map((panel, i) =>
+      h("div", { key: panel.id, role: "tabpanel", ...panel.attrs, hidden: i !== current }, panel.body),
+    ),
+  ]);
+};
+
 const renderReadonlyBlock = (block: MarBlock): VNode => {
   const mode = String(block.options.readonlyDisplay ?? "link");
   if (mode === "hidden") {
@@ -259,6 +304,7 @@ export const BlockNode: Component = defineComponent({
     headingNumber: { type: String, default: undefined },
   },
   setup(props) {
+    const active = ref(0);
     provide(BLOCK_CHILDREN, () =>
       isTextKind(props.block.kind)
         ? h(MarBlockEditText, { block: props.block, engine: props.engine })
@@ -417,6 +463,33 @@ export const BlockNode: Component = defineComponent({
         return h(view.component, { key: block.id, ...viewProps(engine, block) });
       }
       if (block.kind === "feature") return renderFeature(engine, block, childTree);
+      if (block.kind === "component") return renderComponent(engine, block, childTree);
+      if (block.kind === "tabs" || block.kind === "codeGroup") {
+        const children = childIds(block)
+          .map((id) => engine.doc.value.blocks[id])
+          .filter((child): child is MarBlock => child !== undefined);
+        const panels =
+          block.kind === "tabs"
+            ? children.map((tab) => ({
+                id: tab.id,
+                label: String(tab.options.label ?? ""),
+                attrs: blockAttrs(tab, `${blockClass(engine, tab.id)} mar-be-tabs-panel`),
+                body: h(BlockTree, { ids: childIds(tab), engine }),
+              }))
+            : children.map((code) => ({
+                id: code.id,
+                label: String(code.options.title || code.options.language || "text"),
+                attrs: { class: "mar-be-tabs-panel" },
+                body: h(BlockNode, { block: code, engine }),
+              }));
+        return renderTabs(
+          engine,
+          block,
+          panels,
+          active,
+          block.kind === "tabs" ? "mar-be-tabs" : "mar-be-tabs mar-be-tabs-code",
+        );
+      }
       return h(blockTag(block), blockAttrs(block, blockClass(engine, block.id)), childTree);
     };
   },

@@ -126,7 +126,16 @@ const serializeCodeBlock = (block: MarBlock): string => {
   const text = escapeText(deltaText((block.content as Delta | null) ?? []));
   const lineNumbers = block.options.lineNumbers === false ? ` data-line-numbers="false"` : "";
   const lineWrap = block.options.lineWrap === true ? ` data-line-wrap="true"` : "";
-  return `<pre${lineNumbers}${lineWrap}><code class="language-${escapeAttr(lang)}">${text}</code></pre>`;
+  const title = block.options.title ? ` data-title="${escapeAttr(String(block.options.title))}"` : "";
+  return `<pre${lineNumbers}${lineWrap}${title}><code class="language-${escapeAttr(lang)}">${text}</code></pre>`;
+};
+
+const serializeComponent = (doc: MarDocument, block: MarBlock): string => {
+  const embed = Object.keys(block.options).length
+    ? ` data-embed="${escapeAttr(JSON.stringify(block.options))}"`
+    : "";
+  const inner = childIds(block).map((id) => serializeBlock(doc, id)).join("");
+  return `<div data-type="component"${embed}>${inner}</div>`;
 };
 
 const serializeTaskItem = (doc: MarDocument, block: MarBlock): string => {
@@ -148,6 +157,7 @@ export const serializeBlock = (doc: MarDocument, id: string): string => {
   if (block.kind === "codeBlock") return serializeCodeBlock(block);
   if (block.kind === "html") return serializeHtmlBlock(block);
   if (block.kind === "taskItem") return serializeTaskItem(doc, block);
+  if (block.kind === "component") return serializeComponent(doc, block);
 
   const spec = specByType.get(block.kind);
   if (!spec) return "";

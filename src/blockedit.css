@@ -941,6 +941,115 @@
   color: var(--mar-text-color);
 }
 
+.mar-block-editor-content [data-type="cards"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13.75rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.mar-block-editor-content .mar-be-tabs {
+  margin: 1rem 0;
+}
+
+.mar-block-editor-content .mar-be-tabs-bar {
+  display: flex;
+  gap: 0.125rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--mar-content-border-color);
+}
+
+.mar-block-editor-content .mar-be-tabs-tab {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mar-text-muted-color);
+  font-family: inherit;
+  font-size: 0.8125em;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.mar-block-editor-content .mar-be-tabs-tab:hover {
+  color: var(--mar-text-color);
+}
+
+.mar-block-editor-content .mar-be-tabs-tab-active,
+.mar-block-editor-content .mar-be-tabs-tab-active:hover {
+  color: var(--mar-primary-color);
+  border-bottom-color: var(--mar-primary-color);
+}
+
+.mar-block-editor-content .mar-be-tabs-panel {
+  padding: 0.75rem 0 0;
+}
+
+.mar-block-editor-content .mar-be-tabs-panel[hidden] {
+  display: none;
+}
+
+.mar-block-editor-content .mar-be-tabs-code {
+  overflow: hidden;
+  border: 1px solid var(--mar-content-border-color);
+  border-radius: var(--mar-content-border-radius);
+  background: var(--mar-surface-50);
+}
+
+.mar-block-editor-content .mar-be-tabs-code .mar-be-tabs-bar {
+  padding: 0 0.5rem;
+  background: var(--mar-surface-100);
+}
+
+.mar-block-editor-content .mar-be-tabs-code .mar-be-tabs-tab {
+  font-family: var(--mar-font-mono);
+  font-size: 0.75em;
+  font-weight: 400;
+  text-transform: lowercase;
+}
+
+.mar-block-editor-content .mar-be-tabs-code .mar-be-tabs-panel {
+  padding: 0;
+}
+
+.mar-block-editor-content .mar-be-tabs-code .mar-be-tabs-panel pre {
+  margin: 0;
+  border-radius: 0;
+}
+
+.mar-block-editor-content .mar-be-component {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px dashed var(--mar-content-border-color);
+  border-radius: var(--mar-content-border-radius);
+  background: var(--mar-surface-0);
+}
+
+.mar-block-editor-content .mar-be-component-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--mar-text-muted-color);
+  font-size: 0.85em;
+}
+
+.mar-block-editor-content .mar-be-component-kind {
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mar-block-editor-content .mar-be-component-name {
+  color: var(--mar-text-color);
+  font-family: var(--mar-font-mono);
+}
+
 .mar-block-editor-content .mar-heading-number {
   color: var(--mar-surface-400);
   font-weight: 600;

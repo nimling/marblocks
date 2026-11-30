@@ -219,6 +219,10 @@ export const blockSpecs: BlockSpec[] = [
     attrs: [
       dataAttr("variant", "data-variant", "info", false),
       passAttr("icon", "data-icon"),
+      passAttr("title", "data-title"),
+      omitBoolAttr("collapsible", "data-collapsible", true),
+      omitBoolAttr("open", "data-open", true),
+      optionalAttr("inline", "data-inline"),
     ],
   },
   {
@@ -298,6 +302,36 @@ export const blockSpecs: BlockSpec[] = [
             : null,
       },
     ],
+  },
+  {
+    type: "cards",
+    tag: "div",
+    dataType: "cards",
+    attrs: [],
+  },
+  {
+    type: "codeGroup",
+    tag: "div",
+    dataType: "code-group",
+    attrs: [],
+  },
+  {
+    type: "tabs",
+    tag: "div",
+    dataType: "tabs",
+    attrs: [omitBoolAttr("linked", "data-linked", true)],
+  },
+  {
+    type: "tab",
+    tag: "div",
+    dataType: "tab",
+    attrs: [optionalAttr("label", "data-label")],
+  },
+  {
+    type: "component",
+    tag: "div",
+    dataType: "component",
+    attrs: [],
   },
   {
     type: "video",

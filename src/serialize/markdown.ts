@@ -84,13 +84,73 @@ export const MARKDOWN_FENCED_BLOCKS = new Set([
   "features",
   "feature",
   "actions",
+  "cards",
+  "codeGroup",
+  "tabs",
+  "component",
   "break",
+]);
+
+const CALLOUT_TYPES = new Set([
+  "tip",
+  "note",
+  "warning",
+  "info",
+  "check",
+  "abstract",
+  "success",
+  "question",
+  "failure",
+  "danger",
+  "bug",
+  "example",
+  "quote",
 ]);
 
 const fenceRun = (runs: string[] | null, mark: string): string => {
   let longest = 0;
   for (const run of runs ?? []) longest = Math.max(longest, run.trim().length);
   return mark.repeat(Math.max(3, longest + 1));
+};
+
+const fenceWrap = (name: string, info: string, body: string, fence: Fence): string => {
+  const mark = fence === "colon" ? ":" : "`";
+  const ticks = fenceRun(body.match(new RegExp(`^[ \\t]*${mark}+`, "gm")), mark);
+  const head = `${ticks}${name}${info ? ` ${info}` : ""}`;
+  return body ? `${head}\n${body}\n${ticks}` : `${head}\n${ticks}`;
+};
+
+const tabsMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string =>
+  childIds(block)
+    .map((tabId) => {
+      const tab = doc.blocks[tabId];
+      if (!tab) return "";
+      const label = option(tab, "label");
+      return [label ? `::tab ${label}` : "", childrenMd(doc, tab, depth, fence)]
+        .filter(Boolean)
+        .join("\n\n");
+    })
+    .filter(Boolean)
+    .join("\n\n");
+
+const calloutInfo = (block: MarBlock): string => {
+  const title = block.options.title;
+  const inline = option(block, "inline");
+  const flags = {
+    ...(block.options.collapsible === true ? { collapsible: true } : {}),
+    ...(block.options.open === true ? { open: true } : {}),
+    ...(inline ? { inline } : {}),
+  };
+  return [title === "" ? '""' : String(title ?? ""), Object.keys(flags).length ? JSON.stringify(flags) : ""]
+    .filter(Boolean)
+    .join(" ");
+};
+
+const componentInfo = (block: MarBlock): string => {
+  const keys = Object.keys(block.options);
+  const name = block.options.component;
+  if (keys.length === 1 && typeof name === "string" && name && !name.startsWith("{")) return name;
+  return keys.length ? JSON.stringify(block.options) : "";
 };
 
 const actionsMd = (block: MarBlock): string =>
@@ -112,12 +172,12 @@ const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence)
     ? Object.fromEntries(Object.entries(block.options).filter(([key]) => key !== "items"))
     : block.options;
   const keys = Object.keys(options);
-  const info = keys.length ? ` ${JSON.stringify(options)}` : "";
-  const mark = fence === "colon" ? ":" : "`";
-  const ticks = fenceRun(body.match(new RegExp(`^[ \\t]*${mark}+`, "gm")), mark);
-  return body
-    ? `${ticks}${block.kind}${info}\n${body}\n${ticks}`
-    : `${ticks}${block.kind}${info}\n${ticks}`;
+  return fenceWrap(
+    block.kind === "codeGroup" ? "code-group" : block.kind,
+    keys.length ? JSON.stringify(options) : "",
+    body,
+    fence,
+  );
 };
 
 const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): string => {
@@ -162,7 +222,8 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
     case "codeBlock": {
       const code = deltaText(deltaOf(block));
       const ticks = fenceRun(code.match(/`+/g), "`");
-      return `${ticks}${option(block, "language")}\n${code}\n${ticks}`;
+      const title = option(block, "title");
+      return `${ticks}${option(block, "language")}${title ? ` ${JSON.stringify({ title })}` : ""}\n${code}\n${ticks}`;
     }
     case "horizontalRule":
       return "---";
@@ -192,10 +253,26 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
     case "html":
       return option(block, "html");
     case "callout": {
-      const variant = (option(block, "variant") || "info").toUpperCase();
+      const variant = option(block, "variant") || "info";
+      if (fence === "colon" || block.options.title != null || block.options.collapsible === true || option(block, "inline")) {
+        return fenceWrap(variant, calloutInfo(block), childrenMd(doc, block, depth, fence), fence);
+      }
       const inner = childrenMd(doc, block, 0, fence);
-      return [`> [!${variant}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
+      return [`> [!${variant.toUpperCase()}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
     }
+    case "toggle":
+      return fence === "colon"
+        ? fenceWrap("details", option(block, "summary"), childrenMd(doc, block, depth, fence), fence)
+        : fenceMd(doc, block, depth, fence);
+    case "tabs":
+      return fenceWrap(
+        "tabs",
+        Object.keys(block.options).length ? JSON.stringify(block.options) : "",
+        tabsMd(doc, block, depth, fence),
+        fence,
+      );
+    case "component":
+      return fenceWrap("component", componentInfo(block), childrenMd(doc, block, depth, fence), fence);
     default:
       return MARKDOWN_FENCED_BLOCKS.has(block.kind)
         ? fenceMd(doc, block, depth, fence)
@@ -310,6 +387,90 @@ const put = (blocks: Blocks, block: MarBlock): BlockId => {
   return block.id;
 };
 
+const fenceOf = (
+  line: string,
+): { mark: string; name: string; info: string; closing: RegExp } | null => {
+  const m =
+    /^(`{3,})[ \t]*([^\s`]*)[ \t]*(.*)$/.exec(line) ??
+    /^(:{3,})[ \t]*([^\s:{]+)[ \t]*(.*)$/.exec(line);
+  if (!m) return null;
+  const ticks = m[1] ?? "```";
+  const mark = ticks.charAt(0);
+  return {
+    mark,
+    name: m[2] ?? "",
+    info: (m[3] ?? "").trim(),
+    closing: new RegExp(`^${mark}{${ticks.length},}\\s*$`),
+  };
+};
+
+const TAB_MARKER = /^::tab[ \t]+(.+?)[ \t]*$/;
+
+const tabsFromMd = (inner: string, blocks: Blocks): BlockId[] => {
+  const panels: { label: string; lines: string[] }[] = [];
+  let closing: RegExp | null = null;
+  for (const line of inner.split("\n")) {
+    const marker = closing ? null : TAB_MARKER.exec(line);
+    if (marker) {
+      panels.push({ label: marker[1] ?? "", lines: [] });
+      continue;
+    }
+    if (closing) {
+      if (closing.test(line)) closing = null;
+    } else {
+      closing = fenceOf(line)?.closing ?? null;
+    }
+    if (!panels.length) panels.push({ label: "", lines: [] });
+    panels[panels.length - 1]?.lines.push(line);
+  }
+  return panels
+    .filter((panel) => panel.label || panel.lines.some((line) => line.trim()))
+    .map((panel) => {
+      const text = panel.lines.join("\n").trim();
+      return put(
+        blocks,
+        makeBlock("tab", panel.label ? { label: panel.label } : {}, text ? parseInto(text, blocks) : []),
+      );
+    });
+};
+
+const calloutFromInfo = (variant: string, info: string): Record<string, unknown> => {
+  const at = info.indexOf("{");
+  const flags = at >= 0 ? jsonObject(info.slice(at)) : {};
+  const title = (at >= 0 ? info.slice(0, at) : info).trim();
+  return {
+    variant,
+    ...(title ? { title: title === '""' ? "" : title } : {}),
+    ...(flags.collapsible === true ? { collapsible: true } : {}),
+    ...(flags.open === true ? { open: true } : {}),
+    ...(flags.inline === "start" || flags.inline === "end" ? { inline: flags.inline } : {}),
+  };
+};
+
+const fencedBlock = (
+  name: string,
+  info: string,
+  mark: string,
+  inner: string,
+  blocks: Blocks,
+): MarBlock | null => {
+  const children = (): BlockId[] => (inner ? parseInto(inner, blocks) : []);
+  if (CALLOUT_TYPES.has(name)) return makeBlock("callout", calloutFromInfo(name, info), children());
+  if (name === "details" && mark === ":") return makeBlock("toggle", { summary: info }, children());
+  if (name === "tabs") return makeBlock(name, jsonObject(info), inner ? tabsFromMd(inner, blocks) : []);
+  if (name === "component") {
+    const options = info.startsWith("{") ? jsonObject(info) : info ? { component: info } : {};
+    return makeBlock(name, options, children());
+  }
+  const kind = name === "code-group" ? "codeGroup" : name;
+  if (!MARKDOWN_FENCED_BLOCKS.has(kind)) return null;
+  const options = jsonObject(info);
+  if (kind === "actions") return makeBlock(kind, { ...options, items: actionsFromMd(inner) });
+  return isTextKind(kind)
+    ? makeBlock(kind, options, inner ? inlineFromMd(inner) : [])
+    : makeBlock(kind, options, children());
+};
+
 const parseInto = (md: string, blocks: Blocks): BlockId[] => {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const root: BlockId[] = [];
@@ -320,45 +481,34 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       i += 1;
       continue;
     }
-    const fence =
-      /^(`{3,})[ \t]*([^\s`]*)[ \t]*(.*)$/.exec(line) ??
-      /^(:{3,})[ \t]*([^\s:{]+)[ \t]*(.*)$/.exec(line);
+    const fence = fenceOf(line);
     if (fence) {
-      const ticks = fence[1] ?? "```";
-      const mark = ticks.charAt(0);
-      const name = fence[2] ?? "";
-      const info = (fence[3] ?? "").trim();
-      const closing = new RegExp(`^${mark}{${ticks.length},}\\s*$`);
       const body: string[] = [];
       i += 1;
-      while (i < lines.length && !closing.test(lines[i] ?? "")) {
+      while (i < lines.length && !fence.closing.test(lines[i] ?? "")) {
         body.push(lines[i] ?? "");
         i += 1;
       }
       i += 1;
-      if (MARKDOWN_FENCED_BLOCKS.has(name)) {
-        const options = jsonObject(info);
-        const inner = body.join("\n").trim();
-        root.push(
-          put(
-            blocks,
-            name === "actions"
-              ? makeBlock(name, { ...options, items: actionsFromMd(inner) })
-              : isTextKind(name)
-                ? makeBlock(name, options, inner ? inlineFromMd(inner) : [])
-                : makeBlock(name, options, inner ? parseInto(inner, blocks) : []),
-          ),
-        );
+      const block = fencedBlock(fence.name, fence.info, fence.mark, body.join("\n").trim(), blocks);
+      if (block) {
+        root.push(put(blocks, block));
         continue;
       }
-      if (mark === ":") {
+      if (fence.mark === ":") {
         root.push(...parseInto(body.join("\n"), blocks));
         continue;
       }
+      const title = jsonObject(fence.info).title;
       root.push(
-        put(blocks, makeBlock("codeBlock", { language: name || "plaintext" }, [
-          textOp(body.join("\n")),
-        ])),
+        put(
+          blocks,
+          makeBlock(
+            "codeBlock",
+            { language: fence.name || "plaintext", ...(typeof title === "string" && title ? { title } : {}) },
+            [textOp(body.join("\n"))],
+          ),
+        ),
       );
       continue;
     }

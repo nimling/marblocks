@@ -54,6 +54,16 @@ const calloutTones: Record<string, { bg: string; fg: string; border: string }> =
   warn: { bg: "#fffbeb", fg: "#b45309", border: "#fde68a" },
   danger: { bg: "#fef2f2", fg: "#b91c1c", border: "#fecaca" },
   neutral: { bg: PANEL, fg: TEXT, border: BORDER },
+  tip: { bg: "#fff7ed", fg: "#c2410c", border: "#fed7aa" },
+  note: { bg: "#eff6ff", fg: "#1d4ed8", border: "#bfdbfe" },
+  warning: { bg: "#fffbeb", fg: "#b45309", border: "#fde68a" },
+  check: { bg: "#ecfdf5", fg: "#047857", border: "#a7f3d0" },
+  abstract: { bg: "#f0fdfa", fg: "#0f766e", border: "#99f6e4" },
+  question: { bg: "#fefce8", fg: "#a16207", border: "#fef08a" },
+  failure: { bg: "#fef2f2", fg: "#b91c1c", border: "#fecaca" },
+  bug: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
+  example: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
+  quote: { bg: PANEL, fg: MUTED, border: BORDER },
 };
 
 const headingSizes: Record<number, string> = {
@@ -372,7 +382,8 @@ const calloutEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): str
   const inner = childIds(block)
     .map((childId) => blockEmail(doc, childId, ctx))
     .join("");
-  return panel(kindLabel(option(block, "variant") || "info", tone.fg) + inner, tone.bg, tone.border);
+  const title = block.options.title == null ? option(block, "variant") || "info" : option(block, "title");
+  return panel((title ? kindLabel(title, tone.fg) : "") + inner, tone.bg, tone.border);
 };
 
 const tableEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {
@@ -549,6 +560,15 @@ const blockEmail = (
       return columnListEmail(doc, block, ctx);
     case "column":
       return children();
+    case "tab": {
+      const label = option(block, "label");
+      const head = label
+        ? `<div style="font-weight:600;font-size:15px;color:${TEXT};margin:0 0 8px 0;">${escapeText(label)}</div>`
+        : "";
+      return head + children();
+    }
+    case "component":
+      return textPanel("Component", [option(block, "component")]) + children();
     case "feature": {
       const title = escapeText(option(block, "title"));
       const link = option(block, "link");

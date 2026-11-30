@@ -200,6 +200,7 @@ const parseBlock = (el: HTMLElement, blocks: Blocks): BlockId | null => {
           language,
           lineNumbers: el.getAttribute("data-line-numbers") !== "false",
           lineWrap: el.getAttribute("data-line-wrap") === "true",
+          ...(el.getAttribute("data-title") ? { title: el.getAttribute("data-title") } : {}),
         },
         [textOp(code?.textContent ?? "")],
       ),
@@ -226,6 +227,16 @@ const parseBlock = (el: HTMLElement, blocks: Blocks): BlockId | null => {
         body ? childIdsOf(body, blocks) : [],
       ),
     );
+  }
+
+  if (kind === "component") {
+    let options: Record<string, unknown> = {};
+    try {
+      options = JSON.parse(el.getAttribute("data-embed") || "{}") as Record<string, unknown>;
+    } catch {
+      options = {};
+    }
+    return put(blocks, withShared(makeBlock(kind, options, childIdsOf(el, blocks)), el));
   }
 
   const spec = specByType.get(kind);

@@ -66,13 +66,26 @@ const LANGUAGES = [
   "c", "cpp", "csharp", "ruby", "php", "html", "css", "scss", "json", "yaml",
   "markdown", "bash", "sql", "graphql", "mermaid",
 ];
-const calloutVariants = ["info", "success", "warn", "danger", "neutral"];
+const calloutVariants = [
+  "info", "success", "warn", "danger", "neutral",
+  "tip", "note", "warning", "check", "abstract", "question", "failure", "bug", "example", "quote",
+];
 const calloutIcons: Record<string, string> = {
   info: "info",
   success: "circle-check",
   warn: "triangle-alert",
   danger: "circle-error",
   neutral: "bookmark",
+  tip: "star",
+  note: "file-text",
+  warning: "triangle-alert",
+  check: "check-square",
+  abstract: "list",
+  question: "comment",
+  failure: "circle-error",
+  bug: "code",
+  example: "chevron-right",
+  quote: "bookmark",
 };
 const TOC_PLACEMENTS = ["inline", "left", "right"];
 const TOC_PLACEMENT_META: Record<string, { icon?: string; desc?: string }> = {
@@ -172,6 +185,16 @@ const CALLOUT_META: ChoiceMeta = {
   warn: { icon: "triangle-alert", desc: "Warning" },
   danger: { icon: "circle-error", desc: "Error" },
   neutral: { icon: "bookmark", desc: "Neutral" },
+  tip: { icon: "star", desc: "Tip" },
+  note: { icon: "file-text", desc: "Note" },
+  warning: { icon: "triangle-alert", desc: "Warning" },
+  check: { icon: "check-square", desc: "Check" },
+  abstract: { icon: "list", desc: "Abstract" },
+  question: { icon: "comment", desc: "Question" },
+  failure: { icon: "circle-error", desc: "Failure" },
+  bug: { icon: "code", desc: "Bug" },
+  example: { icon: "chevron-right", desc: "Example" },
+  quote: { icon: "bookmark", desc: "Quote" },
 };
 const COUNTDOWN_MODE_META: ChoiceMeta = {
   stacked: { icon: "menu", desc: "Title above the clock" },

@@ -53,12 +53,20 @@ export const adapt = (
           ? wrap("column", block.id)
           : destParentKind === "features"
             ? wrap("feature", block.id)
-            : destParentKind === "tableRow"
-              ? wrap("tableCell", block.id)
-              : null;
+            : destParentKind === "tabs"
+              ? wrap("tab", block.id)
+              : destParentKind === "tableRow"
+                ? wrap("tableCell", block.id)
+                : null;
   if (wrapper) return { doc: putBlocks(doc, [wrapper]), block: wrapper };
 
-  if (block.kind === "listItem" || block.kind === "taskItem" || block.kind === "column" || block.kind === "feature") {
+  if (
+    block.kind === "listItem" ||
+    block.kind === "taskItem" ||
+    block.kind === "column" ||
+    block.kind === "feature" ||
+    block.kind === "tab"
+  ) {
     const first = getBlock(doc, childIds(block)[0] ?? "");
     if (first) return { doc, block: first };
   }

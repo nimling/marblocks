@@ -21,6 +21,8 @@ const DROP_WHEN_EMPTY = new Set([
   "taskList",
   "columnList",
   "features",
+  "codeGroup",
+  "tabs",
   "table",
   "tableRow",
 ]);
