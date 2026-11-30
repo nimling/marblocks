@@ -1,6 +1,6 @@
 {
   "name": "@nimling/marblocks",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A block document engine with a Vue editor core, a Svelte reader and a framework free model",
   "author": "nimling",
   "license": "MIT",
