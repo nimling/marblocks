@@ -156,7 +156,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth = 0): string => {
                 if (!cell) return "";
                 return inlineToMd(
                   childIds(cell).flatMap((paraId) => deltaOf(doc.blocks[paraId])),
-                );
+                ).replace(/\|/g, "\\|");
               })
             : [];
           const line = `| ${cells.join(" | ")} |`;
@@ -351,8 +351,8 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
         }
         const cells = cur
           .slice(1, cur.lastIndexOf("|"))
-          .split("|")
-          .map((c) => c.trim())
+          .split(/(?<!\\)\|/)
+          .map((c) => c.trim().replace(/\\\|/g, "|"))
           .map((c) => {
             const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(c)));
             return put(
