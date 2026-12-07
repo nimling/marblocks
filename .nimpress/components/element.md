@@ -73,6 +73,34 @@ Both functions return a handle.
 | `startExternalDrag` | Starts dragging a new block in from the host's own palette |
 | `destroy()` | Unmounts the entry and releases the engine |
 
+## Regions
+
+The regions of the other entries are options here. Each is a function that returns DOM.
+
+| Option | Signature | Description |
+|---|---|---|
+| `aside` | `({ engine }) => Node` | Drawn in the frame beside the document column. Called once at mount |
+| `before` | `({ engine }) => Node` | Drawn above the properties and the surface. Called once at mount |
+| `after` | `({ engine }) => Node` | Drawn below the surface. Called once at mount |
+| `properties` | `({ entries, editable, change, engine }) => { el, update?, destroy? }` | Draws in place of the registered `propertyTable` part. `update` is called with the new entries when the frontmatter changes |
+| `handle` | `({ blockId, locked, dragStart, openMenu }) => Node` | Draws in place of the plain block handle. Called again when the hovered block changes |
+| `steps` | `({ index, count, previous, next, goTo }) => Node` | Draws in place of the plain step control of a stepped document in read mode. Called again on every move |
+
+### Add a toolbar
+
+```ts
+import { mountBlockEditor } from "@nimling/marblocks/element";
+
+mountBlockEditor(target, {
+  value,
+  before: () => {
+    const toolbar = document.createElement("div");
+    toolbar.className = "toolbar";
+    return toolbar;
+  },
+});
+```
+
 ## Register views and parts
 
 Views and parts are DOM functions. Each `mount` returns the element and may return `update` and `destroy`.
