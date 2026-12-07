@@ -11,7 +11,6 @@ import type {
   SlashCommand,
 } from "@/engine/config";
 import type {
-  FrontmatterEntry,
   MarContentType,
   MarDocument,
   MarDocumentMode,
@@ -22,7 +21,6 @@ import { documentView } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
 import RemoteCursors from "@/render/RemoteCursors.vue";
 import { createEditorSurface } from "@/interaction/editorSurface";
-import { setFrontmatter } from "@/ops/blocks";
 import MarBlockReader from "../MarBlockReader";
 import type {
   MarBlockAssetRef,
@@ -172,12 +170,6 @@ const emit = defineEmits<{
 defineSlots<{
   aside?: (props: { engine: BlockEngine }) => unknown;
   before?: (props: { engine: BlockEngine }) => unknown;
-  properties?: (props: {
-    entries: FrontmatterEntry[];
-    editable: boolean;
-    change: (entries: FrontmatterEntry[]) => void;
-    engine: BlockEngine;
-  }) => unknown;
   after?: (props: { engine: BlockEngine }) => unknown;
   handle?: (props: {
     blockId: string;
@@ -301,10 +293,8 @@ watch(
 );
 
 const view = computed(() => documentView(engine.doc.value));
-const setProperties = (next: FrontmatterEntry[]): void =>
-  engine.dispatch((doc) => setFrontmatter(doc, next));
 
-const partOf = (type: "icon" | "propertyTable") => resolveBlockPart(type)?.component;
+const partOf = (type: "icon") => resolveBlockPart(type)?.component;
 
 const editor = shallowRef<BlockEngine>(engine);
 
@@ -337,9 +327,6 @@ defineExpose({
     <template v-if="$slots.before" #before="scope">
       <slot name="before" v-bind="scope" />
     </template>
-    <template v-if="$slots.properties" #properties="scope">
-      <slot name="properties" v-bind="scope" />
-    </template>
     <template v-if="$slots.after" #after="scope">
       <slot name="after" v-bind="scope" />
     </template>
@@ -355,21 +342,6 @@ defineExpose({
       :style="{ '--mar-block-width': view.width, '--mar-block-inset': view.padding }"
     >
       <slot name="before" :engine="engine" />
-      <slot
-        v-if="$slots.properties"
-        name="properties"
-        :entries="view.frontmatter"
-        :editable="true"
-        :change="setProperties"
-        :engine="engine"
-      />
-      <component
-        :is="partOf('propertyTable')"
-        v-else-if="view.frontmatter.length && partOf('propertyTable')"
-        :entries="view.frontmatter"
-        editable
-        @change="setProperties"
-      />
       <div
         ref="surfaceEl"
         class="mar-block-surface"

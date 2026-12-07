@@ -44,17 +44,12 @@ describe("the element editor", () => {
       aside: () => tag("host-aside"),
       before: () => tag("host-before"),
       after: () => tag("host-after"),
-      properties: ({ entries }) => {
-        const el = tag("host-properties");
-        el.textContent = entries.map((entry) => entry.key).join(",");
-        return { el };
-      },
     });
     const content = host.querySelector(".mar-block-editor-content") as HTMLElement;
     expect(host.querySelector(".mar-block-editor > .host-aside")).not.toBeNull();
     expect(content.firstElementChild?.className).toBe("host-before");
     expect(content.lastElementChild?.className).toBe("host-after");
-    expect(host.querySelector(".host-properties")?.textContent).toBe("owner");
+    expect(host.querySelector(".mar-block-editor-content")?.textContent).not.toContain("owner");
     editor.destroy();
   });
 

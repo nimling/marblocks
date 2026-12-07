@@ -35,7 +35,7 @@ const value = ref("# Hello\n\nA first paragraph.");
 </template>
 ```
 
-The editor draws nothing around the document. [MarBlockEditor](/components/editor) lists the slots a host fills with its own toolbar, sidebar, property table and handle.
+The editor draws nothing around the document. [MarBlockEditor](/components/editor) lists the slots a host fills with its own toolbar, sidebar and handle.
 
 A host that wants its own shell builds it from the same pieces, which are framework free: `createBlockEditor` returns the engine, `BlockTree` draws its blocks, and `useBlockHover`, `useBlockDrag`, `useBlockSelect`, `useSuggest` and `useMention` add the block handle, drag and drop, block selection, the slash menu and mention cards. Each takes the engine and an object with the surface element in `value`, and returns `destroy`, which the host calls on unmount. `createEditorSurface(engine, { shortcuts, clipboard })` bundles them with the keyboard, copy and paste handling, with `bind(surface, frame)` and `destroy()`.
 

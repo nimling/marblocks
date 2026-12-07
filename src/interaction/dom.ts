@@ -1,6 +1,7 @@
 import type { BlockId } from "../model/types";
 
 export const GUTTER_REACH = 32;
+const DIVIDER_REACH = 6;
 
 export const blockIdOf = (el: Element | null): BlockId | null => {
   const block = el?.closest("[data-block-id]") as HTMLElement | null;
@@ -20,11 +21,26 @@ const ancestorBlockDepth = (el: HTMLElement, root: HTMLElement): number => {
   return depth;
 };
 
+const dividerIdAt = (root: HTMLElement, x: number, y: number): BlockId | null => {
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>("hr[data-block-id]"))) {
+    const r = el.getBoundingClientRect();
+    if (x > r.right + 1 || x < r.left - GUTTER_REACH) continue;
+    const cs = getComputedStyle(el);
+    const above = Math.max(DIVIDER_REACH, (parseFloat(cs.marginTop) || 0) / 2);
+    const below = Math.max(DIVIDER_REACH, (parseFloat(cs.marginBottom) || 0) / 2);
+    if (y >= r.top - above && y <= r.bottom + below) return el.getAttribute("data-block-id");
+  }
+  return null;
+};
+
 export const deepestBlockIdAt = (
   root: HTMLElement,
   x: number,
   y: number,
 ): BlockId | null => {
+  const divider = dividerIdAt(root, x, y);
+  if (divider) return divider;
+
   const hit = document.elementFromPoint(x, y);
   if (hit && root.contains(hit)) {
     const id = blockIdOf(hit);

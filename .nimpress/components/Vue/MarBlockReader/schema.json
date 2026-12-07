@@ -398,10 +398,6 @@
       "type": "string",
       "mock": "mockWord"
     },
-    "properties": {
-      "type": "string",
-      "mock": "mockWord"
-    },
     "steps": {
       "type": "string",
       "mock": "mockWord"

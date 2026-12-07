@@ -80,9 +80,8 @@ The regions of the other entries are options here. Each is a function that retur
 | Option | Signature | Description |
 |---|---|---|
 | `aside` | `({ engine }) => Node` | Drawn in the frame beside the document column. Called once at mount |
-| `before` | `({ engine }) => Node` | Drawn above the properties and the surface. Called once at mount |
+| `before` | `({ engine }) => Node` | Drawn above the surface. Called once at mount |
 | `after` | `({ engine }) => Node` | Drawn below the surface. Called once at mount |
-| `properties` | `({ entries, editable, change, engine }) => { el, update?, destroy? }` | Draws in place of the registered `propertyTable` part. `update` is called with the new entries when the frontmatter changes |
 | `handle` | `({ blockId, locked, dragStart, openMenu }) => Node` | Draws in place of the plain block handle. Called again when the hovered block changes |
 | `steps` | `({ index, count, previous, next, goTo }) => Node` | Draws in place of the plain step control of a stepped document in read mode. Called again on every move |
 
@@ -124,7 +123,7 @@ registerBlockView({
 
 ### Register a part
 
-The parts are `icon` with the prop `icon`, `checkbox` with `checked`, `disabled` and `change(value)`, and `propertyTable` with `entries`, `editable` and `change(entries)`.
+The parts are `icon` with the prop `icon`, and `checkbox` with `checked`, `disabled` and `change(value)`.
 
 ```ts
 import { registerBlockPart } from "@nimling/marblocks/element";

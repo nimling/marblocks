@@ -27,7 +27,6 @@ import type {
   SlashCommand,
 } from "@/engine/config";
 import type {
-  FrontmatterEntry,
   MarContentType,
   MarDocument,
   MarDocumentMode,
@@ -35,7 +34,6 @@ import type {
 } from "@/model/types";
 import { documentView } from "@/render/documentView";
 import { createEditorSurface } from "@/interaction/editorSurface";
-import { setFrontmatter } from "@/ops/blocks";
 import type {
   MarBlockAssetRef,
   MarBlockLinkPreview,
@@ -55,7 +53,6 @@ import { useDestroy, useSignals } from "../../render/signals";
 import {
   MarBlockReader,
   type MarBlockReaderHandle,
-  type MarBlockReaderProperties,
   type MarBlockReaderSteps,
 } from "../MarBlockReader";
 
@@ -176,8 +173,6 @@ export interface MarBlockEditorProps {
   aside?: (props: { engine: BlockEngine }) => ReactNode;
   /** Drawn above the document. */
   before?: (props: { engine: BlockEngine }) => ReactNode;
-  /** Replaces the property table. */
-  properties?: (props: MarBlockReaderProperties) => ReactNode;
   /** Drawn below the document. */
   after?: (props: { engine: BlockEngine }) => ReactNode;
   /** Replaces the block handle. */
@@ -345,17 +340,13 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
       onSectionChange: props.onSectionChange,
       aside: props.aside,
       before: props.before,
-      properties: props.properties,
       after: props.after,
       steps: props.steps,
     });
   }
 
   const view = documentView(engine.doc.value);
-  const setProperties = (next: FrontmatterEntry[]): void =>
-    engine.dispatch((doc) => setFrontmatter(doc, next));
   const icon = resolveBlockPart("icon")?.component;
-  const propertyTable = resolveBlockPart("propertyTable")?.component;
   const hoveredId = hover.hoveredId.value;
   const ghostTarget =
     typeof document === "undefined"
@@ -375,11 +366,6 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
         style: { "--mar-block-width": view.width, "--mar-block-inset": view.padding } as CSSProperties,
       },
       props.before?.({ engine }),
-      props.properties
-        ? props.properties({ entries: view.frontmatter, editable: true, change: setProperties, engine })
-        : view.frontmatter.length && propertyTable
-          ? createElement(propertyTable, { entries: view.frontmatter, editable: true, onChange: setProperties })
-          : null,
       createElement(
         "div",
         {

@@ -1,11 +1,10 @@
 import { contentString } from "../serialize/json";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { createMountedEngine, updateMountedEngine, type MountedEngineOptions } from "../engine/editor";
-import type { FrontmatterEntry, MarDocument, MarDocumentMode } from "../model/types";
+import type { MarDocument, MarDocumentMode } from "../model/types";
 import type { MarBlockHeadingNumbering } from "../types/marBlockEditor.types";
 import { documentView, visibleRoot } from "../render/documentView";
 import { createEditorSurface, createReaderSurface } from "../interaction/editorSurface";
-import { setFrontmatter } from "../ops/blocks";
 import type { RemotePeer } from "../collab/peers";
 import { createTreeRenderer } from "./render";
 import { resolveBlockPart, type ElementView } from "./registry";
@@ -22,12 +21,6 @@ export interface BlockEditorOptions extends Omit<MountedEngineOptions, "content"
   aside?: (scope: { engine: BlockEngine }) => Node;
   before?: (scope: { engine: BlockEngine }) => Node;
   after?: (scope: { engine: BlockEngine }) => Node;
-  properties?: (scope: {
-    entries: FrontmatterEntry[];
-    editable: boolean;
-    change: (entries: FrontmatterEntry[]) => void;
-    engine: BlockEngine;
-  }) => ElementView;
   handle?: (scope: {
     blockId: string;
     locked: boolean;
@@ -76,7 +69,6 @@ const engineOptions = (options: BlockEditorOptions): MountedEngineOptions => {
     aside: _aside,
     before: _before,
     after: _after,
-    properties: _properties,
     handle: _handle,
     steps: _steps,
     ...rest
@@ -97,7 +89,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
 
   const frame = div("mar-block-editor");
   const content = div("mar-block-editor-content");
-  const properties = div("mar-block-properties");
   const surfaceEl = div("mar-block-surface");
   const cursors = div("mar-remote-cursors");
   const pageNumber = div("mar-block-page-number");
@@ -110,7 +101,7 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
   const beforeEl = options.before?.({ engine });
   const asideEl = options.aside?.({ engine });
   if (beforeEl) content.append(beforeEl);
-  content.append(properties, surfaceEl);
+  content.append(surfaceEl);
   if (afterEl) content.append(afterEl);
   if (asideEl) frame.append(asideEl);
   frame.append(content);
@@ -118,7 +109,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
 
   const tree = createTreeRenderer(engine, surfaceEl);
   let sectionIndex = 0;
-  let propertyTable: ElementView | null = null;
   let emitted = "";
   let handled = "";
 
@@ -159,9 +149,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
   const previous = stepButton("Previous section", "‹", () => goToSection(sectionIndex - 1));
   const next = stepButton("Next section", "›", () => goToSection(sectionIndex + 1));
   steps.append(previous, stepLabel, next);
-
-  const setProperties = (entries: FrontmatterEntry[]): void =>
-    engine.dispatch((doc) => setFrontmatter(doc, entries));
 
   const show = (el: HTMLElement, visible: boolean, parent: Node): void => {
     if (visible && el.parentNode !== parent) {
@@ -207,22 +194,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     content.style.setProperty("--mar-block-width", view.width ?? "");
     content.style.setProperty("--mar-block-inset", view.padding ?? "");
     surfaceEl.className = editable && view.empty ? "mar-block-surface mar-block-surface-empty" : "mar-block-surface";
-
-    const part = options.properties
-      ? { mount: (scope: Record<string, unknown>) => (options.properties as NonNullable<BlockEditorOptions["properties"]>)({ ...(scope as { entries: FrontmatterEntry[]; editable: boolean; change: (entries: FrontmatterEntry[]) => void }), engine }) }
-      : resolveBlockPart("propertyTable");
-    const props = { entries: view.frontmatter, editable, change: setProperties };
-    if (part && (view.frontmatter.length || options.properties)) {
-      if (propertyTable) propertyTable.update?.(props);
-      else {
-        propertyTable = part.mount(props);
-        properties.appendChild(propertyTable.el);
-      }
-    } else if (propertyTable) {
-      propertyTable.destroy?.();
-      properties.replaceChildren();
-      propertyTable = null;
-    }
 
     if (cursors.parentNode) cursors.parentNode.removeChild(cursors);
     tree.render(editable ? doc.root : visibleRoot(doc, view, sectionIndex));
@@ -359,7 +330,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
       scheduled = false;
       stops.forEach((stop) => stop());
       tree.destroy();
-      propertyTable?.destroy?.();
       icon?.destroy?.();
       surface.destroy();
       reader.destroy();

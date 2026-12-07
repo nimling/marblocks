@@ -20,12 +20,10 @@ import {
 } from "@/engine/editor";
 import type { EditorConfig, EditorOverlay } from "@/engine/config";
 import type {
-  FrontmatterEntry,
   MarContentType,
   MarDocument,
   MarDocumentType,
 } from "@/model/types";
-import { setFrontmatter } from "@/ops/blocks";
 import { documentView, visibleRoot } from "@/render/documentView";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
@@ -45,13 +43,6 @@ export interface MarBlockReaderSteps {
   previous: () => void;
   next: () => void;
   goTo: (index: number) => void;
-}
-
-export interface MarBlockReaderProperties {
-  entries: FrontmatterEntry[];
-  editable: boolean;
-  change: (entries: FrontmatterEntry[]) => void;
-  engine: BlockEngine;
 }
 
 export interface MarBlockReaderProps {
@@ -107,8 +98,6 @@ export interface MarBlockReaderProps {
   aside?: (props: { engine: BlockEngine }) => ReactNode;
   /** Drawn above the document. */
   before?: (props: { engine: BlockEngine }) => ReactNode;
-  /** Replaces the property table. */
-  properties?: (props: MarBlockReaderProperties) => ReactNode;
   /** Drawn below the document. */
   after?: (props: { engine: BlockEngine }) => ReactNode;
   /** Replaces the step control of a stepped document. */
@@ -213,10 +202,7 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
     previousSection,
   }));
 
-  const setProperties = (next: FrontmatterEntry[]): void =>
-    engine.dispatch((doc) => setFrontmatter(doc, next));
   const icon = resolveBlockPart("icon")?.component;
-  const propertyTable = resolveBlockPart("propertyTable")?.component;
 
   return createElement(
     "div",
@@ -229,11 +215,6 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
         style: { "--mar-block-width": view.width, "--mar-block-inset": view.padding } as CSSProperties,
       },
       props.before?.({ engine }),
-      props.properties
-        ? props.properties({ entries: view.frontmatter, editable: false, change: setProperties, engine })
-        : view.frontmatter.length && propertyTable
-          ? createElement(propertyTable, { entries: view.frontmatter })
-          : null,
       createElement(
         "div",
         { ref: surfaceEl, className: "mar-block-surface" },

@@ -18,7 +18,6 @@
     SlashCommand,
   } from "@/engine/config";
   import type {
-    FrontmatterEntry,
     MarContentType,
     MarDocument,
     MarDocumentMode,
@@ -26,7 +25,6 @@
   } from "@/model/types";
   import { documentView } from "@/render/documentView";
   import { createEditorSurface } from "@/interaction/editorSurface";
-  import { setFrontmatter } from "@/ops/blocks";
   import type {
     MarBlockAssetRef,
     MarBlockLinkPreview,
@@ -46,7 +44,6 @@
   import RemoteCursors from "./RemoteCursors.svelte";
 
   const Icon = resolveBlockPart("icon")?.component;
-  const PropertyTable = resolveBlockPart("propertyTable")?.component;
 
   const {
     value = "",
@@ -96,7 +93,6 @@
     onnotify,
     aside,
     before,
-    properties,
     after,
     handle,
     steps,
@@ -193,19 +189,8 @@
     onnotify?: (severity: "success", summary: string, detail?: string, timeoutMs?: number) => void;
     /** Drawn as a direct child of the editor frame, beside the document column. */
     aside?: Snippet<[{ engine: BlockEngine }]>;
-    /** Drawn inside the document column, above the properties and the surface. */
+    /** Drawn inside the document column, above the surface. */
     before?: Snippet<[{ engine: BlockEngine }]>;
-    /** Draws the document frontmatter in place of the registered propertyTable part. */
-    properties?: Snippet<
-      [
-        {
-          entries: FrontmatterEntry[];
-          editable: boolean;
-          change: (entries: FrontmatterEntry[]) => void;
-          engine: BlockEngine;
-        },
-      ]
-    >;
     /** Drawn inside the document column, below the surface. */
     after?: Snippet<[{ engine: BlockEngine }]>;
     /** Draws the block handle in place of the plain one. */
@@ -334,8 +319,6 @@
   });
 
   const view = $derived(documentView(engine.doc.value));
-  const setProperties = (next: FrontmatterEntry[]): void =>
-    engine.dispatch((doc) => setFrontmatter(doc, next));
 
   export const getEngine = (): BlockEngine => engine;
   export const sectionIndex = (): number => reader?.sectionIndex() ?? 0;
@@ -351,12 +334,6 @@
 {#snippet readerAside()}{@render aside?.({ engine })}{/snippet}
 {#snippet readerBefore()}{@render before?.({ engine })}{/snippet}
 {#snippet readerAfter()}{@render after?.({ engine })}{/snippet}
-{#snippet readerProperties(scope: { entries: FrontmatterEntry[] })}{@render properties?.({
-    entries: scope.entries,
-    editable: false,
-    change: setProperties,
-    engine,
-  })}{/snippet}
 
 {#if !engine.editable.value}
   <MarBlockReader
@@ -377,7 +354,6 @@
     {onsectionchange}
     aside={aside ? readerAside : undefined}
     before={before ? readerBefore : undefined}
-    properties={properties ? readerProperties : undefined}
     after={after ? readerAfter : undefined}
     {steps}
   />
@@ -386,11 +362,6 @@
     {@render aside?.({ engine })}
     <div class="mar-block-editor-content" style:--mar-block-width={view.width} style:--mar-block-inset={view.padding}>
       {@render before?.({ engine })}
-      {#if properties}
-        {@render properties({ entries: view.frontmatter, editable: true, change: setProperties, engine })}
-      {:else if view.frontmatter.length && PropertyTable}
-        <PropertyTable entries={view.frontmatter} editable onchange={setProperties} />
-      {/if}
       <div bind:this={surfaceEl} class={["mar-block-surface", view.empty ? "mar-block-surface-empty" : ""]}>
         <BlockTree ids={engine.doc.value.root} {engine} />
         {#if binding}

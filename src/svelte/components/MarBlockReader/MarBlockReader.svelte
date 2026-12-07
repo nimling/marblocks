@@ -1,7 +1,7 @@
 <script lang="ts">
   import "@/blockedit.css";
   import type { Snippet } from "svelte";
-  import type { FrontmatterEntry, MarContentType, MarDocument, MarDocumentType } from "@/model/types";
+  import type { MarContentType, MarDocument, MarDocumentType } from "@/model/types";
   import { normalize } from "@/model/normalize";
   import { updateBlock } from "@/model/tree";
   import { marDocumentFromContent } from "@/serialize/json";
@@ -17,7 +17,6 @@
   import { setReaderContext, type MarBlockReaderMention } from "./reader";
   import { resolveBlockPart } from "./views";
 
-  const PropertyTable = resolveBlockPart("propertyTable")?.component;
 
   const {
     value = "",
@@ -38,7 +37,6 @@
     onsectionchange,
     aside,
     before,
-    properties,
     after,
     steps,
   }: {
@@ -83,10 +81,8 @@
     onsectionchange?: (state: { index: number; count: number }) => void;
     /** Drawn as a direct child of the reader frame, beside the document column. */
     aside?: Snippet<[{ doc: MarDocument }]>;
-    /** Drawn inside the document column, above the properties and the surface. */
+    /** Drawn inside the document column, above the surface. */
     before?: Snippet<[{ doc: MarDocument }]>;
-    /** Draws the document frontmatter in place of the registered propertyTable part. */
-    properties?: Snippet<[{ entries: FrontmatterEntry[] }]>;
     /** Drawn inside the document column, below the surface. */
     after?: Snippet<[{ doc: MarDocument }]>;
     /** Draws the section step control in place of the plain one. */
@@ -165,7 +161,6 @@
   const documentWidth = $derived(doc.width || undefined);
   const pageNumbering = $derived(doc.page?.numbering ?? null);
   const documentPadding = $derived(doc.page?.padding === undefined ? undefined : `${doc.page.padding / 16}rem`);
-  const frontmatter = $derived(doc.frontmatter ?? []);
   const pageCount = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1);
 
   const sections = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "section"));
@@ -219,11 +214,6 @@
   {@render aside?.({ doc })}
   <div class="mar-block-editor-content" style:--mar-block-width={documentWidth} style:--mar-block-inset={documentPadding}>
     {@render before?.({ doc })}
-    {#if properties}
-      {@render properties({ entries: frontmatter })}
-    {:else if frontmatter.length && PropertyTable}
-      <PropertyTable entries={frontmatter} />
-    {/if}
     <div class="mar-block-surface" role="presentation" onclick={onSurfaceClick}>
       <BlockTree ids={visibleIds} />
     </div>

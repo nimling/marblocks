@@ -96,11 +96,10 @@ The same regions are render props.
 |---|---|---|---|---|
 | `aside` | `engine` | `{ doc }` | `{ engine }` | Nothing |
 | `before` | `engine` | `{ doc }` | `{ engine }` | Nothing |
-| `properties` | `entries`, `editable`, `change`, `engine` | `{ entries }` | `{ entries, editable, change, engine }` | The registered `propertyTable` part while the document has frontmatter, otherwise nothing |
 | `after` | `engine` | `{ doc }` | `{ engine }` | Nothing |
 | `steps` | `index`, `count`, `previous`, `next`, `goTo` | `{ index, count, previous, next, goTo }` | `{ index, count, previous, next, goTo }` | A plain previous and next control |
 
-`aside` is a direct child of the reader frame. `before`, `properties` and `after` sit in the document column. `steps` is drawn only while the document reads in steps. A region the host passes empty is turned off, and the host can then draw the step control anywhere from the section controls below.
+`aside` is a direct child of the reader frame. `before` and `after` sit in the document column. `steps` is drawn only while the document reads in steps. A region the host passes empty is turned off, and the host can then draw the step control anywhere from the section controls below.
 
 ## Vue props
 

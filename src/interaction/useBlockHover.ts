@@ -2,8 +2,10 @@ import { signal } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
 import { getBlock, locate } from "../model/tree";
-import { blockEl, deepestBlockIdAt, rectInRoot, type ElementHolder } from "./dom";
+import { blockEl, deepestBlockIdAt, rectInRoot, GUTTER_REACH, type ElementHolder } from "./dom";
 
+const HIDE_DELAY = 240;
+const TEXT_SELECTOR = ".mar-be-text";
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
 
 const handleTargetId = (engine: BlockEngine, id: BlockId): BlockId => {
@@ -86,6 +88,27 @@ export const useBlockHover = (
   const menuOpen = signal(false);
   let raf = 0;
   let bound: HTMLElement | null = null;
+  let hideTimer: number | undefined;
+
+  const cancelHide = (): void => {
+    if (hideTimer === undefined) return;
+    window.clearTimeout(hideTimer);
+    hideTimer = undefined;
+  };
+
+  const scheduleHide = (): void => {
+    cancelHide();
+    hideTimer = window.setTimeout(() => {
+      hideTimer = undefined;
+      if (overHandle.value || menuOpen.value || isDragging.value) return;
+      hoveredId.value = null;
+    }, HIDE_DELAY);
+  };
+
+  overHandle.subscribe(() => {
+    if (overHandle.value) cancelHide();
+    else scheduleHide();
+  });
 
   const position = (): void => {
     const root = rootRef.value;
@@ -93,8 +116,12 @@ export const useBlockHover = (
     if (!hoveredId.value || !root || !frame) return;
     const el = blockEl(root, hoveredId.value);
     if (!el) return;
-    const r = rectInRoot(el, frame);
-    const cs = getComputedStyle(el);
+    const box = rectInRoot(el, frame);
+    const found = el.matches(TEXT_SELECTOR) ? el : el.querySelector<HTMLElement>(TEXT_SELECTOR);
+    const text = found && rectInRoot(found, frame).top - box.top < box.height / 2 ? found : null;
+    const line = text ?? el;
+    const r = rectInRoot(line, frame);
+    const cs = getComputedStyle(line);
     const padTop = parseFloat(cs.paddingTop) || 0;
     const padBottom = parseFloat(cs.paddingBottom) || 0;
     const fontSize = parseFloat(cs.fontSize) || 16;
@@ -102,11 +129,11 @@ export const useBlockHover = (
     if (!Number.isFinite(lineH)) lineH = fontSize * 1.4;
     const contentH = r.height - padTop - padBottom;
     const center =
-      contentH <= lineH * 1.4
+      !text || contentH <= lineH * 1.4
         ? r.top + r.height / 2
         : r.top + padTop + lineH / 2;
     top.value = center + frame.scrollTop - frame.clientTop;
-    let anchorLeft = r.left;
+    let anchorLeft = box.left;
     let cur = locate(engine.doc.value, hoveredId.value);
     while (cur?.parentId) {
       const parent = getBlock(engine.doc.value, cur.parentId);
@@ -121,8 +148,9 @@ export const useBlockHover = (
   };
 
   const onPointerMove = (e: PointerEvent): void => {
-    if (menuOpen.value || isDragging.value) return;
     overHandle.value = false;
+    cancelHide();
+    if (menuOpen.value || isDragging.value) return;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const root = rootRef.value;
@@ -135,6 +163,16 @@ export const useBlockHover = (
     });
   };
 
+  const onGutterMove = (e: PointerEvent): void => {
+    const root = rootRef.value;
+    const target = e.target as Node | null;
+    if (!root || !target || root.contains(target) || !target.contains(root)) return;
+    const r = root.getBoundingClientRect();
+    if (e.clientX >= r.left || e.clientX < r.left - GUTTER_REACH) return;
+    if (e.clientY < r.top || e.clientY > r.bottom) return;
+    onPointerMove(e);
+  };
+
   const onPointerLeave = (e: PointerEvent): void => {
     const to = e.relatedTarget as HTMLElement | null;
     if (to?.closest(".mar-block-handle-group")) {
@@ -142,14 +180,16 @@ export const useBlockHover = (
       return;
     }
     if (menuOpen.value) return;
-    hoveredId.value = null;
+    scheduleHide();
   };
 
   const destroy = (): void => {
     bound?.removeEventListener("pointermove", onPointerMove);
     bound?.removeEventListener("pointerleave", onPointerLeave);
+    bound?.ownerDocument.removeEventListener("pointermove", onGutterMove);
     bound = null;
     cancelAnimationFrame(raf);
+    cancelHide();
   };
 
   const bind = (): void => {
@@ -159,6 +199,7 @@ export const useBlockHover = (
     bound = root;
     root.addEventListener("pointermove", onPointerMove);
     root.addEventListener("pointerleave", onPointerLeave);
+    root.ownerDocument.addEventListener("pointermove", onGutterMove);
   };
 
   return {

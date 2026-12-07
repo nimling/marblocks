@@ -78,9 +78,6 @@ Every slot is empty until the host fills it.
   <template #aside>
     <MyOutline />
   </template>
-  <template #properties="{ entries, editable, change }">
-    <MyPropertyTable :entries="entries" :editable="editable" @change="change" />
-  </template>
   <template #handle="{ dragStart, openMenu }">
     <MyIconButton icon="more-vert" @pointerdown="dragStart" @click="openMenu" />
   </template>
@@ -145,13 +142,12 @@ The regions are slots in Vue, snippets in Svelte and render props in React, unde
 | Slot | Props | Where it is drawn | Without the slot |
 |---|---|---|---|
 | `aside` | `engine` | A direct child of the editor frame, beside the document column | Nothing |
-| `before` | `engine` | Inside the document column, above the properties and the surface | Nothing |
-| `properties` | `entries`, `editable`, `change`, `engine` | Above the surface, in place of the property table | The registered `propertyTable` part while the document has frontmatter, otherwise nothing |
+| `before` | `engine` | Inside the document column, above the surface | Nothing |
 | `after` | `engine` | Inside the document column, below the surface | Nothing |
 | `handle` | `blockId`, `locked`, `dragStart`, `openMenu` | Beside the hovered block | A plain button that drags the block and opens its menu |
 | `steps` | `index`, `count`, `previous`, `next`, `goTo` | Below the surface while reading a stepped document | A plain previous and next control |
 
-A slot the host passes empty turns its region off: an empty `handle` slot removes the handle, and an empty `properties` slot lets the host draw the frontmatter elsewhere from `engine.doc.value.frontmatter`.
+A slot the host passes empty turns its region off: an empty `handle` slot removes the handle. The document frontmatter is not drawn; a host that shows it reads `engine.doc.value.frontmatter`.
 
 ## Vue props
 
@@ -197,7 +193,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onopenmention` | the reference | A mention was opened |
 | `onsectionchange` | `{ index, count }` | The current section while reading in steps |
 
-The snippets are `aside`, `before`, `properties`, `after`, `handle` and `steps`.
+The snippets are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## React props and events
 
@@ -213,7 +209,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onSectionChange` | `{ index, count }` | The current section while reading in steps |
 | `onHeadingNumberingChange` | `{ enabled, startLevel }` | The numbering after a change |
 
-The render props are `aside`, `before`, `properties`, `after`, `handle` and `steps`.
+The render props are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## Exposed
 

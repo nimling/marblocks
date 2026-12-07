@@ -507,10 +507,6 @@
       "type": "string",
       "mock": "mockWord"
     },
-    "properties": {
-      "type": "string",
-      "mock": "mockWord"
-    },
     "after": {
       "type": "string",
       "mock": "mockWord"

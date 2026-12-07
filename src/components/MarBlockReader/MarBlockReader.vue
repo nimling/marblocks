@@ -5,12 +5,10 @@ import type { BlockEngine } from "@/engine/BlockEngine";
 import { createMountedEngine, type MountedCollab } from "@/engine/editor";
 import type { EditorConfig, EditorOverlay } from "@/engine/config";
 import type {
-  FrontmatterEntry,
   MarContentType,
   MarDocument,
   MarDocumentType,
 } from "@/model/types";
-import { setFrontmatter } from "@/ops/blocks";
 import { BlockTree } from "@/render/BlockTree";
 import { documentView, visibleRoot } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
@@ -89,12 +87,6 @@ const emit = defineEmits<{
 defineSlots<{
   aside?: (props: { engine: BlockEngine }) => unknown;
   before?: (props: { engine: BlockEngine }) => unknown;
-  properties?: (props: {
-    entries: FrontmatterEntry[];
-    editable: boolean;
-    change: (entries: FrontmatterEntry[]) => void;
-    engine: BlockEngine;
-  }) => unknown;
   after?: (props: { engine: BlockEngine }) => unknown;
   steps?: (props: {
     index: number;
@@ -167,8 +159,6 @@ const surfaceEl = ref<HTMLElement | null>(null);
 onMounted(() => surface.bind(surfaceEl.value));
 
 const view = computed(() => documentView(engine.doc.value));
-const setProperties = (next: FrontmatterEntry[]): void =>
-  engine.dispatch((doc) => setFrontmatter(doc, next));
 
 const sectionCount = computed(() => (view.value.stepped ? view.value.sections.length : 0));
 const sectionIndex = ref(0);
@@ -195,7 +185,7 @@ watch(
   { immediate: true },
 );
 
-const partOf = (type: "icon" | "propertyTable") => resolveBlockPart(type)?.component;
+const partOf = (type: "icon") => resolveBlockPart(type)?.component;
 
 defineExpose({
   engine,
@@ -215,19 +205,6 @@ defineExpose({
       :style="{ '--mar-block-width': view.width, '--mar-block-inset': view.padding }"
     >
       <slot name="before" :engine="engine" />
-      <slot
-        v-if="$slots.properties"
-        name="properties"
-        :entries="view.frontmatter"
-        :editable="false"
-        :change="setProperties"
-        :engine="engine"
-      />
-      <component
-        :is="partOf('propertyTable')"
-        v-else-if="view.frontmatter.length && partOf('propertyTable')"
-        :entries="view.frontmatter"
-      />
       <div ref="surfaceEl" class="mar-block-surface">
         <BlockTree :ids="visibleIds" :engine="engine" />
       </div>

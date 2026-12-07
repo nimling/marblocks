@@ -5,7 +5,7 @@ export interface BlockViewDef {
   component: ComponentType<any>;
 }
 
-export type BlockPartType = "icon" | "checkbox" | "propertyTable";
+export type BlockPartType = "icon" | "checkbox";
 
 export interface BlockPartDef {
   type: BlockPartType;

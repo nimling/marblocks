@@ -1,1 +1,1 @@
-export type BlockPartType = "icon" | "checkbox" | "propertyTable";
+export type BlockPartType = "icon" | "checkbox";
