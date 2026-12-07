@@ -19,6 +19,28 @@ export interface BlockEditorOptions extends Omit<MountedEngineOptions, "content"
   dragGhostTo?: string | HTMLElement;
   onChange?: (value: string) => void;
   onSectionChange?: (state: { index: number; count: number }) => void;
+  aside?: (scope: { engine: BlockEngine }) => Node;
+  before?: (scope: { engine: BlockEngine }) => Node;
+  after?: (scope: { engine: BlockEngine }) => Node;
+  properties?: (scope: {
+    entries: FrontmatterEntry[];
+    editable: boolean;
+    change: (entries: FrontmatterEntry[]) => void;
+    engine: BlockEngine;
+  }) => ElementView;
+  handle?: (scope: {
+    blockId: string;
+    locked: boolean;
+    dragStart: (e: PointerEvent) => void;
+    openMenu: (e: { currentTarget: EventTarget | null }) => void;
+  }) => Node;
+  steps?: (scope: {
+    index: number;
+    count: number;
+    previous: () => void;
+    next: () => void;
+    goTo: (index: number) => void;
+  }) => Node;
 }
 
 export interface BlockEditorHandle {
@@ -51,6 +73,12 @@ const engineOptions = (options: BlockEditorOptions): MountedEngineOptions => {
     dragGhostTo: _ghost,
     onChange,
     onSectionChange: _section,
+    aside: _aside,
+    before: _before,
+    after: _after,
+    properties: _properties,
+    handle: _handle,
+    steps: _steps,
     ...rest
   } = options;
   return { ...rest, content: value ?? "", editable: (mode ?? "edit") === "edit", onUpdate: onChange };
@@ -78,7 +106,13 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
   const ghost = div("mar-block-drag-ghost");
   cursors.setAttribute("aria-hidden", "true");
   handle.setAttribute("contenteditable", "false");
+  const afterEl = options.after?.({ engine }) ?? null;
+  const beforeEl = options.before?.({ engine });
+  const asideEl = options.aside?.({ engine });
+  if (beforeEl) content.append(beforeEl);
   content.append(properties, surfaceEl);
+  if (afterEl) content.append(afterEl);
+  if (asideEl) frame.append(asideEl);
   frame.append(content);
   target.appendChild(frame);
 
@@ -86,6 +120,7 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
   let sectionIndex = 0;
   let propertyTable: ElementView | null = null;
   let emitted = "";
+  let handled = "";
 
   const more = document.createElement("button");
   more.type = "button";
@@ -129,7 +164,10 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     engine.dispatch((doc) => setFrontmatter(doc, entries));
 
   const show = (el: HTMLElement, visible: boolean, parent: Node): void => {
-    if (visible && el.parentNode !== parent) parent.appendChild(el);
+    if (visible && el.parentNode !== parent) {
+      const steady = parent === content && el === pageNumber && steps.parentNode === content ? steps : null;
+      parent.insertBefore(el, steady ?? (parent === content ? afterEl : null));
+    }
     if (!visible && el.parentNode) el.parentNode.removeChild(el);
   };
 
@@ -170,9 +208,11 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     content.style.setProperty("--mar-block-inset", view.padding ?? "");
     surfaceEl.className = editable && view.empty ? "mar-block-surface mar-block-surface-empty" : "mar-block-surface";
 
-    const part = resolveBlockPart("propertyTable");
+    const part = options.properties
+      ? { mount: (scope: Record<string, unknown>) => (options.properties as NonNullable<BlockEditorOptions["properties"]>)({ ...(scope as { entries: FrontmatterEntry[]; editable: boolean; change: (entries: FrontmatterEntry[]) => void }), engine }) }
+      : resolveBlockPart("propertyTable");
     const props = { entries: view.frontmatter, editable, change: setProperties };
-    if (part && view.frontmatter.length) {
+    if (part && (view.frontmatter.length || options.properties)) {
       if (propertyTable) propertyTable.update?.(props);
       else {
         propertyTable = part.mount(props);
@@ -204,6 +244,17 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
 
     show(steps, !editable && view.stepped, content);
     if (!editable && view.stepped) {
+      if (options.steps) {
+        steps.replaceChildren(
+          options.steps({
+            index: sectionIndex,
+            count,
+            previous: () => goToSection(sectionIndex - 1),
+            next: () => goToSection(sectionIndex + 1),
+            goTo: goToSection,
+          }),
+        );
+      }
       previous.disabled = sectionIndex === 0;
       next.disabled = sectionIndex >= count - 1;
       stepLabel.textContent = `${sectionIndex + 1} / ${count}`;
@@ -214,7 +265,19 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
       }
     }
 
-    show(handle, editable && surface.handleVisible() && !!hover.hoveredId.value, frame);
+    const hoveredId = hover.hoveredId.value;
+    if (options.handle && hoveredId && hoveredId !== handled) {
+      handled = hoveredId;
+      handle.replaceChildren(
+        options.handle({
+          blockId: hoveredId,
+          locked: surface.hoveredLocked(),
+          dragStart: surface.dragStart,
+          openMenu: surface.openMenu,
+        }),
+      );
+    }
+    show(handle, editable && surface.handleVisible() && !!hoveredId, frame);
     handle.style.top = `${hover.top.value}px`;
     handle.style.left = `${hover.left.value}px`;
 

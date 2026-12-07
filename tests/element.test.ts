@@ -31,6 +31,33 @@ describe("the element editor", () => {
     expect(host.children.length).toBe(0);
   });
 
+  it("draws the regions a host passes as DOM functions", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const tag = (name: string): HTMLElement => {
+      const el = document.createElement("section");
+      el.className = name;
+      return el;
+    };
+    const editor = mountBlockEditor(host, {
+      value: "---\nowner: Ada\n---\n\n# Title",
+      contentType: "markdown",
+      aside: () => tag("host-aside"),
+      before: () => tag("host-before"),
+      after: () => tag("host-after"),
+      properties: ({ entries }) => {
+        const el = tag("host-properties");
+        el.textContent = entries.map((entry) => entry.key).join(",");
+        return { el };
+      },
+    });
+    const content = host.querySelector(".mar-block-editor-content") as HTMLElement;
+    expect(host.querySelector(".mar-block-editor > .host-aside")).not.toBeNull();
+    expect(content.firstElementChild?.className).toBe("host-before");
+    expect(content.lastElementChild?.className).toBe("host-after");
+    expect(host.querySelector(".host-properties")?.textContent).toBe("owner");
+    editor.destroy();
+  });
+
   it("draws a part a host registers as a DOM function", async () => {
     registerBlockPart({
       type: "icon",
