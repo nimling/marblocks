@@ -20,20 +20,21 @@ data:
 
 1. A document is a flat map of blocks with a root order. Paragraphs, headings, lists, tables, callouts, media and inputs are all blocks.
 
-2. The engine edits the document, keeps a selection and a history, and syncs over Yjs.
+2. The engine edits the document and keeps a selection and a history. The collab entry syncs it over Yjs.
 
 3. The serializers read and write JSON, HTML, Markdown and email HTML.
 
 4. The package ships no design system component. The host supplies every visual part through the integration points, starting with [Host callbacks](/integration/config).
 
-## The four entries
+## The five entries
 
 | Entry | Import | Holds |
 |---|---|---|
-| Vue | `@nimling/marblocks` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the editor engine, the block tree renderer, the interaction composables and collaboration |
+| Vue | `@nimling/marblocks` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the editor engine, the block tree renderer and the interaction composables |
 | Svelte | `@nimling/marblocks/svelte` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the renderers for editing and reading, with their view and part registry |
 | React | `@nimling/marblocks/react` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the block tree renderer, the signal hooks and the view and part registry |
 | Core | `@nimling/marblocks/core` | The framework free model, operations, selection helpers and serializers |
+| Collab | `@nimling/marblocks/collab` | The Yjs binding for the engine, with awareness and remote cursors data. The only entry that needs `yjs` |
 
 ## Licence
 

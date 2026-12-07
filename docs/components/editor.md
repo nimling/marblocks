@@ -164,7 +164,7 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `contentType` | `"json" \| "html" \| "markdown"` | `"json"` | How a string value is read and emitted |
 | `type` | `"document" \| "template"` | | A template sets the edit modes and a document enforces them |
 | `engine` | `BlockEngine` | | An engine the host created. The editor then creates none |
-| `ydoc`, `provider`, `collabField`, `user` | | | Yjs collaboration and the identity on remote cursors |
+| `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding to the engine, such as `createYBinding` from the collab entry. The editor draws its remote cursors |
 | `headingNumbering` | `{ enabled, startLevel }` | | Automatic heading numbers, bindable with `v-model:headingNumbering` |
 | `shortcuts` | `boolean` | `true` | Whether the surface handles block selection, undo, redo, move and mark shortcuts |
 | `clipboard` | `boolean` | `true` | Whether the surface copies as Markdown and converts pasted Markdown into blocks |

@@ -5,7 +5,7 @@ tags: [reader, vue, svelte, react, slots, component]
 order: 2
 ---
 
-`MarBlockReader` draws a document for reading. The Vue, Svelte and React entries each have one under the same name, with the same regions. It draws the blocks and nothing around them. The Vue and React readers run on the engine, so they read live over Yjs and show mention cards through the host overlays. The Svelte reader parses the value and renders it without an engine.
+`MarBlockReader` draws a document for reading. The Vue, Svelte and React entries each have one under the same name, with the same regions. It draws the blocks and nothing around them. The Vue and React readers run on the engine, so they read live over Yjs through the `collab` prop and show mention cards through the host overlays. The Svelte reader parses the value and renders it without an engine.
 
 ## Usage
 
@@ -112,7 +112,7 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 | `contentType` | `"json" \| "html" \| "markdown"` | `"json"` | How a string value is read |
 | `type` | `"document" \| "template"` | | The document type |
 | `engine` | `BlockEngine` | | An engine the host created. The reader then creates none |
-| `ydoc`, `provider`, `collabField`, `user` | | | Yjs collaboration while reading |
+| `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding so the surface stays live while reading |
 | `headingNumbering` | `{ enabled, startLevel }` | | Automatic heading numbers |
 
 ## Vue events
@@ -125,7 +125,7 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 
 ## React props
 
-`value`, `contentType`, `type`, `engine`, `headingNumbering`, the collaboration props `ydoc`, `provider`, `collabField` and `user`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
+`value`, `contentType`, `type`, `engine`, `headingNumbering`, the collaboration prop `collab`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
 
 ## Section controls
 

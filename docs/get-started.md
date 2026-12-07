@@ -5,7 +5,7 @@ tags: [install, vue, svelte, react, core]
 order: 1
 ---
 
-marblocks is a block document engine published as `@nimling/marblocks`. It has four entries: Vue at the package root, Svelte at `/svelte`, React at `/react` and the framework free core at `/core`. The editor and the reader exist in Vue, Svelte and React on one shared engine.
+marblocks is a block document engine published as `@nimling/marblocks`. It has five entries: Vue at the package root, Svelte at `/svelte`, React at `/react`, the framework free core at `/core` and the Yjs binding at `/collab`. The editor and the reader exist in Vue, Svelte and React on one shared engine.
 
 ## Install
 
@@ -13,7 +13,7 @@ marblocks is a block document engine published as `@nimling/marblocks`. It has f
 pnpm add @nimling/marblocks
 ```
 
-`vue`, `svelte`, `react` and `react-dom` are optional peer dependencies. Install the ones the entry needs. The React entry needs `react` and `react-dom` 19.
+`vue`, `svelte`, `react` and `react-dom` are optional peer dependencies. `yjs` and `y-protocols` are optional peers too, needed only with the collab entry. Install the ones the entry needs. The React entry needs `react` and `react-dom` 19.
 
 ## Usage
 
@@ -111,6 +111,27 @@ import { marDocumentFromMarkdown, marDocumentToHtml } from "@nimling/marblocks/c
 
 const html = marDocumentToHtml(marDocumentFromMarkdown("# Hello"));
 ```
+
+### Collaborate over Yjs
+
+The collab entry binds the engine to a Yjs document. `MarBlockEditor` calls the function with the engine it created.
+
+```vue
+<script setup lang="ts">
+import * as Y from "yjs";
+import { MarBlockEditor } from "@nimling/marblocks";
+import { createYBinding } from "@nimling/marblocks/collab";
+import "@nimling/marblocks/dist/style.css";
+
+const ydoc = new Y.Doc();
+</script>
+
+<template>
+  <MarBlockEditor :collab="(engine) => createYBinding(engine, { ydoc, provider, user })" />
+</template>
+```
+
+Svelte and React pass the same function as `collab`.
 
 ## Customization
 
