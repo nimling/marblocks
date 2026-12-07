@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { RemotePeer } from "@/collab/awareness";
+  import type { RemotePeer } from "@/collab/peers";
 
   const { peers, host }: { peers: RemotePeer[]; host?: HTMLElement | null } = $props();
 

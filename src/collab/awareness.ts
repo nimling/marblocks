@@ -1,18 +1,8 @@
 import type { Awareness } from "y-protocols/awareness";
 import type { Selection } from "../model/types";
-import type { CollabUser } from "./provider";
+import type { CollabUser, RemotePeer, RemoteSelection } from "./peers";
 
-export interface RemoteSelection {
-  blockId: string;
-  anchorOffset: number;
-  headOffset: number;
-}
-
-export interface RemotePeer {
-  clientId: number;
-  user: CollabUser;
-  selection: RemoteSelection | null;
-}
+export type { RemotePeer, RemoteSelection } from "./peers";
 
 export const selectionToAwareness = (selection: Selection | null): RemoteSelection | null => {
   if (!selection) return null;

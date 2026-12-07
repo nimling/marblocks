@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
-import { createMountedEngine } from "@/engine/editor";
+import { createMountedEngine, type MountedCollab } from "@/engine/editor";
 import type { EditorConfig, EditorOverlay } from "@/engine/config";
 import type {
   FrontmatterEntry,
@@ -14,8 +14,6 @@ import { setFrontmatter } from "@/ops/blocks";
 import { BlockTree } from "@/render/BlockTree";
 import { documentView, visibleRoot } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
-import type * as Y from "yjs";
-import type { CollabProvider } from "@/collab/provider";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
@@ -30,10 +28,7 @@ const {
   contentType = "json",
   type,
   engine: hostEngine,
-  ydoc,
-  provider,
-  collabField,
-  user,
+  collab,
   openAsset,
   mentionTypes,
   resolveLinkPreview,
@@ -54,14 +49,8 @@ const {
   type?: MarDocumentType;
   /** Renders an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine. */
   engine?: BlockEngine | null;
-  /** Yjs document that keeps the surface live while reading. */
-  ydoc?: Y.Doc;
-  /** Awareness and sync provider for the collaboration binding. */
-  provider?: CollabProvider | null;
-  /** Yjs field the collaboration binding attaches to. */
-  collabField?: string;
-  /** Local identity published on the awareness state. */
-  user?: { name: string; color: string };
+  /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
+  collab?: (engine: BlockEngine) => MountedCollab;
   /** Opens an asset when a block requests it. */
   openAsset?: (assetId: string) => void;
   /** Mention types the host opens; a mention of any other type reads as inert text. Left empty, every type is accepted. */
@@ -118,10 +107,7 @@ defineSlots<{
 
 const mounted = createMountedEngine({
   engine: hostEngine,
-  ydoc,
-  provider,
-  collabField,
-  user,
+  collab,
   content: modelValue,
   editable: false,
   contentType,

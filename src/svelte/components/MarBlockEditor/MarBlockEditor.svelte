@@ -2,10 +2,14 @@
   import "@/blockedit.css";
   import "../../utils/signals";
   import { onDestroy, untrack, type Snippet } from "svelte";
-  import type * as Y from "yjs";
-  import { contentString } from "@/serialize/json";
+    import { contentString } from "@/serialize/json";
   import type { BlockEngine } from "@/engine/BlockEngine";
-  import { createMountedEngine, updateMountedEngine, type MountedEngineOptions } from "@/engine/editor";
+  import {
+    createMountedEngine,
+    updateMountedEngine,
+    type MountedCollab,
+    type MountedEngineOptions,
+  } from "@/engine/editor";
   import type {
     Coordinates,
     EditorConfig,
@@ -21,7 +25,6 @@
     MarDocumentType,
   } from "@/model/types";
   import { documentView } from "@/render/documentView";
-  import type { CollabProvider } from "@/collab/provider";
   import { createEditorSurface } from "@/interaction/editorSurface";
   import { setFrontmatter } from "@/ops/blocks";
   import type {
@@ -53,10 +56,7 @@
     engine: hostEngine,
     placeholder,
     slashCommands,
-    ydoc,
-    provider,
-    collabField,
-    user,
+    collab,
     createPageBlock,
     requestMedia,
     uploadFile,
@@ -115,14 +115,8 @@
     placeholder?: string;
     /** Replaces the default slash menu command set. */
     slashCommands?: SlashCommand[];
-    /** Yjs document that switches the editor into collaborative mode. */
-    ydoc?: Y.Doc;
-    /** Awareness and sync provider for the collaboration binding. */
-    provider?: CollabProvider | null;
-    /** Yjs field the collaboration binding attaches to. */
-    collabField?: string;
-    /** Local identity shown on remote cursors. */
-    user?: { name: string; color: string };
+    /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
+    collab?: (engine: BlockEngine) => MountedCollab;
     /** Creates a subpage when the user inserts a page block and returns its reference. */
     createPageBlock?: (name: string) => Promise<MarPageBlockRef | null> | MarPageBlockRef | null;
     /** Asks the host for an asset, picked or uploaded, when a media block needs a source; null when the person cancels. */
@@ -241,10 +235,7 @@
 
   const options = (): MountedEngineOptions => ({
     engine: hostEngine,
-    ydoc,
-    provider,
-    collabField,
-    user,
+    collab,
     content: value,
     editable: mode === "edit",
     contentType,

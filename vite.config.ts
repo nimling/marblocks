@@ -91,6 +91,25 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode === "collab-library") {
+    return {
+      build: {
+        outDir: path.resolve(dirname, "dist/collab"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, "src/collab/index.ts"),
+          formats: ["es"],
+          fileName: () => "marblocks-collab.es.js",
+        },
+        rollupOptions: {
+          external: (id: string) =>
+            ["yjs", "y-protocols"].some((name) => id === name || id.startsWith(`${name}/`)),
+        },
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode === "core-library") {
     return {
       build: {

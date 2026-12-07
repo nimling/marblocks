@@ -291,53 +291,10 @@
       ],
       "mock": "mockObject"
     },
-    "ydoc": {
-      "description": "Yjs document that keeps the surface live while reading.",
-      "tsType": "Y.Doc",
-      "mock": "mockObject"
-    },
-    "provider": {
-      "description": "Awareness and sync provider for the collaboration binding.",
-      "type": "object",
-      "properties": {
-        "awareness": {
-          "tsType": "Awareness"
-        },
-        "connected": {
-          "type": "boolean"
-        },
-        "synced": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "awareness",
-        "connected",
-        "synced"
-      ],
-      "mock": "mockObject"
-    },
-    "collabField": {
-      "description": "Yjs field the collaboration binding attaches to.",
-      "type": "string",
-      "mock": "mockWord"
-    },
-    "user": {
-      "description": "Local identity published on the awareness state.",
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "color": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "color"
-      ],
-      "mock": "mockObject"
+    "collab": {
+      "description": "Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry.",
+      "tsType": "(engine: BlockEngine) => MountedCollab",
+      "mock": "mockEvent"
     },
     "openAsset": {
       "description": "Opens an asset when a block requests it.",

@@ -1,10 +1,9 @@
-import type * as Y from "yjs";
-import { createBlockEngine, type BlockEngine } from "./BlockEngine";
+import { createBlockEngine, type BlockEngine, type CollabBinding } from "./BlockEngine";
 import type { EditorConfig } from "./config";
 import type { MarDocument } from "../model/types";
 import { marBlockEditorDefaultCommands } from "../commands/slashCommands";
-import { createYBinding, type YBinding } from "../collab/yBinding";
-import type { CollabProvider, CollabUser } from "../collab/provider";
+import type { RemotePeer } from "../collab/peers";
+import type { Signal } from "./signal";
 import { mentionDeclared } from "../serialize/htmlSerialize";
 
 export interface CreateBlockEditorOptions extends EditorConfig {
@@ -18,23 +17,25 @@ export const createBlockEditor = (opts: CreateBlockEditorOptions = {}) => {
   return createBlockEngine(content ?? "", config, editable ?? true);
 };
 
+export interface MountedCollab extends CollabBinding {
+  peers: Signal<RemotePeer[]>;
+  destroy: () => void;
+}
+
 export interface MountedEngineOptions extends CreateBlockEditorOptions {
   engine?: BlockEngine | null;
-  ydoc?: Y.Doc;
-  provider?: CollabProvider | null;
-  collabField?: string;
-  user?: CollabUser;
+  collab?: (engine: BlockEngine) => MountedCollab;
 }
 
 export interface MountedEngine {
   engine: BlockEngine;
-  binding: YBinding | null;
+  binding: MountedCollab | null;
   hosted: boolean;
   destroy: () => void;
 }
 
 const mountedConfig = (opts: MountedEngineOptions): EditorConfig => {
-  const { engine: _engine, ydoc: _ydoc, provider: _provider, collabField: _field, user: _user, content: _content, editable: _editable, ...config } = opts;
+  const { engine: _engine, collab: _collab, content: _content, editable: _editable, ...config } = opts;
   const { searchMentions, mentionTypes, onOpenMention } = config;
   return {
     ...config,
@@ -52,14 +53,7 @@ const mountedConfig = (opts: MountedEngineOptions): EditorConfig => {
 export const createMountedEngine = (opts: MountedEngineOptions): MountedEngine => {
   if (opts.engine) return { engine: opts.engine, binding: null, hosted: true, destroy: () => {} };
   const engine = createBlockEngine(opts.content ?? "", mountedConfig(opts), opts.editable ?? true);
-  const binding = opts.ydoc
-    ? createYBinding(engine, {
-        ydoc: opts.ydoc,
-        field: opts.collabField ?? "default",
-        provider: opts.provider ?? null,
-        user: opts.user,
-      })
-    : null;
+  const binding = opts.collab ? opts.collab(engine) : null;
   return { engine, binding, hosted: false, destroy: () => binding?.destroy() };
 };
 

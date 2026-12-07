@@ -11,7 +11,4 @@ export interface CollabProvider {
   destroy(): void;
 }
 
-export interface CollabUser {
-  name: string;
-  color: string;
-}
+export type { CollabUser } from "./peers";

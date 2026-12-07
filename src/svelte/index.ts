@@ -44,3 +44,5 @@ export * from "@/interaction/useBlockMore";
 export * from "@/interaction/useBlockSelect";
 export * from "@/interaction/useMention";
 export * from "@/interaction/useSuggest";
+export type { CollabUser, RemotePeer, RemoteSelection } from "@/collab/peers";
+export type { MountedCollab } from "@/engine/editor";

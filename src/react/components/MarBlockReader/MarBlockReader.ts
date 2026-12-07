@@ -9,12 +9,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import type * as Y from "yjs";
 import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
 import {
   createMountedEngine,
   updateMountedEngine,
+  type MountedCollab,
   type MountedEngine,
   type MountedEngineOptions,
 } from "@/engine/editor";
@@ -27,7 +27,6 @@ import type {
 } from "@/model/types";
 import { setFrontmatter } from "@/ops/blocks";
 import { documentView, visibleRoot } from "@/render/documentView";
-import type { CollabProvider } from "@/collab/provider";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
@@ -64,14 +63,8 @@ export interface MarBlockReaderProps {
   type?: MarDocumentType;
   /** Renders an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine. */
   engine?: BlockEngine | null;
-  /** Yjs document that keeps the surface live while reading. */
-  ydoc?: Y.Doc;
-  /** Awareness and sync provider for the collaboration binding. */
-  provider?: CollabProvider | null;
-  /** Yjs field the collaboration binding attaches to. */
-  collabField?: string;
-  /** Local identity published on the awareness state. */
-  user?: { name: string; color: string };
+  /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
+  collab?: (engine: BlockEngine) => MountedCollab;
   /** Opens an asset when a block requests it. */
   openAsset?: (assetId: string) => void;
   /** Mention types the host opens; a mention of any other type reads as inert text. Left empty, every type is accepted. */
@@ -133,10 +126,7 @@ export interface MarBlockReaderHandle {
 
 const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
   engine: props.engine,
-  ydoc: props.ydoc,
-  provider: props.provider,
-  collabField: props.collabField,
-  user: props.user,
+  collab: props.collab,
   content: props.value ?? "",
   editable: false,
   contentType: props.contentType ?? "json",

@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState, type ReactNode } from "react";
-import type { RemotePeer } from "@/collab/awareness";
+import type { RemotePeer } from "@/collab/peers";
 
 interface CursorBox {
   clientId: number;
