@@ -7,7 +7,7 @@ import { documentView, visibleRoot } from "../render/documentView";
 import { createEditorSurface, createReaderSurface } from "../interaction/editorSurface";
 import type { RemotePeer } from "../collab/peers";
 import { createTreeRenderer } from "./render";
-import { resolveBlockPart, type ElementView } from "./registry";
+import { resolveBlockPart } from "./registry";
 
 export interface BlockEditorOptions extends Omit<MountedEngineOptions, "content" | "editable" | "onUpdate"> {
   value?: MarDocument | string;

@@ -6,7 +6,25 @@ import { getBlock, containsId, locate, childIds as childIdsOf } from "../model/t
 import { blockEl, isHorizontalContainer } from "./dom";
 
 const LIST_CONTAINERS = new Set(["bulletList", "orderedList", "taskList"]);
-const COLUMN_CONTAINERS = new Set(["columnList", "column"]);
+const FLOW_CONTAINERS = new Set([
+  "columnList",
+  "column",
+  "section",
+  "blockquote",
+  "callout",
+  "toggle",
+  "tab",
+  "feature",
+  "cards",
+  "component",
+]);
+const EDGE = 8;
+
+const atEdge = (el: HTMLElement, y: number): boolean => {
+  const r = el.getBoundingClientRect();
+  const edge = Math.min(EDGE, r.height / 4);
+  return y < r.top + edge || y > r.bottom - edge;
+};
 
 export interface DropTarget {
   parentId: BlockId | null;
@@ -137,17 +155,10 @@ export const computeDropTarget = (
   };
 
   if (drag && (drag.kind === "listItem" || drag.kind === "taskItem")) {
-    let topId = dragId as BlockId;
-    for (let i = 0; i < 32; i += 1) {
-      const l = locate(engine.doc.value, topId);
-      if (!l || l.parentId === null) break;
-      topId = l.parentId;
-    }
-    const inTree = (id: BlockId): boolean =>
-      containsId(engine.doc.value, topId, id);
     for (const container of containerElsUnder(root, engine, x, y)) {
       const cblock = getBlock(engine.doc.value, container.id);
-      if (!cblock || !LIST_CONTAINERS.has(cblock.kind) || !inTree(container.id)) continue;
+      if (!cblock || !LIST_CONTAINERS.has(cblock.kind)) continue;
+      if (containsId(engine.doc.value, dragId as BlockId, container.id)) continue;
       const result = tryContainer(container.id, container.el, childIdsOf(cblock));
       if (result) return result;
     }
@@ -162,7 +173,11 @@ export const computeDropTarget = (
 
   for (const container of containerElsUnder(root, engine, x, y)) {
     const block = getBlock(engine.doc.value, container.id);
-    if (!block || !(COLUMN_CONTAINERS.has(block.kind) || block.kind === "section")) continue;
+    if (!block) continue;
+    const list = LIST_CONTAINERS.has(block.kind) && drag?.kind === "paragraph";
+    if (!list && !FLOW_CONTAINERS.has(block.kind)) continue;
+    if (dragId && (container.id === dragId || containsId(engine.doc.value, dragId, container.id))) continue;
+    if (block.kind !== "columnList" && block.kind !== "column" && atEdge(container.el, y)) continue;
     const result = tryContainer(container.id, container.el, childIdsOf(block));
     if (result) return result;
   }

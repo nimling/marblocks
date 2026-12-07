@@ -6,7 +6,9 @@ import { blockEl, deepestBlockIdAt, rectInRoot, GUTTER_REACH, type ElementHolder
 
 const HIDE_DELAY = 240;
 const TEXT_SELECTOR = ".mar-be-text";
+const ALIGN_SELECTOR = "[data-handle-align]";
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
+const NEST_TYPES = new Set(["blockquote", "callout", "toggle", "tab", "feature", "cards", "component"]);
 
 const handleTargetId = (engine: BlockEngine, id: BlockId): BlockId => {
   let current = id;
@@ -20,6 +22,7 @@ const handleTargetId = (engine: BlockEngine, id: BlockId): BlockId => {
       loc.parentId === null ||
       parentKind === "column" ||
       parentKind === "section" ||
+      NEST_TYPES.has(parentKind ?? "") ||
       LIST_TYPES.has(parentKind ?? "")
     )
       return current;
@@ -57,7 +60,15 @@ const resolveTarget = (
   }
   const deepest = deepestBlockIdAt(root, x, y);
   if (!deepest) return null;
-  const target = handleTargetId(engine, deepest);
+  let target = handleTargetId(engine, deepest);
+  for (let i = 0; i < 32; i += 1) {
+    const loc = locate(engine.doc.value, target);
+    const parentKind = loc?.parentId ? getBlock(engine.doc.value, loc.parentId)?.kind ?? "" : "";
+    if (!loc?.parentId || !NEST_TYPES.has(parentKind)) break;
+    const el = blockEl(root, target);
+    if (!el || x >= el.getBoundingClientRect().left) break;
+    target = handleTargetId(engine, loc.parentId);
+  }
   const block = getBlock(engine.doc.value, target);
   if (block && LIST_TYPES.has(block.kind)) {
     const loc = locate(engine.doc.value, target);
@@ -117,21 +128,25 @@ export const useBlockHover = (
     const el = blockEl(root, hoveredId.value);
     if (!el) return;
     const box = rectInRoot(el, frame);
+    const marked = el.matches(ALIGN_SELECTOR) ? el : el.querySelector<HTMLElement>(ALIGN_SELECTOR);
     const found = el.matches(TEXT_SELECTOR) ? el : el.querySelector<HTMLElement>(TEXT_SELECTOR);
-    const text = found && rectInRoot(found, frame).top - box.top < box.height / 2 ? found : null;
+    const text =
+      marked ?? (found && rectInRoot(found, frame).top - box.top < box.height / 2 ? found : null);
     const line = text ?? el;
     const r = rectInRoot(line, frame);
     const cs = getComputedStyle(line);
-    const padTop = parseFloat(cs.paddingTop) || 0;
-    const padBottom = parseFloat(cs.paddingBottom) || 0;
+    const padTop = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
+    const padBottom = (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
     const fontSize = parseFloat(cs.fontSize) || 16;
     let lineH = parseFloat(cs.lineHeight);
     if (!Number.isFinite(lineH)) lineH = fontSize * 1.4;
     const contentH = r.height - padTop - padBottom;
     const center =
-      !text || contentH <= lineH * 1.4
+      !text
         ? r.top + r.height / 2
-        : r.top + padTop + lineH / 2;
+        : contentH <= lineH * 1.4
+          ? r.top + padTop + contentH / 2
+          : r.top + padTop + lineH / 2;
     top.value = center + frame.scrollTop - frame.clientTop;
     let anchorLeft = box.left;
     let cur = locate(engine.doc.value, hoveredId.value);

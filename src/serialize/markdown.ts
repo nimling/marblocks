@@ -1022,8 +1022,13 @@ const plainYaml = (value: unknown): unknown =>
 
 const frontmatterFromMd = (md: string): { frontmatter: FrontmatterEntry[]; body: string } => {
   const lines = md.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").split("\n");
-  const closing = lines.findIndex((line, i) => i > 0 && (line === "---" || line === "..."));
-  if (lines[0] !== "---" || closing < 0) return { frontmatter: [], body: md };
+  const fence = (line: string | undefined, end: boolean): boolean => {
+    const text = (line ?? "").trimEnd();
+    return text === "---" || (end && text === "...");
+  };
+  const closing = lines.findIndex((line, i) => i > 0 && fence(line, true));
+  if (!fence(lines[0], false) || closing < 0) return { frontmatter: [], body: md };
+  const rest = lines.slice(closing + 1).join("\n");
   let parsed: unknown;
   try {
     parsed = load(lines.slice(1, closing).join("\n"), { schema: YAML_LOAD_SCHEMA });
@@ -1033,7 +1038,7 @@ const frontmatterFromMd = (md: string): { frontmatter: FrontmatterEntry[]; body:
   if (!(parsed instanceof Map) || parsed.size === 0) return { frontmatter: [], body: md };
   return {
     frontmatter: [...parsed].map(([key, value]) => ({ key: String(key), value: plainYaml(value) })),
-    body: lines.slice(closing + 1).join("\n"),
+    body: rest,
   };
 };
 

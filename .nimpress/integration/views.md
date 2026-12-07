@@ -64,6 +64,19 @@ function MyCallout({ node, editable }) {
 registerBlockView({ type: "callout", component: MyCallout });
 ```
 
+### Align the block handle
+
+The block handle sits beside the hovered block. It lines up with the first line of the block's text, or with the middle of the block when it has no text near its top. A view that knows better marks one of its elements with `data-handle-align`, and the handle lines up with that element in every entry: with its first line when it holds several lines, otherwise with its middle.
+
+```vue
+<template>
+  <figure>
+    <figcaption data-handle-align>{{ node.options.title }}</figcaption>
+    <slot />
+  </figure>
+</template>
+```
+
 ## Vue view props
 
 | Prop | Type | Description |
