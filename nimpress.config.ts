@@ -3,7 +3,7 @@ import { defineConfig } from '@nimtech/nimpress/plugin'
 
 export default defineConfig({
   title: 'marblocks',
-  contentDir: 'docs',
+  contentDir: '.nimpress',
   theme: 'glass',
   vite: {
     resolve: {
