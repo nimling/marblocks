@@ -59,7 +59,31 @@ export default defineConfig(({ mode }) => {
           cssFileName: "style",
         },
         rollupOptions: {
-          external: (id) => id === "svelte" || id.startsWith("svelte/"),
+          external: (id) =>
+            ["svelte", "yjs", "y-protocols"].some((name) => id === name || id.startsWith(`${name}/`)),
+        },
+        cssCodeSplit: false,
+      },
+      resolve: { alias },
+    };
+  }
+
+  if (mode === "react-library") {
+    return {
+      build: {
+        outDir: path.resolve(dirname, "dist/react"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, "src/react/index.ts"),
+          formats: ["es"],
+          fileName: () => "marblocks-react.es.js",
+          cssFileName: "style",
+        },
+        rollupOptions: {
+          external: (id: string) =>
+            ["react", "react-dom", "yjs", "y-protocols"].some(
+              (name) => id === name || id.startsWith(`${name}/`),
+            ),
         },
         cssCodeSplit: false,
       },
@@ -87,6 +111,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
+      ...(process.env.VITEST ? [svelte()] : []),
       ...(isLibrary
         ? [
             dts({
@@ -135,6 +160,6 @@ export default defineConfig(({ mode }) => {
         cssCodeSplit: false,
       },
     }),
-    resolve: { alias },
+    resolve: { alias, ...(process.env.VITEST ? { conditions: ["browser"] } : {}) },
   };
 });

@@ -1,8 +1,8 @@
-import { computed, onBeforeUnmount, ref, type Ref } from "vue";
+import { signal } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
 import { getBlock, locate } from "../model/tree";
-import { blockEl, deepestBlockIdAt, rectInRoot } from "./dom";
+import { blockEl, deepestBlockIdAt, rectInRoot, type ElementHolder } from "./dom";
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
 
@@ -75,16 +75,17 @@ const resolveTarget = (
 
 export const useBlockHover = (
   engine: BlockEngine,
-  rootRef: Ref<HTMLElement | null>,
-  frameRef: Ref<HTMLElement | null>,
-  isDragging: Ref<boolean>,
+  rootRef: ElementHolder,
+  frameRef: ElementHolder,
+  isDragging: { readonly value: boolean },
 ) => {
-  const hoveredId = ref<BlockId | null>(null);
-  const top = ref(0);
-  const left = ref(0);
-  const overHandle = ref(false);
-  const menuOpen = ref(false);
+  const hoveredId = signal<BlockId | null>(null);
+  const top = signal(0);
+  const left = signal(0);
+  const overHandle = signal(false);
+  const menuOpen = signal(false);
   let raf = 0;
+  let bound: HTMLElement | null = null;
 
   const position = (): void => {
     const root = rootRef.value;
@@ -144,19 +145,21 @@ export const useBlockHover = (
     hoveredId.value = null;
   };
 
+  const destroy = (): void => {
+    bound?.removeEventListener("pointermove", onPointerMove);
+    bound?.removeEventListener("pointerleave", onPointerLeave);
+    bound = null;
+    cancelAnimationFrame(raf);
+  };
+
   const bind = (): void => {
     const root = rootRef.value;
-    if (!root) return;
+    if (!root || root === bound) return;
+    destroy();
+    bound = root;
     root.addEventListener("pointermove", onPointerMove);
     root.addEventListener("pointerleave", onPointerLeave);
   };
-
-  onBeforeUnmount(() => {
-    const root = rootRef.value;
-    root?.removeEventListener("pointermove", onPointerMove);
-    root?.removeEventListener("pointerleave", onPointerLeave);
-    cancelAnimationFrame(raf);
-  });
 
   return {
     hoveredId,
@@ -164,8 +167,9 @@ export const useBlockHover = (
     left,
     overHandle,
     menuOpen,
-    visible: computed(() => !!hoveredId.value && !isDragging.value),
+    visible: (): boolean => !!hoveredId.value && !isDragging.value,
     bind,
+    destroy,
     reposition: position,
   };
 };

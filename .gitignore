@@ -3,3 +3,9 @@ dist/
 .nimpress/
 .claude/memory/
 .env
+.nimon/*/recordings/
+.nimon/*/shots/
+.nimon/run/
+.nimon/pr/
+.nimon/history/
+.nimon/test-results/

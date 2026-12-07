@@ -1,9 +1,9 @@
-import { onBeforeUnmount, ref, shallowRef, type Ref } from "vue";
+import { signal } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
 import { makeBlock } from "../model/schema";
 import { insertBlock, locate } from "../model/tree";
-import { blockEl } from "./dom";
+import { blockEl, type ElementHolder } from "./dom";
 import { computeDropTarget, type DropTarget } from "./dropTarget";
 import { dropBlock } from "../ops/blocks";
 
@@ -19,15 +19,15 @@ export interface ExternalDrag {
 
 export const useBlockDrag = (
   engine: BlockEngine,
-  rootRef: Ref<HTMLElement | null>,
-  frameRef: Ref<HTMLElement | null>,
+  rootRef: ElementHolder,
+  frameRef: ElementHolder,
 ) => {
-  const dragging = ref(false);
-  const dropTarget = shallowRef<DropTarget | null>(null);
-  const ghostHtml = ref("");
-  const ghostChip = ref(false);
-  const ghostX = ref(0);
-  const ghostY = ref(0);
+  const dragging = signal(false);
+  const dropTarget = signal<DropTarget | null>(null);
+  const ghostHtml = signal("");
+  const ghostChip = signal(false);
+  const ghostX = signal(0);
+  const ghostY = signal(0);
   let dragId: BlockId | null = null;
   let external: ExternalDrag | null = null;
   let startX = 0;
@@ -173,8 +173,6 @@ export const useBlockDrag = (
     addListeners(e);
   };
 
-  onBeforeUnmount(cleanup);
-
   return {
     dragging,
     dropTarget,
@@ -184,5 +182,6 @@ export const useBlockDrag = (
     ghostY,
     start,
     startExternal,
+    destroy: cleanup,
   };
 };

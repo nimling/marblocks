@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { contentString, createBlockEditor } from "@/index";
+import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
+import { createMountedEngine } from "@/engine/editor";
 import type { EditorConfig, EditorOverlay } from "@/engine/config";
 import type {
   FrontmatterEntry,
@@ -11,12 +12,11 @@ import type {
 } from "@/model/types";
 import { setFrontmatter } from "@/ops/blocks";
 import { BlockTree } from "@/render/BlockTree";
+import { documentView, visibleRoot } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
-import { mentionDeclared } from "@/serialize/htmlSerialize";
 import type * as Y from "yjs";
-import { createYBinding, type YBinding } from "@/collab/yBinding";
 import type { CollabProvider } from "@/collab/provider";
-import { useMention } from "@/interaction/useMention";
+import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
   MarBlockHeadingNumbering,
@@ -116,55 +116,48 @@ defineSlots<{
   }) => unknown;
 }>();
 
-const engine =
-  hostEngine ??
-  createBlockEditor({
-    content: modelValue,
-    editable: false,
-    contentType,
-    type,
-    openAsset,
-    mentionTypes,
-    resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
-    resolveArticle,
-    resolvePoll: resolvePoll as EditorConfig["resolvePoll"],
-    votePoll: votePoll as EditorConfig["votePoll"],
-    countdownLabels,
-    audioSocketUrl,
-    createAudioSocket,
-    resolveRecordingUrl,
-    onOpenOverlay: (overlay) => emit("open-overlay", overlay),
-    onCloseOverlay: (id) => emit("close-overlay", id),
-    onNotify: (severity, summary, detail, timeoutMs) =>
-      emit("notify", severity, summary, detail, timeoutMs),
-    onOpenRecording: (recId) => emit("open-recording", recId),
-    onOpenMention: (mention) => {
-      if (!mentionDeclared(mention.type, mentionTypes)) return;
-      emit("open-mention", mention);
-    },
-    onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
-    onOpenArticle: (articleId) => emit("open-article", articleId),
-  });
+const mounted = createMountedEngine({
+  engine: hostEngine,
+  ydoc,
+  provider,
+  collabField,
+  user,
+  content: modelValue,
+  editable: false,
+  contentType,
+  type,
+  openAsset,
+  mentionTypes,
+  resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+  resolveArticle,
+  resolvePoll: resolvePoll as EditorConfig["resolvePoll"],
+  votePoll: votePoll as EditorConfig["votePoll"],
+  countdownLabels,
+  audioSocketUrl,
+  createAudioSocket,
+  resolveRecordingUrl,
+  onOpenOverlay: (overlay) => emit("open-overlay", overlay),
+  onCloseOverlay: (id) => emit("close-overlay", id),
+  onNotify: (severity, summary, detail, timeoutMs) =>
+    emit("notify", severity, summary, detail, timeoutMs),
+  onOpenRecording: (recId) => emit("open-recording", recId),
+  onOpenMention: (mention) => emit("open-mention", mention),
+  onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
+  onOpenArticle: (articleId) => emit("open-article", articleId),
+});
+const { engine, binding } = mounted;
 
-let binding: YBinding | null = null;
-if (!hostEngine && ydoc) {
-  binding = createYBinding(engine, {
-    ydoc,
-    field: collabField ?? "default",
-    provider: provider ?? null,
-    user,
-  });
-}
+const surface = createReaderSurface(engine);
 
 onBeforeUnmount(() => {
-  binding?.destroy();
-  binding = null;
+  surface.destroy();
+  mounted.destroy();
 });
 
 watch(
   () => modelValue,
   (value) => {
-    if (hostEngine || binding) return;
+    if (mounted.hosted || binding) return;
     if (contentString(value) !== engine.getValue()) engine.setContent(value ?? "");
   },
 );
@@ -172,7 +165,7 @@ watch(
 watch(
   () => headingNumbering,
   (value) => {
-    if (hostEngine || !value) return;
+    if (mounted.hosted || !value) return;
     if (
       value.enabled !== engine.numbering.value.enabled ||
       value.startLevel !== engine.numbering.value.startLevel
@@ -185,50 +178,24 @@ watch(
 
 const surfaceEl = ref<HTMLElement | null>(null);
 
-const { bind: bindMention } = useMention(engine, surfaceEl);
+onMounted(() => surface.bind(surfaceEl.value));
 
-onMounted(bindMention);
-
-const documentWidth = computed(() => engine.doc.value.width || undefined);
-const numbering = computed(() => engine.doc.value.page?.numbering ?? null);
-const documentPadding = computed(() => {
-  const padding = engine.doc.value.page?.padding;
-  return padding === undefined ? undefined : `${padding / 16}rem`;
-});
-const frontmatter = computed(() => engine.doc.value.frontmatter ?? []);
+const view = computed(() => documentView(engine.doc.value));
 const setProperties = (next: FrontmatterEntry[]): void =>
   engine.dispatch((doc) => setFrontmatter(doc, next));
-const pageCount = computed(
-  () =>
-    engine.doc.value.root.filter(
-      (id) => engine.doc.value.blocks[id]?.kind === "break",
-    ).length + 1,
-);
 
-const sections = computed(() =>
-  engine.doc.value.root.filter(
-    (id) => engine.doc.value.blocks[id]?.kind === "section",
-  ),
-);
-const stepped = computed(() =>
-  sections.value.some((id) => engine.doc.value.blocks[id]?.read === "section"),
-);
-const sectionCount = computed(() => (stepped.value ? sections.value.length : 0));
+const sectionCount = computed(() => (view.value.stepped ? view.value.sections.length : 0));
 const sectionIndex = ref(0);
 
 const goToSection = (index: number): void => {
-  const last = sections.value.length - 1;
+  const last = view.value.sections.length - 1;
   if (last < 0) return;
   sectionIndex.value = Math.min(Math.max(index, 0), last);
 };
 const nextSection = (): void => goToSection(sectionIndex.value + 1);
 const previousSection = (): void => goToSection(sectionIndex.value - 1);
 
-const visibleIds = computed(() => {
-  if (!stepped.value) return engine.doc.value.root;
-  const current = sections.value[sectionIndex.value];
-  return current ? [current] : [];
-});
+const visibleIds = computed(() => visibleRoot(engine.doc.value, view.value, sectionIndex.value));
 
 watch(
   [sectionIndex, sectionCount],
@@ -237,7 +204,7 @@ watch(
       sectionIndex.value = count - 1;
       return;
     }
-    if (stepped.value) emit("section-change", { index, count });
+    if (view.value.stepped) emit("section-change", { index, count });
   },
   { immediate: true },
 );
@@ -259,36 +226,36 @@ defineExpose({
     <slot name="aside" :engine="engine" />
     <div
       class="mar-block-editor-content"
-      :style="{ '--mar-block-width': documentWidth, '--mar-block-inset': documentPadding }"
+      :style="{ '--mar-block-width': view.width, '--mar-block-inset': view.padding }"
     >
       <slot name="before" :engine="engine" />
       <slot
         v-if="$slots.properties"
         name="properties"
-        :entries="frontmatter"
+        :entries="view.frontmatter"
         :editable="false"
         :change="setProperties"
         :engine="engine"
       />
       <component
         :is="partOf('propertyTable')"
-        v-else-if="frontmatter.length && partOf('propertyTable')"
-        :entries="frontmatter"
+        v-else-if="view.frontmatter.length && partOf('propertyTable')"
+        :entries="view.frontmatter"
       />
       <div ref="surfaceEl" class="mar-block-surface">
         <BlockTree :ids="visibleIds" :engine="engine" />
       </div>
       <div
-        v-if="numbering && !(numbering.skipFirst && pageCount === 1)"
+        v-if="view.numbering && view.pageNumber"
         class="mar-block-page-number"
-        :data-format="numbering.format"
-        :data-position="numbering.position"
+        :data-format="view.numbering.format"
+        :data-position="view.numbering.position"
         :style="{
-          '--mar-page-from': numbering.from,
-          '--mar-page-count': pageCount,
+          '--mar-page-from': view.numbering.from,
+          '--mar-page-count': view.pageCount,
         }"
       />
-      <template v-if="stepped">
+      <template v-if="view.stepped">
         <slot
           v-if="$slots.steps"
           name="steps"
@@ -326,36 +293,3 @@ defineExpose({
     </div>
   </div>
 </template>
-
-<style scoped>
-.mar-block-reader-steps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  padding-top: 0.75em;
-  border-top: 1px solid var(--mar-surface-200);
-}
-
-.mar-block-reader-step-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25em;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.mar-block-reader-step-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.mar-block-reader-step {
-  font-variant-numeric: tabular-nums;
-  color: var(--mar-text-muted-color);
-}
-</style>

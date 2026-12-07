@@ -1,10 +1,10 @@
-import { onBeforeUnmount, type Ref } from "vue";
 import type { OverlayAnchorRect } from "../engine/config";
 import { deleteInlineRange, insertInlineAt } from "../ops/text";
 import { refOp } from "../model/delta";
 import { mentionDeclared } from "../serialize/htmlSerialize";
 import { offsetAtNode, offsetBeforeElement } from "../selection/domMap";
 import type { BlockEngine } from "../engine/BlockEngine";
+import type { ElementHolder } from "./dom";
 
 const CARD_ID = "be-mention-card";
 const MORE_ID = "be-mention-more";
@@ -36,7 +36,8 @@ interface MentionData {
   image: string;
 }
 
-export const useMention = (engine: BlockEngine, rootRef: Ref<HTMLElement | null>) => {
+export const useMention = (engine: BlockEngine, rootRef: ElementHolder) => {
+  let bound: HTMLElement | null = null;
   let closeTimer: number | null = null;
   let cardEl: HTMLElement | null = null;
   let cardId = "";
@@ -315,22 +316,29 @@ export const useMention = (engine: BlockEngine, rootRef: Ref<HTMLElement | null>
     scheduleClose();
   };
 
+  const unbind = (): void => {
+    bound?.removeEventListener("click", onClick);
+    bound?.removeEventListener("mouseover", onOver);
+    bound?.removeEventListener("mouseout", onOut);
+    bound = null;
+  };
+
   const bind = (): void => {
     const root = rootRef.value;
-    if (!root) return;
+    if (!root || root === bound) return;
+    unbind();
+    bound = root;
     root.addEventListener("click", onClick);
     root.addEventListener("mouseover", onOver);
     root.addEventListener("mouseout", onOut);
   };
 
-  onBeforeUnmount(() => {
-    const root = rootRef.value;
-    root?.removeEventListener("click", onClick);
-    root?.removeEventListener("mouseover", onOver);
-    root?.removeEventListener("mouseout", onOut);
+  const destroy = (): void => {
+    unbind();
     cancelClose();
     if (cardId) engine.config.onCloseOverlay?.(cardId);
-  });
+    cardId = "";
+  };
 
-  return { bind };
+  return { bind, destroy };
 };

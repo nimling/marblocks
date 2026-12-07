@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MarBlockReader",
+  "type": "object",
+  "properties": {
+    "value": {
+      "description": "Document content as a json MarDocument, or as a string read per contentType.",
+      "default": "",
+      "type": "string",
+      "mock": "mockParagraph"
+    },
+    "contentType": {
+      "description": "How a string value is read.",
+      "default": "json",
+      "enum": [
+        "json",
+        "html",
+        "markdown"
+      ],
+      "mock": "mockOption"
+    },
+    "type": {
+      "description": "Document type; a template sets the edit modes and a document enforces them.",
+      "enum": [
+        "document",
+        "template"
+      ],
+      "mock": "mockOption"
+    },
+    "openAsset": {
+      "description": "Opens an asset when a block requests it.",
+      "tsType": "(assetId: string) => void",
+      "mock": "mockEvent"
+    },
+    "mentionTypes": {
+      "description": "Reference kinds the host resolves, such as employee, project, asset and article.\nA mention carrying any other type reads as inert text and never opens.\nLeft empty, every type is accepted.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "mock": "mockArray"
+    },
+    "resolveLinkPreview": {
+      "description": "Resolves rich metadata for bookmark, embed, and link cards.",
+      "tsType": "(url: string) => Promise<MarBlockLinkPreview>",
+      "mock": "mockEvent"
+    },
+    "resolvePoll": {
+      "description": "Resolves the live question, options, and vote tallies for a poll block.",
+      "tsType": "(pollId: string) => Promise<MarPollData>",
+      "mock": "mockEvent"
+    },
+    "votePoll": {
+      "description": "Casts a vote on a poll block and returns the refreshed tallies.",
+      "tsType": "(pollId: string, optionIndex: number) => Promise<MarPollData>",
+      "mock": "mockEvent"
+    },
+    "countdownLabels": {
+      "description": "Translated day, hour, minute, and second labels for countdown blocks.",
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "days",
+        "hours",
+        "minutes",
+        "seconds"
+      ],
+      "mock": "mockObject"
+    },
+    "audioSocketUrl": {
+      "description": "WebSocket endpoint for recorder block playback.",
+      "type": "string",
+      "format": "uri",
+      "mock": "mockUrl"
+    },
+    "createAudioSocket": {
+      "description": "Factory alternative to audioSocketUrl for the recorder socket.",
+      "tsType": "() => WebSocket",
+      "mock": "mockEvent"
+    },
+    "headingNumbering": {
+      "description": "Controls automatic heading numbering.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "startLevel": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "enabled",
+        "startLevel"
+      ],
+      "mock": "mockObject"
+    },
+    "onopenpageblock": {
+      "description": "Fires with the asset id when a page block is opened.",
+      "tsType": "(assetId: string) => void",
+      "mock": "mockEvent"
+    },
+    "onopenmention": {
+      "description": "Fires with the mention when a mention of a declared type is opened.",
+      "tsType": "(mention: MarBlockReaderMention) => void",
+      "mock": "mockEvent"
+    },
+    "onopenrecording": {
+      "description": "Fires with the recording id when a recorder block opens its recording.",
+      "tsType": "(recId: string) => void",
+      "mock": "mockEvent"
+    },
+    "onsectionchange": {
+      "description": "Fires with the current section index and the section count while reading in steps.",
+      "tsType": "(state: { index: number; count: number }) => void",
+      "mock": "mockEvent"
+    }
+  },
+  "required": [],
+  "slots": {
+    "aside": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "before": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "properties": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "after": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "steps": {
+      "type": "string",
+      "mock": "mockWord"
+    }
+  },
+  "emits": []
+}

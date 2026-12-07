@@ -1811,3 +1811,76 @@ button.mar-be-empty:not(:disabled):hover {
   border-radius: 9999px;
   background: var(--mar-surface-300);
 }
+
+button.mar-block-handle-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25em;
+  border: none;
+  border-radius: var(--mar-block-radius);
+  background: transparent;
+  color: var(--mar-text-muted-color);
+  font: inherit;
+}
+
+button.mar-block-handle-more:hover {
+  background: var(--mar-surface-100);
+  color: var(--mar-text-color);
+}
+
+.mar-block-reader-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--mar-surface-200);
+}
+
+.mar-block-reader-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25em;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mar-block-reader-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mar-block-reader-step {
+  font-variant-numeric: tabular-nums;
+  color: var(--mar-text-muted-color);
+}
+
+.mar-remote-cursors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.mar-remote-cursor {
+  position: absolute;
+  border-left: 2px solid;
+  padding-left: 2px;
+}
+
+.mar-remote-cursor-label {
+  position: absolute;
+  top: -1.76em;
+  left: -2px;
+  color: var(--mar-overlay-color);
+  font-size: 0.7143em;
+  line-height: 1;
+  padding: 0.24em 0.48em;
+  border-radius: 3px;
+  white-space: nowrap;
+}

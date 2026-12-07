@@ -1,3 +1,10 @@
+export { default as MarBlockEditor } from "./components/MarBlockEditor";
+export {
+  registerBlockEditView,
+  resolveBlockEditView,
+  hasBlockEditView,
+  type BlockEditViewDef,
+} from "./components/MarBlockEditor";
 export { default as MarBlockReader } from "./components/MarBlockReader";
 export {
   readerContext,
@@ -12,6 +19,10 @@ export {
   type BlockPartType,
 } from "./components/MarBlockReader";
 export { portal } from "./utils/portal";
+export { createBlockEditor, createMountedEngine, type CreateBlockEditorOptions } from "@/engine/editor";
+export { createBlockEngine, type BlockEngine } from "@/engine/BlockEngine";
+export type { EditorConfig, EditorOverlay, SlashCommand } from "@/engine/config";
+export { signal, type Signal } from "@/engine/signal";
 export { marDocumentToHtml } from "@/serialize/htmlSerialize";
 export { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/serialize/markdown";
 export type {
@@ -26,3 +37,10 @@ export type {
   MarCountdownLabels,
   MarPollData,
 } from "@/types/marBlockEditor.types";
+export * from "@/interaction/editorSurface";
+export * from "@/interaction/useBlockDrag";
+export * from "@/interaction/useBlockHover";
+export * from "@/interaction/useBlockMore";
+export * from "@/interaction/useBlockSelect";
+export * from "@/interaction/useMention";
+export * from "@/interaction/useSuggest";

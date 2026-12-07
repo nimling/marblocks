@@ -34,6 +34,7 @@ jobs:
       - run: pnpm build:lib
       - run: pnpm build:core
       - run: pnpm build:svelte
+      - run: pnpm build:react
       - name: Publish
         run: |
           if [[ "${{ github.event_name }}" == "push" ]]; then

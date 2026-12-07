@@ -6,6 +6,8 @@ import type {
   MarBlock,
   MarBlockKind,
   MarDocument,
+  MarkType,
+  Marks,
 } from "../model/types";
 import { deltaText, hasMark, isRefOp, isTextOp, linkOf, sliceDelta, textOp, refOp } from "../model/delta";
 import { childIds } from "../model/tree";
@@ -39,7 +41,11 @@ const inlineToMd = (content: Delta): string =>
         return type ? `[@${label}](${href} "${type}")` : `[@${label}](${href})`;
       }
       if (!isTextOp(op)) return "";
-      let text = op.insert;
+      let text = hasMark(op, "code")
+        ? op.insert
+        : op.insert
+            .replace(/\\(?=[!-/:-@\[-`{-~])|[*`]|~~|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&")
+            .replace(/\[(?=[^\]]*\]\()/g, "\\[");
       if (hasMark(op, "code")) text = "`" + text + "`";
       if (hasMark(op, "bold")) text = `**${text}**`;
       if (hasMark(op, "italic")) text = `*${text}*`;
@@ -191,7 +197,10 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
       return `${"#".repeat(Number(block.options.level) || 1)} ${inlineToMd(deltaOf(block))}`;
     case "blockquote":
       return childIds(block)
-        .map((childId) => `> ${blockToMd(doc, childId, 0, fence)}`)
+        .map((childId) => blockToMd(doc, childId, 0, fence))
+        .join("\n\n")
+        .split("\n")
+        .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
     case "bulletList":
     case "orderedList":
@@ -313,53 +322,340 @@ export const marDocumentToMarkdown = (
     .filter((s) => s !== "")
     .join("\n\n");
 
-const inlineFromMd = (text: string): Delta => {
-  const out: Delta = [];
-  const re = /\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|~~([^~]+)~~|\[([^\]]+)\]\(([^)"]*?)(?:\s+"([^"]*)")?\)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push(textOp(text.slice(last, m.index)));
-    if (m[2] != null) out.push(refOp("image", { src: m[2], alt: m[1] ?? "", href: m[3] ?? "" }));
-    else if (m[5] != null) out.push(refOp("image", { src: m[5], alt: m[4] ?? "", href: "" }));
-    else if (m[6] != null) out.push(textOp(m[6], { bold: true }));
-    else if (m[7] != null) out.push(textOp(m[7], { italic: true }));
-    else if (m[8] != null) out.push(textOp(m[8], { code: true }));
-    else if (m[9] != null) out.push(textOp(m[9], { strike: true }));
-    else if (m[10] != null) {
-      const target = m[11] ?? "";
-      const title = m[12];
-      if (m[10].startsWith("@"))
-        out.push(
-          refOp("mention", {
-            id: "",
-            label: m[10].slice(1),
-            href: target,
-            ...(title ? { type: title } : {}),
-          }),
-        );
-      else out.push(textOp(m[10], { link: { href: target } }));
+export interface MarkdownReadOptions {
+  emojis?: Record<string, string>;
+}
+
+interface ReadContext {
+  refs: Map<string, { href: string; title: string }>;
+  emojis: Record<string, string>;
+}
+
+const PUNCTUATION = /[!-/:-@[-`{-~]/;
+
+const isSpace = (c: string | undefined): boolean => c === undefined || /\s/.test(c);
+
+const isWord = (c: string | undefined): boolean => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+
+const refKey = (label: string): string => label.trim().replace(/\s+/g, " ").toLowerCase();
+
+const codeSpanEnd = (text: string, from: number, length: number): number => {
+  let j = from;
+  while (j < text.length) {
+    if (text[j] !== "`") {
+      j += 1;
+      continue;
     }
-    last = re.lastIndex;
+    let run = 0;
+    while (text[j + run] === "`") run += 1;
+    if (run === length) return j;
+    j += run;
   }
-  if (last < text.length) out.push(textOp(text.slice(last)));
+  return -1;
+};
+
+const skipInline = (text: string, j: number): number => {
+  if (text[j] === "\\") return j + 2;
+  if (text[j] === "`") {
+    let run = 0;
+    while (text[j + run] === "`") run += 1;
+    const end = codeSpanEnd(text, j + run, run);
+    return end < 0 ? j + run : end + run;
+  }
+  return j;
+};
+
+const emphasisEnd = (text: string, from: number, mark: string, length: number): number => {
+  let j = from;
+  while (j < text.length) {
+    const skipped = skipInline(text, j);
+    if (skipped !== j) {
+      j = skipped;
+      continue;
+    }
+    if (text[j] !== mark) {
+      j += 1;
+      continue;
+    }
+    let run = 0;
+    while (text[j + run] === mark) run += 1;
+    const closes = !isSpace(text[j - 1]) && (mark !== "_" || !isWord(text[j + run]));
+    if (closes && run >= length && j > from) return j + (run - length);
+    j += run;
+  }
+  return -1;
+};
+
+const bracketEnd = (text: string, from: number, open: string, close: string): number => {
+  let depth = 0;
+  let j = from;
+  while (j < text.length) {
+    const skipped = skipInline(text, j);
+    if (skipped !== j) {
+      j = skipped;
+      continue;
+    }
+    if (text[j] === open) depth += 1;
+    else if (text[j] === close) {
+      depth -= 1;
+      if (depth === 0) return j;
+    }
+    j += 1;
+  }
+  return -1;
+};
+
+const linkAt = (
+  text: string,
+  at: number,
+  ctx: ReadContext,
+): { label: string; href: string; title: string; end: number } | null => {
+  const close = bracketEnd(text, at, "[", "]");
+  if (close < 0) return null;
+  const label = text.slice(at + 1, close);
+  if (label.startsWith("^")) return null;
+  if (text[close + 1] === "(") {
+    const end = bracketEnd(text, close + 1, "(", ")");
+    if (end < 0) return null;
+    const inner = text.slice(close + 2, end).trim();
+    const titled = /^(.*?)\s+(?:"([^"]*)"|'([^']*)')$/.exec(inner);
+    const target = (titled ? titled[1] ?? "" : inner).trim();
+    return {
+      label,
+      href: /^<.*>$/.test(target) ? target.slice(1, -1) : target,
+      title: titled ? titled[2] ?? titled[3] ?? "" : "",
+      end: end + 1,
+    };
+  }
+  if (text[close + 1] === "[") {
+    const refClose = text.indexOf("]", close + 2);
+    if (refClose < 0) return null;
+    const ref = ctx.refs.get(refKey(text.slice(close + 2, refClose) || label));
+    return ref ? { label, ...ref, end: refClose + 1 } : null;
+  }
+  const ref = ctx.refs.get(refKey(label));
+  return ref ? { label, ...ref, end: close + 1 } : null;
+};
+
+const HTML_MARKS: Record<string, MarkType> = {
+  strong: "bold",
+  b: "bold",
+  em: "italic",
+  i: "italic",
+  s: "strike",
+  del: "strike",
+  strike: "strike",
+  code: "code",
+};
+
+const inlineFromMd = (text: string, ctx: ReadContext, marks: Marks = {}): Delta => {
+  const out: Delta = [];
+  let buffer = "";
+  const flush = (): void => {
+    if (buffer) out.push(textOp(buffer, marks));
+    buffer = "";
+  };
+  const push = (ops: Delta): void => {
+    flush();
+    out.push(...ops);
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i] as string;
+    const rest = text.slice(i);
+    if (c === "\\") {
+      const next = text[i + 1];
+      if (next === "\n") {
+        push([refOp("break")]);
+        i += 2;
+        while (text[i] === " ") i += 1;
+        continue;
+      }
+      if (next !== undefined && PUNCTUATION.test(next)) {
+        buffer += next;
+        i += 2;
+        continue;
+      }
+      buffer += c;
+      i += 1;
+      continue;
+    }
+    if (c === "\n") {
+      const hard = / {2,}$/.test(buffer);
+      buffer = buffer.replace(/ +$/, "");
+      if (hard) push([refOp("break")]);
+      else buffer += " ";
+      i += 1;
+      while (text[i] === " ") i += 1;
+      continue;
+    }
+    if (c === "`") {
+      let run = 0;
+      while (text[i + run] === "`") run += 1;
+      const end = codeSpanEnd(text, i + run, run);
+      if (end >= 0) {
+        let code = text.slice(i + run, end).replace(/\n/g, " ");
+        if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim()) code = code.slice(1, -1);
+        push([textOp(code, { ...marks, code: true })]);
+        i = end + run;
+        continue;
+      }
+      buffer += "`".repeat(run);
+      i += run;
+      continue;
+    }
+    if (c === "!" && text[i + 1] === "[") {
+      const link = linkAt(text, i + 1, ctx);
+      if (link) {
+        push([refOp("image", { src: link.href, alt: link.label, href: "" })]);
+        i = link.end;
+        continue;
+      }
+    }
+    if (c === "[") {
+      const link = linkAt(text, i, ctx);
+      if (link) {
+        const image = link.label.startsWith("![") ? linkAt(link.label, 1, ctx) : null;
+        if (image && image.end === link.label.length) {
+          push([refOp("image", { src: image.href, alt: image.label, href: link.href })]);
+        } else if (link.label.startsWith("@")) {
+          push([
+            refOp("mention", {
+              id: "",
+              label: link.label.slice(1),
+              href: link.href,
+              ...(link.title ? { type: link.title } : {}),
+            }),
+          ]);
+        } else {
+          push(inlineFromMd(link.label, ctx, { ...marks, link: { href: link.href } }));
+        }
+        i = link.end;
+        continue;
+      }
+    }
+    if (c === "<") {
+      const auto = /^<([a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\s<>]*)>/.exec(rest);
+      if (auto) {
+        push([textOp(auto[1] ?? "", { ...marks, link: { href: auto[1] ?? "" } })]);
+        i += auto[0].length;
+        continue;
+      }
+      const mail = /^<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/.exec(rest);
+      if (mail) {
+        push([textOp(mail[1] ?? "", { ...marks, link: { href: `mailto:${mail[1] ?? ""}` } })]);
+        i += mail[0].length;
+        continue;
+      }
+      const br = /^<br\s*\/?>/i.exec(rest);
+      if (br) {
+        push([refOp("break")]);
+        i += br[0].length;
+        continue;
+      }
+      const open = /^<(strong|b|em|i|s|del|strike|code|a)(\s[^<>]*)?>/i.exec(rest);
+      if (open) {
+        const tag = (open[1] ?? "").toLowerCase();
+        const end = rest.toLowerCase().indexOf(`</${tag}>`, open[0].length);
+        if (end >= 0) {
+          const inner = rest.slice(open[0].length, end);
+          if (tag === "a") {
+            const href = /href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(open[2] ?? "");
+            push(inlineFromMd(inner, ctx, { ...marks, link: { href: href?.[1] ?? href?.[2] ?? href?.[3] ?? "" } }));
+          } else if (tag === "code") {
+            push([textOp(inner, { ...marks, code: true })]);
+          } else {
+            push(inlineFromMd(inner, ctx, { ...marks, [HTML_MARKS[tag] as "bold" | "italic" | "strike"]: true }));
+          }
+          i += end + tag.length + 3;
+          continue;
+        }
+      }
+    }
+    if (c === "*" || c === "_") {
+      let run = 0;
+      while (text[i + run] === c) run += 1;
+      const opens = !isSpace(text[i + run]) && (c !== "_" || !isWord(text[i - 1]));
+      if (opens && run <= 3) {
+        const end = emphasisEnd(text, i + run, c, run);
+        if (end >= 0) {
+          push(
+            inlineFromMd(text.slice(i + run, end), ctx, {
+              ...marks,
+              ...(run !== 1 ? { bold: true as const } : {}),
+              ...(run !== 2 ? { italic: true as const } : {}),
+            }),
+          );
+          i = end + run;
+          continue;
+        }
+      }
+      buffer += c.repeat(run);
+      i += run;
+      continue;
+    }
+    if (c === "~" && text[i + 1] === "~") {
+      const end = text.indexOf("~~", i + 2);
+      if (end > i + 2) {
+        push(inlineFromMd(text.slice(i + 2, end), ctx, { ...marks, strike: true }));
+        i = end + 2;
+        continue;
+      }
+    }
+    if ((c === "h" || c === "w") && !marks.link && !isWord(text[i - 1])) {
+      const found = /^(https?:\/\/|www\.)[^\s<]+/.exec(rest);
+      if (found) {
+        let url = found[0];
+        while (/[?!.,:*_~;'")\]]$/.test(url)) {
+          if (url.endsWith(")") && url.split("(").length >= url.split(")").length) break;
+          url = url.slice(0, -1);
+        }
+        if (url.length > (found[1] ?? "").length) {
+          push([textOp(url, { ...marks, link: { href: url.startsWith("www.") ? `http://${url}` : url } })]);
+          i += url.length;
+          continue;
+        }
+      }
+    }
+    if (c === ":") {
+      const emoji = /^:([a-zA-Z0-9_+-]+):/.exec(rest);
+      const value = emoji ? ctx.emojis[emoji[1] ?? ""] : undefined;
+      if (emoji && value) {
+        if (/^(?:https?:)?\/\//.test(value)) push([refOp("image", { src: value, alt: emoji[1] ?? "", href: "" })]);
+        else buffer += value;
+        i += emoji[0].length;
+        continue;
+      }
+    }
+    buffer += c;
+    i += 1;
+  }
+  flush();
   return out;
 };
 
-const LIST_ITEM = /^(?:([-*])|(\d+)\.)[ \t]+(.*)$/;
+const LIST_ITEM = /^(?:([-*+])|(\d+)[.)])[ \t]+(.*)$/;
 const TASK_TEXT = /^\[([ xX])\][ \t]+(.*)$/;
 const CONTINUATION = /^(?: {2,}|\t)/;
+const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const HEADING = /^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
+const INDENTED = /^(?: {4}|\t)/;
+const HTML_BLOCK = /^<\/?(?!(?:strong|b|em|i|s|del|strike|code|a|br)[\s>/])[a-zA-Z][\w-]*(\s|>|\/)/i;
+const TABLE_ROW = /^\|(.+)\|\s*$/;
+const TABLE_RULE = /^\|[\s:|-]+\|\s*$/;
 
 const listItemOf = (
   line: string,
-): { kind: MarBlockKind; checked: boolean; text: string } | null => {
+): { kind: MarBlockKind; checked: boolean; text: string; first: boolean } | null => {
+  if (RULE.test(line)) return null;
   const m = LIST_ITEM.exec(line);
   if (!m) return null;
   const text = m[3] ?? "";
-  if (m[2] != null) return { kind: "orderedList", checked: false, text };
+  if (m[2] != null) return { kind: "orderedList", checked: false, text, first: Number(m[2]) === 1 };
   const task = TASK_TEXT.exec(text);
-  if (task) return { kind: "taskList", checked: task[1] !== " ", text: task[2] ?? "" };
-  return { kind: "bulletList", checked: false, text };
+  if (task) return { kind: "taskList", checked: task[1] !== " ", text: task[2] ?? "", first: true };
+  return { kind: "bulletList", checked: false, text, first: true };
 };
 
 const jsonObject = (text: string): Record<string, unknown> => {
@@ -392,6 +688,7 @@ const fenceOf = (
 ): { mark: string; name: string; info: string; closing: RegExp } | null => {
   const m =
     /^(`{3,})[ \t]*([^\s`]*)[ \t]*(.*)$/.exec(line) ??
+    /^(~{3,})[ \t]*([^\s~]*)[ \t]*(.*)$/.exec(line) ??
     /^(:{3,})[ \t]*([^\s:{]+)[ \t]*(.*)$/.exec(line);
   if (!m) return null;
   const ticks = m[1] ?? "```";
@@ -406,7 +703,7 @@ const fenceOf = (
 
 const TAB_MARKER = /^::tab[ \t]+(.+?)[ \t]*$/;
 
-const tabsFromMd = (inner: string, blocks: Blocks): BlockId[] => {
+const tabsFromMd = (inner: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
   const panels: { label: string; lines: string[] }[] = [];
   let closing: RegExp | null = null;
   for (const line of inner.split("\n")) {
@@ -429,7 +726,7 @@ const tabsFromMd = (inner: string, blocks: Blocks): BlockId[] => {
       const text = panel.lines.join("\n").trim();
       return put(
         blocks,
-        makeBlock("tab", panel.label ? { label: panel.label } : {}, text ? parseInto(text, blocks) : []),
+        makeBlock("tab", panel.label ? { label: panel.label } : {}, text ? parseInto(text, blocks, ctx) : []),
       );
     });
 };
@@ -453,11 +750,12 @@ const fencedBlock = (
   mark: string,
   inner: string,
   blocks: Blocks,
+  ctx: ReadContext,
 ): MarBlock | null => {
-  const children = (): BlockId[] => (inner ? parseInto(inner, blocks) : []);
+  const children = (): BlockId[] => (inner ? parseInto(inner, blocks, ctx) : []);
   if (CALLOUT_TYPES.has(name)) return makeBlock("callout", calloutFromInfo(name, info), children());
   if (name === "details" && mark === ":") return makeBlock("toggle", { summary: info }, children());
-  if (name === "tabs") return makeBlock(name, jsonObject(info), inner ? tabsFromMd(inner, blocks) : []);
+  if (name === "tabs") return makeBlock(name, jsonObject(info), inner ? tabsFromMd(inner, blocks, ctx) : []);
   if (name === "component") {
     const options = info.startsWith("{") ? jsonObject(info) : info ? { component: info } : {};
     return makeBlock(name, options, children());
@@ -467,11 +765,19 @@ const fencedBlock = (
   const options = jsonObject(info);
   if (kind === "actions") return makeBlock(kind, { ...options, items: actionsFromMd(inner) });
   return isTextKind(kind)
-    ? makeBlock(kind, options, inner ? inlineFromMd(inner) : [])
+    ? makeBlock(kind, options, inner ? inlineFromMd(inner, ctx) : [])
     : makeBlock(kind, options, children());
 };
 
-const parseInto = (md: string, blocks: Blocks): BlockId[] => {
+const startsBlock = (lines: string[], i: number): boolean => {
+  const line = lines[i] ?? "";
+  if (!line.trim()) return true;
+  if (fenceOf(line) || HEADING.test(line) || RULE.test(line) || /^>/.test(line) || HTML_BLOCK.test(line)) return true;
+  if (listItemOf(line)?.first) return true;
+  return TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] ?? "");
+};
+
+const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const root: BlockId[] = [];
   let i = 0;
@@ -490,13 +796,13 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
         i += 1;
       }
       i += 1;
-      const block = fencedBlock(fence.name, fence.info, fence.mark, body.join("\n").trim(), blocks);
+      const block = fencedBlock(fence.name, fence.info, fence.mark, body.join("\n").trim(), blocks, ctx);
       if (block) {
         root.push(put(blocks, block));
         continue;
       }
       if (fence.mark === ":") {
-        root.push(...parseInto(body.join("\n"), blocks));
+        root.push(...parseInto(body.join("\n"), blocks, ctx));
         continue;
       }
       const title = jsonObject(fence.info).title;
@@ -512,35 +818,46 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       );
       continue;
     }
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (INDENTED.test(line)) {
+      const body: string[] = [];
+      while (i < lines.length) {
+        const cur = lines[i] ?? "";
+        if (INDENTED.test(cur)) body.push(cur.replace(INDENTED, ""));
+        else if (!cur.trim() && INDENTED.test(lines.slice(i + 1).find((l) => l.trim()) ?? "")) body.push("");
+        else break;
+        i += 1;
+      }
+      root.push(put(blocks, makeBlock("codeBlock", { language: "plaintext" }, [textOp(body.join("\n"))])));
+      continue;
+    }
+    const heading = HEADING.exec(line);
     if (heading) {
       root.push(
         put(
           blocks,
-          makeBlock("heading", { level: heading[1]?.length ?? 1 }, inlineFromMd(heading[2] ?? "")),
+          makeBlock("heading", { level: heading[1]?.length ?? 1 }, inlineFromMd(heading[2] ?? "", ctx)),
         ),
       );
       i += 1;
       continue;
     }
-    if (/^(---|\*\*\*|___)\s*$/.test(line)) {
+    if (RULE.test(line)) {
       root.push(put(blocks, makeBlock("horizontalRule")));
       i += 1;
       continue;
     }
-    const image = /^!\[[^\]]*\]\(([^)]+)\)\s*$/.exec(line);
+    const image = /^!\[[^\]]*\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)\s*$/.exec(line);
     if (image) {
       root.push(put(blocks, makeBlock("image", { src: image[1] })));
       i += 1;
       continue;
     }
-    const table = /^\|(.+)\|\s*$/.exec(line);
-    if (table && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] ?? "")) {
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] ?? "")) {
       const rows: BlockId[] = [];
       let header = true;
-      while (i < lines.length && /^\|(.+)\|\s*$/.test(lines[i] ?? "")) {
+      while (i < lines.length && TABLE_ROW.test(lines[i] ?? "")) {
         const cur = lines[i] ?? "";
-        if (/^\|[\s:|-]+\|\s*$/.test(cur)) {
+        if (TABLE_RULE.test(cur)) {
           i += 1;
           continue;
         }
@@ -549,7 +866,7 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
           .split(/(?<!\\)\|/)
           .map((c) => c.trim().replace(/\\\|/g, "|"))
           .map((c) => {
-            const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(c)));
+            const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(c, ctx)));
             return put(
               blocks,
               makeBlock(header ? "tableHeader" : "tableCell", {}, [paragraph]),
@@ -599,7 +916,7 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
           chunk.lines[0] ?? "",
           ...rest.map((l) => (l.trim() ? l.slice(indent) : "")),
         ].join("\n");
-        const children = parseInto(body, blocks);
+        const children = parseInto(body, blocks, ctx);
         if (!children.length) children.push(put(blocks, makeBlock("paragraph", {}, [])));
         return put(
           blocks,
@@ -611,8 +928,7 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       root.push(put(blocks, makeBlock(kind, {}, items)));
       continue;
     }
-    const quote = /^>\s?(.*)$/.exec(line);
-    if (quote) {
+    if (/^>/.test(line)) {
       const quoteLines: string[] = [];
       while (i < lines.length) {
         const q = /^>\s?(.*)$/.exec(lines[i] ?? "");
@@ -621,18 +937,19 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
         i += 1;
       }
       const callout = /^\[!(\w+)\]\s*$/.exec(quoteLines[0] ?? "");
-      if (callout) {
-        const variant = (callout[1] ?? "info").toLowerCase();
-        const body = quoteLines.slice(1).filter((l) => l.trim());
-        const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(body.join(" "))));
-        root.push(put(blocks, makeBlock("callout", { variant }, [paragraph])));
-        continue;
-      }
-      const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(quoteLines.join(" "))));
-      root.push(put(blocks, makeBlock("blockquote", {}, [paragraph])));
+      const children = parseInto(quoteLines.slice(callout ? 1 : 0).join("\n"), blocks, ctx);
+      if (!children.length) children.push(put(blocks, makeBlock("paragraph", {}, [])));
+      root.push(
+        put(
+          blocks,
+          callout
+            ? makeBlock("callout", { variant: (callout[1] ?? "info").toLowerCase() }, children)
+            : makeBlock("blockquote", {}, children),
+        ),
+      );
       continue;
     }
-    if (/^<\/?[a-zA-Z][\w-]*(\s|>|\/)/.test(line)) {
+    if (HTML_BLOCK.test(line)) {
       const htmlLines: string[] = [];
       while (i < lines.length && (lines[i] ?? "").trim() !== "") {
         htmlLines.push(lines[i] ?? "");
@@ -641,8 +958,23 @@ const parseInto = (md: string, blocks: Blocks): BlockId[] => {
       root.push(put(blocks, makeBlock("html", { html: htmlLines.join("\n") })));
       continue;
     }
-    root.push(put(blocks, makeBlock("paragraph", {}, inlineFromMd(line))));
+    const text: string[] = [line.trimStart()];
     i += 1;
+    let level = 0;
+    while (i < lines.length) {
+      const cur = lines[i] ?? "";
+      const underline = SETEXT.exec(cur);
+      if (underline) {
+        level = (underline[1] ?? "").startsWith("=") ? 1 : 2;
+        i += 1;
+        break;
+      }
+      if (startsBlock(lines, i)) break;
+      text.push(cur.trimStart());
+      i += 1;
+    }
+    const content = inlineFromMd(text.join("\n").replace(/[ \t]+$/, ""), ctx);
+    root.push(put(blocks, level ? makeBlock("heading", { level }, content) : makeBlock("paragraph", {}, content)));
   }
   return root;
 };
@@ -671,14 +1003,46 @@ const frontmatterFromMd = (md: string): { frontmatter: FrontmatterEntry[]; body:
   };
 };
 
-export const marDocumentFromMarkdown = (md: string): MarDocument => {
+const REF_DEFINITION = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(\S+)(?:[ \t]+(?:"([^"]*)"|'([^']*)'))?[ \t]*$/;
+
+const readContext = (md: string, options: MarkdownReadOptions): { body: string; ctx: ReadContext } => {
+  const refs: ReadContext["refs"] = new Map();
+  const kept: string[] = [];
+  let closing: RegExp | null = null;
+  for (const line of md.replace(/\r\n/g, "\n").split("\n")) {
+    if (closing) {
+      if (closing.test(line)) closing = null;
+      kept.push(line);
+      continue;
+    }
+    closing = fenceOf(line)?.closing ?? null;
+    const definition = closing ? null : REF_DEFINITION.exec(line);
+    if (!definition) {
+      kept.push(line);
+      continue;
+    }
+    const key = refKey(definition[1] ?? "");
+    if (!refs.has(key)) {
+      const target = definition[2] ?? "";
+      refs.set(key, {
+        href: /^<.*>$/.test(target) ? target.slice(1, -1) : target,
+        title: definition[3] ?? definition[4] ?? "",
+      });
+    }
+  }
+  return { body: kept.join("\n"), ctx: { refs, emojis: options.emojis ?? {} } };
+};
+
+export const marDocumentFromMarkdown = (md: string, options: MarkdownReadOptions = {}): MarDocument => {
   const blocks: Blocks = {};
   const { frontmatter, body } = frontmatterFromMd(md);
-  const root = parseInto(body, blocks);
+  const read = readContext(body, options);
+  const root = parseInto(read.body, blocks, read.ctx);
   return { ...makeDocument(root, blocks), frontmatter };
 };
 
 export const marBlocksFromMarkdown = (
   md: string,
   into?: MarBlockKind,
-): MarDocument => fitBlocks({ ...marDocumentFromMarkdown(md), frontmatter: [] }, into);
+  options: MarkdownReadOptions = {},
+): MarDocument => fitBlocks({ ...marDocumentFromMarkdown(md, options), frontmatter: [] }, into);

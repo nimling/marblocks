@@ -91,30 +91,3 @@ setInterval(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.mar-remote-cursors {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.mar-remote-cursor {
-  position: absolute;
-  border-left: 2px solid;
-  padding-left: 2px;
-}
-
-.mar-remote-cursor-label {
-  position: absolute;
-  top: -1.76em;
-  left: -2px;
-  color: var(--mar-overlay-color);
-  font-size: 0.7143em;
-  line-height: 1;
-  padding: 0.24em 0.48em;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-</style>

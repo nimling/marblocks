@@ -77,3 +77,7 @@ export const isHorizontalContainer = (el: HTMLElement): boolean => {
   const type = el.getAttribute("data-type");
   return type === "column-list" || el.tagName.toLowerCase() === "tr";
 };
+
+export interface ElementHolder {
+  readonly value: HTMLElement | null;
+}

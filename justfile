@@ -15,6 +15,7 @@ build:
     pnpm run build:lib
     pnpm run build:core
     pnpm run build:svelte
+    pnpm run build:react
 
 test:
     pnpm exec vitest run

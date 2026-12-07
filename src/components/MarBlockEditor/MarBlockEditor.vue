@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { contentString, createBlockEditor } from "@/index";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
+import { createMountedEngine } from "@/engine/editor";
 import type {
   Coordinates,
   EditorConfig,
@@ -15,33 +16,15 @@ import type {
   MarDocument,
   MarDocumentMode,
   MarDocumentType,
-  MarkType,
 } from "@/model/types";
 import { BlockTree } from "@/render/BlockTree";
+import { documentView } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
-import { mentionDeclared } from "@/serialize/htmlSerialize";
 import type * as Y from "yjs";
-import { createYBinding, type YBinding } from "@/collab/yBinding";
 import type { CollabProvider } from "@/collab/provider";
 import RemoteCursors from "@/render/RemoteCursors.vue";
-import { useBlockHover } from "@/interaction/useBlockHover";
-import { useBlockDrag } from "@/interaction/useBlockDrag";
-import { useSuggest } from "@/interaction/useSuggest";
-import { useMention } from "@/interaction/useMention";
-import { openBlockMenu } from "@/interaction/useBlockMore";
-import { useBlockSelect } from "@/interaction/useBlockSelect";
-import { blockEl, blockIdOf } from "@/interaction/dom";
-import { selectionRange } from "@/selection/domMap";
-import { blockTextLength, selectOutwards } from "@/selection/outwards";
-import { toggleMark } from "@/ops/marks";
-import { acceptsAtRoot, setFrontmatter } from "@/ops/blocks";
-import {
-  marBlocksFromMarkdown,
-  marDocumentToMarkdown,
-  marBlockRangeToMarkdown,
-} from "@/serialize/markdown";
-import { ancestorContentLocked, childIds, getBlock, insertBlock, isBlockLocked, locate, moveBlock, putBlocks, removeBlock } from "@/model/tree";
-import { isTextKind } from "@/model/schema";
+import { createEditorSurface } from "@/interaction/editorSurface";
+import { setFrontmatter } from "@/ops/blocks";
 import MarBlockReader from "../MarBlockReader";
 import type {
   MarBlockAssetRef,
@@ -222,81 +205,72 @@ defineSlots<{
   }) => unknown;
 }>();
 
-const engine =
-  hostEngine ??
-  createBlockEditor({
-    content: modelValue,
-    editable: mode === "edit",
-    contentType,
-    type,
-    placeholder,
-    slashCommands,
-    searchMentions: searchMentions
-      ? (async (query: string) =>
-          (await searchMentions(query)).filter((m) =>
-            mentionDeclared(m.type, mentionTypes),
-          )) as EditorConfig["searchMentions"]
-      : undefined,
-    mentionTypes,
-    searchPages: searchPages as EditorConfig["searchPages"],
-    searchArticles,
-    resolveArticle,
-    createPageBlock: createPageBlock as EditorConfig["createPageBlock"],
-    requestMedia: requestMedia as EditorConfig["requestMedia"],
-    uploadFile: uploadFile as EditorConfig["uploadFile"],
-    openAsset,
-    resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
-    audioSocketUrl,
-    createAudioSocket,
-    createPoll: createPoll as EditorConfig["createPoll"],
-    resolvePoll: resolvePoll as EditorConfig["resolvePoll"],
-    votePoll: votePoll as EditorConfig["votePoll"],
-    updatePoll: updatePoll as EditorConfig["updatePoll"],
-    countdownLabels,
-    requestDate,
-    resolveCoordinates,
-    resolveRecordingUrl,
-    onUpdate: (value) => {
-      emit("update:modelValue", value);
-      emit("change", value);
-    },
-    onCharDiff: (delta) => emit("char-diff", delta),
-    onOpenOverlay: (overlay) => emit("open-overlay", overlay),
-    onCloseOverlay: (id) => emit("close-overlay", id),
-    onNotify: (severity, summary, detail, timeoutMs) =>
-      emit("notify", severity, summary, detail, timeoutMs),
-    onOpenRecording: (recId) => emit("open-recording", recId),
-    onOpenMention: (mention) => {
-      if (!mentionDeclared(mention.type, mentionTypes)) return;
-      emit("open-mention", mention);
-    },
-    onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
-    onRenamePageBlock: (assetId, label) =>
-      emit("rename-page-block", { assetId, label }),
-    onCreatePageBlock: (assetId) => emit("create-page-block", assetId),
-    onOpenArticle: (articleId) => emit("open-article", articleId),
-  });
+const mounted = createMountedEngine({
+  engine: hostEngine,
+  ydoc,
+  provider,
+  collabField,
+  user,
+  content: modelValue,
+  editable: mode === "edit",
+  contentType,
+  type,
+  placeholder,
+  slashCommands,
+  searchMentions: searchMentions as EditorConfig["searchMentions"],
+  mentionTypes,
+  searchPages: searchPages as EditorConfig["searchPages"],
+  searchArticles,
+  resolveArticle,
+  createPageBlock: createPageBlock as EditorConfig["createPageBlock"],
+  requestMedia: requestMedia as EditorConfig["requestMedia"],
+  uploadFile: uploadFile as EditorConfig["uploadFile"],
+  openAsset,
+  resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+  audioSocketUrl,
+  createAudioSocket,
+  createPoll: createPoll as EditorConfig["createPoll"],
+  resolvePoll: resolvePoll as EditorConfig["resolvePoll"],
+  votePoll: votePoll as EditorConfig["votePoll"],
+  updatePoll: updatePoll as EditorConfig["updatePoll"],
+  countdownLabels,
+  requestDate,
+  resolveCoordinates,
+  resolveRecordingUrl,
+  onUpdate: (value) => {
+    emit("update:modelValue", value);
+    emit("change", value);
+  },
+  onCharDiff: (delta) => emit("char-diff", delta),
+  onOpenOverlay: (overlay) => emit("open-overlay", overlay),
+  onCloseOverlay: (id) => emit("close-overlay", id),
+  onNotify: (severity, summary, detail, timeoutMs) =>
+    emit("notify", severity, summary, detail, timeoutMs),
+  onOpenRecording: (recId) => emit("open-recording", recId),
+  onOpenMention: (mention) => emit("open-mention", mention),
+  onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
+  onRenamePageBlock: (assetId, label) =>
+    emit("rename-page-block", { assetId, label }),
+  onCreatePageBlock: (assetId) => emit("create-page-block", assetId),
+  onOpenArticle: (articleId) => emit("open-article", articleId),
+});
+const { engine, binding } = mounted;
 
-let binding: YBinding | null = null;
-if (!hostEngine && ydoc) {
-  binding = createYBinding(engine, {
-    ydoc,
-    field: collabField ?? "default",
-    provider: provider ?? null,
-    user,
-  });
-}
-const remotePeersRef = binding ? binding.peers : ref([]);
+const surface = createEditorSurface(engine, {
+  shortcuts: () => shortcuts,
+  clipboard: () => clipboard,
+});
+const { hover, drag } = surface;
 
 onBeforeUnmount(() => {
-  binding?.destroy();
-  binding = null;
+  surface.destroy();
+  mounted.destroy();
 });
 
 watch(
   () => modelValue,
   (value) => {
-    if (hostEngine || binding) return;
+    if (mounted.hosted || binding) return;
     if (contentString(value) !== engine.getValue()) engine.setContent(value ?? "");
   },
 );
@@ -332,301 +306,17 @@ watch(
 const surfaceEl = ref<HTMLElement | null>(null);
 const frameEl = ref<HTMLElement | null>(null);
 
-const surfaceEmpty = computed(() =>
-  engine.doc.value.root.every((id) => {
-    const block = engine.doc.value.blocks[id];
-    return !!block && isTextKind(block.kind) && !(Array.isArray(block.content) && block.content.length);
-  }),
-);
-
-const documentWidth = computed(() => engine.doc.value.width || undefined);
-const documentPadding = computed(() => {
-  const padding = engine.doc.value.page?.padding;
-  return padding === undefined ? undefined : `${padding / 16}rem`;
-});
-const frontmatter = computed(() => engine.doc.value.frontmatter ?? []);
-const setProperties = (next: FrontmatterEntry[]): void =>
-  engine.dispatch((doc) => setFrontmatter(doc, next));
-const numbering = computed(() => engine.doc.value.page?.numbering ?? null);
-const pageCount = computed(
-  () =>
-    engine.doc.value.root.filter(
-      (id) => engine.doc.value.blocks[id]?.kind === "break",
-    ).length + 1,
-);
-
-const drag = useBlockDrag(engine, surfaceEl, frameEl);
-const {
-  hoveredId,
-  top: handleTop,
-  left: handleLeft,
-  overHandle,
-  menuOpen,
-  visible: handleVisible,
-  bind: bindHover,
-} = useBlockHover(engine, surfaceEl, frameEl, drag.dragging);
-const authoring = computed(() => engine.doc.value.type === "template");
-const hoveredLocked = computed(() => {
-  if (authoring.value) return false;
-  const id = hoveredId.value;
-  if (!id) return false;
-  const block = getBlock(engine.doc.value, id);
-  return !!block && (isBlockLocked(block) || ancestorContentLocked(engine.doc.value, id));
-});
-const { bind: bindSuggest } = useSuggest(engine, surfaceEl);
-const { bind: bindMention } = useMention(engine, surfaceEl);
-const select = useBlockSelect(engine, surfaceEl);
-
 watch(
   surfaceEl,
   (el) => {
-    if (!el) return;
-    bindHover();
-    bindSuggest();
-    bindMention();
-    select.bind();
+    if (el) surface.bind(el, frameEl.value);
   },
   { flush: "post" },
 );
 
-const markKeys: Record<string, MarkType> = { b: "bold", i: "italic", e: "code" };
-const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-
-let moveTimer: number | undefined;
-let movingEl: HTMLElement | null = null;
-const flashMove = (primaryId: string, fallbackId: string): void => {
-  void nextTick(() => {
-    if (moveTimer !== undefined) {
-      window.clearTimeout(moveTimer);
-      movingEl?.classList.remove("mar-block-moving");
-    }
-    const target =
-      (surfaceEl.value?.querySelector(`[data-block-id="${primaryId}"]`) ??
-        surfaceEl.value?.querySelector(`[data-block-id="${fallbackId}"]`)) as
-        | HTMLElement
-        | null;
-    if (!target) return;
-    movingEl = target;
-    target.classList.add("mar-block-moving");
-    moveTimer = window.setTimeout(() => {
-      target.classList.remove("mar-block-moving");
-      movingEl = null;
-      moveTimer = undefined;
-    }, 700);
-  });
-};
-
-const onKeydown = (e: KeyboardEvent): void => {
-  if (!shortcuts) return;
-  const mod = e.metaKey || e.ctrlKey;
-  if (e.shiftKey && !mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-    if (select.extendVertically(e.key === "ArrowUp" ? -1 : 1)) e.preventDefault();
-    return;
-  }
-  if (e.shiftKey && !mod && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-    if (select.extendHorizontally(e.key === "ArrowLeft" ? -1 : 1)) e.preventDefault();
-    return;
-  }
-  if (!mod && !e.shiftKey && !e.altKey && ARROWS.includes(e.key)) {
-    if (select.collapse(e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 1)) {
-      e.preventDefault();
-    }
-    return;
-  }
-  if (!mod && (e.key === "Backspace" || e.key === "Delete")) {
-    if (select.deleteSelected()) e.preventDefault();
-    return;
-  }
-  if (!mod) return;
-  const key = e.key.toLowerCase();
-  if (key === "a" && !e.shiftKey && !e.altKey) {
-    e.preventDefault();
-    const next = selectOutwards(engine.doc.value, engine.selection.value, engine.currentBlockId());
-    if (next) engine.setSelection(next);
-    return;
-  }
-  if (key === "z" && !e.shiftKey) {
-    e.preventDefault();
-    engine.undo();
-    return;
-  }
-  if ((key === "z" && e.shiftKey) || key === "y") {
-    e.preventDefault();
-    engine.redo();
-    return;
-  }
-  if (e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-    e.preventDefault();
-    e.stopPropagation();
-    const anchor = window.getSelection()?.anchorNode ?? null;
-    const host = anchor instanceof Element ? anchor : anchor?.parentElement;
-    const el = host?.closest("[data-block-id]") as HTMLElement | null;
-    const sel = engine.selection.value;
-    const fromSel =
-      sel?.kind === "text"
-        ? sel.anchor.blockId
-        : sel?.kind === "node"
-          ? sel.blockId
-          : sel?.kind === "blocks"
-            ? sel.ids[0] ?? null
-            : null;
-    const id = (el ? blockIdOf(el) : null) ?? fromSel;
-    if (!id) return;
-    const doc0 = engine.doc.value;
-    let movableId = id;
-    const inner = locate(doc0, id);
-    if (inner?.parentId) {
-      const parent = getBlock(doc0, inner.parentId);
-      if (parent && (parent.kind === "listItem" || parent.kind === "taskItem")) {
-        movableId = parent.id;
-      }
-    }
-    const loc = locate(doc0, movableId);
-    if (!loc) return;
-    const movable = getBlock(doc0, movableId);
-    if (!authoring.value && movable && (isBlockLocked(movable) || ancestorContentLocked(doc0, movableId))) return;
-    const dir = e.key === "ArrowUp" ? -1 : 1;
-    const target = loc.index + dir;
-    if (target < 0 || target >= loc.siblings.length) return;
-    const parentId = loc.parentId;
-    engine.dispatch((doc) => ({
-      doc: moveBlock(doc, movableId, parentId, target),
-      selection: engine.selection.value,
-    }));
-    flashMove(movableId, id);
-    return;
-  }
-  const markType = key === "s" && e.shiftKey ? "strike" : markKeys[key];
-  if (!markType) return;
-  const anchor = window.getSelection()?.anchorNode ?? null;
-  const host = anchor instanceof Element ? anchor : anchor?.parentElement;
-  const el = host?.closest("[data-block-id]") as HTMLElement | null;
-  if (!el) return;
-  const range = selectionRange(el);
-  const id = blockIdOf(el);
-  if (!range || !id) return;
-  e.preventDefault();
-  engine.dispatch((doc) => toggleMark(doc, id, range.from, range.to, markType));
-};
-
-const onCopy = (e: ClipboardEvent): void => {
-  if (!clipboard) return;
-  const surface = surfaceEl.value;
-  if (!surface) return;
-  const model = engine.selection.value;
-  let ids: string[];
-  if (model?.kind === "blocks") {
-    ids = model.ids;
-  } else {
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    ids = engine.doc.value.root.filter((id) => {
-      const el = blockEl(surface, id);
-      return el ? range.intersectsNode(el) : false;
-    });
-  }
-  if (!ids.length) return;
-  let md = marDocumentToMarkdown({ ...engine.doc.value, root: ids });
-  if (ids.length === 1) {
-    const only = getBlock(engine.doc.value, ids[0] as string);
-    const el = only ? blockEl(surface, only.id) : null;
-    const within = el ? selectionRange(el) : null;
-    const whole = only ? blockTextLength(only) : 0;
-    if (only && within && !(within.from === 0 && within.to === whole)) {
-      const partial = marBlockRangeToMarkdown(only, within.from, within.to);
-      if (partial) md = partial;
-    }
-  }
-  if (!md) return;
-  e.clipboardData?.setData("text/plain", md);
-  e.preventDefault();
-};
-
-const looksLikeMarkdownDoc = (text: string): boolean => {
-  const t = text.trim();
-  if (!t) return false;
-  if (t.includes("\n")) return true;
-  return /^(#{1,6}\s|[-*]\s|\d+\.\s|>\s|`{3}|\||!\[)/.test(t);
-};
-
-const onPaste = (e: ClipboardEvent): void => {
-  if (!clipboard) return;
-  if (!engine.editable.value) return;
-  const text = e.clipboardData?.getData("text/plain") ?? "";
-  if (!looksLikeMarkdownDoc(text)) return;
-  const anchor = window.getSelection()?.anchorNode ?? null;
-  const host = anchor instanceof Element ? anchor : anchor?.parentElement;
-  const el = host?.closest("[data-block-id]") as HTMLElement | null;
-  const id = el ? blockIdOf(el) : null;
-  const containerId = id ? locate(engine.doc.value, id)?.parentId ?? null : null;
-  const container = containerId ? getBlock(engine.doc.value, containerId) : null;
-  const parsed = marBlocksFromMarkdown(text, container?.kind);
-  if (!parsed.root.length) return;
-  e.preventDefault();
-  engine.dispatch((doc) => {
-    const seeded = putBlocks(doc, Object.values(parsed.blocks));
-    const place = (parentId: string | null, from: number): MarDocument => {
-      let d = seeded;
-      let idx = from;
-      for (const pastedId of parsed.root) {
-        const block = parsed.blocks[pastedId];
-        if (!block) continue;
-        d = insertBlock(d, block, parentId, idx);
-        idx += 1;
-      }
-      return d;
-    };
-    if (!id) {
-      const refused = parsed.root.some((pastedId) => {
-        const block = parsed.blocks[pastedId];
-        return !!block && !acceptsAtRoot(seeded, block.kind);
-      });
-      if (!refused) return { doc: place(null, seeded.root.length), selection: null };
-      const lastRootId = [...seeded.root]
-        .reverse()
-        .find((rootId) => acceptsAtRoot(seeded, seeded.blocks[rootId]?.kind ?? ""));
-      if (!lastRootId) return { doc };
-      return {
-        doc: place(lastRootId, childIds(getBlock(seeded, lastRootId)).length),
-        selection: null,
-      };
-    }
-    const loc = locate(seeded, id);
-    if (!loc) return { doc };
-    const cur = getBlock(seeded, id);
-    const isEmpty =
-      cur?.kind === "paragraph" && !(Array.isArray(cur.content) && cur.content.length);
-    let d = place(loc.parentId, isEmpty ? loc.index : loc.index + 1);
-    if (isEmpty) d = removeBlock(d, id);
-    return { doc: d, selection: null };
-  });
-};
-
-let handleMoved = false;
-
-watch(drag.dragging, (on) => {
-  if (on) handleMoved = true;
-});
-
-const onDragStart = (e: PointerEvent): void => {
-  handleMoved = false;
-  if (hoveredLocked.value || menuOpen.value) return;
-  if (hoveredId.value) drag.start(e, hoveredId.value);
-};
-
-const onMore = (e: MouseEvent): void => {
-  if (handleMoved) return;
-  const id = hoveredId.value;
-  if (!id) return;
-  menuOpen.value = true;
-  const selected = engine.selection.value;
-  const ids =
-    selected?.kind === "blocks" && selected.ids.includes(id) ? selected.ids : [id];
-  openBlockMenu(engine, ids, e.currentTarget as HTMLElement, () => {
-    menuOpen.value = false;
-  });
-};
+const view = computed(() => documentView(engine.doc.value));
+const setProperties = (next: FrontmatterEntry[]): void =>
+  engine.dispatch((doc) => setFrontmatter(doc, next));
 
 const partOf = (type: "icon" | "propertyTable") => resolveBlockPart(type)?.component;
 
@@ -644,14 +334,7 @@ defineExpose({
   previousSection: (): void => readerRef.value?.previousSection(),
   getMarkdown: (): string => engine.getMarkdown(),
   getHTML: (): string => engine.getHTML(),
-  startExternalDrag: (
-    e: PointerEvent,
-    opts: { label: string; icon?: string; insert: (ctx: { engine: BlockEngine }) => void },
-  ): void =>
-    drag.startExternal(e, {
-      label: opts.label,
-      insert: (eng) => opts.insert({ engine: eng }),
-    }),
+  startExternalDrag: surface.startExternalDrag,
 });
 </script>
 
@@ -683,71 +366,68 @@ defineExpose({
     <slot name="aside" :engine="engine" />
     <div
       class="mar-block-editor-content"
-      :style="{ '--mar-block-width': documentWidth, '--mar-block-inset': documentPadding }"
+      :style="{ '--mar-block-width': view.width, '--mar-block-inset': view.padding }"
     >
       <slot name="before" :engine="engine" />
       <slot
         v-if="$slots.properties"
         name="properties"
-        :entries="frontmatter"
+        :entries="view.frontmatter"
         :editable="true"
         :change="setProperties"
         :engine="engine"
       />
       <component
         :is="partOf('propertyTable')"
-        v-else-if="frontmatter.length && partOf('propertyTable')"
-        :entries="frontmatter"
+        v-else-if="view.frontmatter.length && partOf('propertyTable')"
+        :entries="view.frontmatter"
         editable
         @change="setProperties"
       />
       <div
         ref="surfaceEl"
         class="mar-block-surface"
-        :class="{ 'mar-block-surface-empty': surfaceEmpty }"
-        @keydown="onKeydown"
-        @copy="onCopy"
-        @paste="onPaste"
+        :class="{ 'mar-block-surface-empty': view.empty }"
       >
         <BlockTree :ids="engine.doc.value.root" :engine="engine" />
-        <RemoteCursors v-if="binding" :peers="remotePeersRef" :host="surfaceEl" />
+        <RemoteCursors v-if="binding" :peers="binding.peers.value" :host="surfaceEl" />
       </div>
       <div
-        v-if="numbering && !(numbering.skipFirst && pageCount === 1)"
+        v-if="view.numbering && view.pageNumber"
         class="mar-block-page-number"
-        :data-format="numbering.format"
-        :data-position="numbering.position"
+        :data-format="view.numbering.format"
+        :data-position="view.numbering.position"
         :style="{
-          '--mar-page-from': numbering.from,
-          '--mar-page-count': pageCount,
+          '--mar-page-from': view.numbering.from,
+          '--mar-page-count': view.pageCount,
         }"
       />
       <slot name="after" :engine="engine" />
     </div>
 
     <div
-      v-if="handleVisible && hoveredId && !hoveredLocked"
+      v-if="surface.handleVisible() && hover.hoveredId.value"
       class="mar-block-handle-group"
       contenteditable="false"
-      :style="{ top: `${handleTop}px`, left: `${handleLeft}px` }"
-      @pointerenter="overHandle = true"
-      @pointerleave="overHandle = false"
+      :style="{ top: `${hover.top.value}px`, left: `${hover.left.value}px` }"
+      @pointerenter="hover.overHandle.value = true"
+      @pointerleave="hover.overHandle.value = false"
     >
       <slot
         v-if="$slots.handle"
         name="handle"
-        :block-id="hoveredId"
-        :locked="hoveredLocked"
-        :drag-start="onDragStart"
-        :open-menu="onMore"
+        :block-id="hover.hoveredId.value"
+        :locked="surface.hoveredLocked()"
+        :drag-start="surface.dragStart"
+        :open-menu="surface.openMenu"
       />
       <button
         v-else
         type="button"
         title="Options, drag to move"
         class="mar-block-handle-more"
-        @pointerdown="onDragStart"
-        @click="onMore"
+        @pointerdown="surface.dragStart"
+        @click="surface.openMenu"
       >
         <component :is="partOf('icon')" v-if="partOf('icon')" icon="more-vert" />
         <span v-else aria-hidden="true">⋮</span>
@@ -770,22 +450,3 @@ defineExpose({
     </Teleport>
   </div>
 </template>
-
-<style scoped>
-button.mar-block-handle-more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25em;
-  border: none;
-  border-radius: var(--mar-block-radius);
-  background: transparent;
-  color: var(--mar-text-muted-color);
-  font: inherit;
-}
-
-button.mar-block-handle-more:hover {
-  background: var(--mar-surface-100);
-  color: var(--mar-text-color);
-}
-</style>

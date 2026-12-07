@@ -1,4 +1,4 @@
-import { ref, shallowRef, triggerRef, type Ref, type ShallowRef } from "vue";
+import { batch, signal, type Signal } from "./signal";
 import type { BlockId, MarDocument, Selection } from "../model/types";
 import { marDocumentToHtml } from "../serialize/htmlSerialize";
 import { marDocumentToMarkdown } from "../serialize/markdown";
@@ -36,11 +36,11 @@ export interface CollabBinding {
 }
 
 export interface BlockEngine {
-  doc: ShallowRef<MarDocument>;
-  selection: ShallowRef<Selection | null>;
-  editable: Ref<boolean>;
+  doc: Signal<MarDocument>;
+  selection: Signal<Selection | null>;
+  editable: Signal<boolean>;
   config: EditorConfig;
-  numbering: Ref<{ enabled: boolean; startLevel: number; startId: string | null }>;
+  numbering: Signal<{ enabled: boolean; startLevel: number; startId: string | null }>;
   dispatch: (mutator: Mutator, meta?: DispatchMeta) => void;
   setSelection: (selection: Selection | null) => void;
   setContent: (value: MarDocument | string, emit?: boolean) => void;
@@ -90,10 +90,10 @@ export const createBlockEngine = (
     return JSON.stringify(d);
   };
 
-  const doc = shallowRef<MarDocument>(parse(initialValue));
-  const selection = shallowRef<Selection | null>(null);
-  const editableRef = ref(editable);
-  const numbering = ref<{ enabled: boolean; startLevel: number; startId: string | null }>({
+  const doc = signal<MarDocument>(parse(initialValue));
+  const selection = signal<Selection | null>(null);
+  const editableRef = signal(editable);
+  const numbering = signal<{ enabled: boolean; startLevel: number; startId: string | null }>({
     enabled: false,
     startLevel: 2,
     startId: null,
@@ -122,42 +122,52 @@ export const createBlockEngine = (
     if (!collab && meta.addToHistory !== false) {
       record(history, prev, Date.now(), meta.coalesce === true);
     }
-    doc.value = nextDoc;
-    if (result.selection !== undefined) selection.value = result.selection;
-    triggerRef(doc);
+    batch(() => {
+      doc.value = nextDoc;
+      if (result.selection !== undefined) selection.value = result.selection;
+      doc.trigger();
+    });
     collab?.onLocalChange(nextDoc);
     if (meta.emit !== false) emit();
   };
 
   const setSelection: BlockEngine["setSelection"] = (next) => {
-    selection.value = next;
-    triggerRef(selection);
+    batch(() => {
+      selection.value = next;
+      selection.trigger();
+    });
     collab?.onSelectionChange(next);
   };
 
   const setContent: BlockEngine["setContent"] = (value, doEmit = false) => {
     if (collab) return;
-    doc.value = parse(value);
-    selection.value = null;
+    batch(() => {
+      doc.value = parse(value);
+      selection.value = null;
+      doc.trigger();
+    });
     lastEmitted = serialize(doc.value);
     history.past = [];
     history.future = [];
-    triggerRef(doc);
     if (doEmit) emit();
   };
 
   const applyRemoteDoc: BlockEngine["applyRemoteDoc"] = (remoteDoc, nextSelection) => {
-    doc.value = settle(remoteDoc);
-    if (nextSelection !== undefined) selection.value = nextSelection;
-    triggerRef(doc);
+    batch(() => {
+      doc.value = settle(remoteDoc);
+      if (nextSelection !== undefined) selection.value = nextSelection;
+      doc.trigger();
+    });
     emit();
   };
 
   const restore = (entry: HistoryEntry | null): void => {
     if (!entry) return;
-    doc.value = entry.doc;
-    selection.value = entry.selection;
-    triggerRef(doc);
+    batch(() => {
+      doc.value = entry.doc;
+      selection.value = entry.selection;
+      doc.trigger();
+    });
     emit();
   };
 

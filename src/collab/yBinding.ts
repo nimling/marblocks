@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { ref, type Ref } from "vue";
+import { signal, type Signal } from "../engine/signal";
 import type { MarDocument, Selection } from "../model/types";
 import type { BlockEngine, CollabBinding } from "../engine/BlockEngine";
 import { applyDocDiff } from "./diff";
@@ -15,7 +15,7 @@ export interface YBindingOptions {
 }
 
 export interface YBinding extends CollabBinding {
-  peers: Ref<RemotePeer[]>;
+  peers: Signal<RemotePeer[]>;
   destroy: () => void;
 }
 
@@ -38,7 +38,7 @@ export const createYBinding = (engine: BlockEngine, options: YBindingOptions): Y
   const field = options.field ?? "default";
   const root = options.ydoc.getArray<Y.Map<unknown>>(field);
   const frontmatter = options.ydoc.getArray<Y.Map<unknown>>(`${field}.frontmatter`);
-  const peers = ref<RemotePeer[]>([]);
+  const peers = signal<RemotePeer[]>([]);
   const awareness = options.provider?.awareness ?? null;
 
   let shadow: MarDocument = engine.doc.value;

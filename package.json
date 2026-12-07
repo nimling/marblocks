@@ -1,7 +1,7 @@
 {
   "name": "@nimling/marblocks",
   "version": "0.1.6",
-  "description": "A block document engine with a Vue editor core, a Svelte reader and a framework free model",
+  "description": "A block document engine with a framework free core and an editor and reader in Vue, Svelte and React",
   "author": "nimling",
   "license": "MIT",
   "repository": {
@@ -23,12 +23,17 @@
       "svelte": "./dist/svelte/marblocks-svelte.es.js",
       "import": "./dist/svelte/marblocks-svelte.es.js"
     },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/marblocks-react.es.js"
+    },
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/marblocks-core.es.js"
     },
     "./dist/style.css": "./dist/style.css",
-    "./dist/svelte/style.css": "./dist/svelte/style.css"
+    "./dist/svelte/style.css": "./dist/svelte/style.css",
+    "./dist/react/style.css": "./dist/react/style.css"
   },
   "files": [
     "dist",
@@ -38,6 +43,7 @@
     "build:lib": "vite build --mode library",
     "build:core": "vite build --mode core-library",
     "build:svelte": "vite build --mode svelte-library",
+    "build:react": "vite build --mode react-library",
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
     "docs:lint": "nimpress lint",
@@ -48,10 +54,18 @@
     "registry": "https://npm.pkg.github.com"
   },
   "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "svelte": "^5.56.4",
     "vue": "^3.5.22"
   },
   "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
     "svelte": {
       "optional": true
     },
@@ -65,12 +79,16 @@
     "yjs": "^13.6.31"
   },
   "devDependencies": {
-    "@nimtech/nimpress": "2.10.6",
+    "@nimtech/nimpress": "2.11.10",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "@types/node": "^26.1.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vue/tsconfig": "^0.9.1",
     "jsdom": "^31.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "svelte": "^5.56.4",
     "svelte2tsx": "^0.7.61",
     "typescript": "~6.0.3",

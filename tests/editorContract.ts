@@ -1,0 +1,66 @@
+import { expect } from "vitest";
+import type { BlockEngine } from "@/engine/BlockEngine";
+import { makeBlock } from "@/model/schema";
+import { insertBlock } from "@/model/tree";
+import { textOp } from "@/model/delta";
+
+export const SOURCE = "# Title\n\nHello **world**\n\n- [x] done\n\n::: tip Heads up\nInside\n:::";
+
+export interface MountedEditor {
+  host: HTMLElement;
+  engine: () => BlockEngine;
+  changes: string[];
+  setMode: (mode: "edit" | "read") => Promise<void>;
+  setValue: (value: string) => Promise<void>;
+  settle: () => Promise<void>;
+  unmount: () => void;
+}
+
+export const editorContract = async (mounted: MountedEditor): Promise<void> => {
+  const { host, engine, changes, settle } = mounted;
+  await settle();
+
+  const surface = host.querySelector(".mar-block-surface");
+  expect(surface, "surface").not.toBeNull();
+  const heading = host.querySelector("h1.mar-be-text");
+  expect(heading?.textContent).toBe("Title");
+  expect(heading?.getAttribute("contenteditable")).toBe("true");
+  const paragraph = host.querySelector("p.mar-be-text") as HTMLElement;
+  expect(paragraph.innerHTML).toContain("<strong>world</strong>");
+  expect(host.querySelector<HTMLInputElement>("input.mar-task-check")?.checked).toBe(true);
+  expect(host.querySelector('[data-type="callout"]'), "callout").not.toBeNull();
+
+  const added = makeBlock("paragraph", {}, [textOp("Added")]);
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, added, null, doc.root.length) }));
+  await settle();
+  expect(host.querySelector(`[data-block-id="${added.id}"]`)?.textContent).toBe("Added");
+  expect(changes.at(-1)).toContain("Added");
+
+  paragraph.innerHTML = "Typed text";
+  paragraph.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+  expect(engine().getMarkdown()).toContain("Typed text");
+  expect(changes.at(-1)).toContain("Typed text");
+  expect((host.querySelector("p.mar-be-text") as HTMLElement).textContent).toBe("Typed text");
+
+  host.querySelector<HTMLInputElement>("input.mar-task-check")?.click();
+  await settle();
+  expect(engine().getMarkdown()).toContain("- [ ] done");
+
+  engine().undo();
+  await settle();
+  expect(engine().getMarkdown()).toContain("- [x] done");
+
+  await mounted.setMode("read");
+  expect(host.querySelector(".mar-block-reader"), "reader").not.toBeNull();
+  expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("false");
+
+  await mounted.setMode("edit");
+  expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("true");
+
+  await mounted.setValue("## Replaced");
+  expect(host.querySelector("h2.mar-be-text")?.textContent).toBe("Replaced");
+  expect(host.querySelector("h1.mar-be-text")).toBeNull();
+
+  mounted.unmount();
+};

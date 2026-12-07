@@ -374,3 +374,215 @@ describe("component markdown", () => {
     expect(marDocumentToMarkdown(doc)).toBe(md);
   });
 });
+
+const inlineOf = (md: string, options?: Parameters<typeof marDocumentFromMarkdown>[1]): unknown =>
+  firstBlock(marDocumentFromMarkdown(md, options)).content;
+
+describe("regular markdown inline", () => {
+  it("reads underscore emphasis and leaves an underscore inside a word alone", () => {
+    expect(inlineOf("_em_ and __strong__ and snake_case_name")).toEqual([
+      { insert: "em", marks: { italic: true } },
+      { insert: " and " },
+      { insert: "strong", marks: { bold: true } },
+      { insert: " and snake_case_name" },
+    ]);
+  });
+
+  it("reads marks nested in marks and in a link", () => {
+    expect(inlineOf("**bold *both* bold** and [a **b**](/x)")).toEqual([
+      { insert: "bold ", marks: { bold: true } },
+      { insert: "both", marks: { bold: true, italic: true } },
+      { insert: " bold", marks: { bold: true } },
+      { insert: " and " },
+      { insert: "a ", marks: { link: { href: "/x" } } },
+      { insert: "b", marks: { link: { href: "/x" }, bold: true } },
+    ]);
+  });
+
+  it("reads three marks as bold and italic", () => {
+    expect(inlineOf("***both***")).toEqual([{ insert: "both", marks: { bold: true, italic: true } }]);
+  });
+
+  it("reads a backslash escape as the literal character", () => {
+    expect(inlineOf("\\*not em\\* and \\[x\\](y) and a\\b")).toEqual([
+      { insert: "*not em* and [x](y) and a\\b" },
+    ]);
+  });
+
+  it("keeps marks out of a code span", () => {
+    expect(inlineOf("`a *b* c` and ``a ` b``")).toEqual([
+      { insert: "a *b* c", marks: { code: true } },
+      { insert: " and " },
+      { insert: "a ` b", marks: { code: true } },
+    ]);
+  });
+
+  it("reads an angle autolink, a bare url and a mail address as links", () => {
+    expect(inlineOf("<https://nim.io> see https://nim.io/a. and <a@nim.io>")).toEqual([
+      { insert: "https://nim.io", marks: { link: { href: "https://nim.io" } } },
+      { insert: " see " },
+      { insert: "https://nim.io/a", marks: { link: { href: "https://nim.io/a" } } },
+      { insert: ". and " },
+      { insert: "a@nim.io", marks: { link: { href: "mailto:a@nim.io" } } },
+    ]);
+  });
+
+  it("reads a reference link through its definition and drops the definition line", () => {
+    const doc = marDocumentFromMarkdown('[text][ref] and [Ref] and [text][]\n\n[ref]: https://nim.io "T"\n[text]: /t');
+    expect(kindsOf(doc)).toEqual(["paragraph"]);
+    expect(firstBlock(doc).content).toEqual([
+      { insert: "text", marks: { link: { href: "https://nim.io" } } },
+      { insert: " and " },
+      { insert: "Ref", marks: { link: { href: "https://nim.io" } } },
+      { insert: " and " },
+      { insert: "text", marks: { link: { href: "/t" } } },
+    ]);
+  });
+
+  it("leaves a bracket with no definition as text", () => {
+    expect(inlineOf("a [b] c and note[^1]")).toEqual([{ insert: "a [b] c and note[^1]" }]);
+  });
+
+  it("reads the inline html marks and a br", () => {
+    expect(inlineOf('<b>b</b> <i>i</i> <del>d</del> <code>c*</code> <a href="/x">l</a><br>n <kbd>K</kbd>')).toEqual([
+      { insert: "b", marks: { bold: true } },
+      { insert: " " },
+      { insert: "i", marks: { italic: true } },
+      { insert: " " },
+      { insert: "d", marks: { strike: true } },
+      { insert: " " },
+      { insert: "c*", marks: { code: true } },
+      { insert: " " },
+      { insert: "l", marks: { link: { href: "/x" } } },
+      { insert: { ref: "break" } },
+      { insert: "n <kbd>K</kbd>" },
+    ]);
+  });
+
+  it("reads an image with a title and a linked image", () => {
+    expect(inlineOf('see ![alt](a.png "title") and [![b](b.png)](/go)')).toEqual([
+      { insert: "see " },
+      { insert: { ref: "image" }, attrs: { src: "a.png", alt: "alt", href: "" } },
+      { insert: " and " },
+      { insert: { ref: "image" }, attrs: { src: "b.png", alt: "b", href: "/go" } },
+    ]);
+  });
+
+  it("keeps a mention link a mention", () => {
+    expect(inlineOf('[@Ada](/people/1 "employee")')).toEqual([
+      { insert: { ref: "mention" }, attrs: { id: "", label: "Ada", href: "/people/1", type: "employee" } },
+    ]);
+  });
+});
+
+describe("regular markdown blocks", () => {
+  it("joins the lines of a paragraph and reads both hard breaks", () => {
+    const doc = marDocumentFromMarkdown("one\ntwo  \nthree\\\nfour\n\nnext");
+    expect(kindsOf(doc)).toEqual(["paragraph", "paragraph"]);
+    expect(firstBlock(doc).content).toEqual([
+      { insert: "one two" },
+      { insert: { ref: "break" } },
+      { insert: "three" },
+      { insert: { ref: "break" } },
+      { insert: "four" },
+    ]);
+  });
+
+  it("writes a hard break back as it reads it", () => {
+    const md = "one  \ntwo";
+    expect(marDocumentToMarkdown(marDocumentFromMarkdown(md))).toBe(md);
+  });
+
+  it("reads setext headings and a closed atx heading", () => {
+    const doc = marDocumentFromMarkdown("Title\n=====\n\nSub\n---\n\n## Closed ##");
+    expect(shape(doc)).toMatchObject([
+      { kind: "heading", options: { level: 1 }, content: [{ insert: "Title" }] },
+      { kind: "heading", options: { level: 2 }, content: [{ insert: "Sub" }] },
+      { kind: "heading", options: { level: 2 }, content: [{ insert: "Closed" }] },
+    ]);
+  });
+
+  it("reads a rule after a blank line as a rule, spaced or not", () => {
+    expect(kindsOf(marDocumentFromMarkdown("a\n\n---\n\n* * *\n\n___\n\nb"))).toEqual([
+      "paragraph",
+      "horizontalRule",
+      "horizontalRule",
+      "horizontalRule",
+      "paragraph",
+    ]);
+  });
+
+  it("reads plus bullets and parenthesis numbering", () => {
+    expect(kindsOf(marDocumentFromMarkdown("+ a\n+ b\n\n1) one\n2) two"))).toEqual(["bulletList", "orderedList"]);
+  });
+
+  it("lets a list interrupt a paragraph, and an ordered list only from one", () => {
+    expect(kindsOf(marDocumentFromMarkdown("text\n- item"))).toEqual(["paragraph", "bulletList"]);
+    expect(kindsOf(marDocumentFromMarkdown("born in\n1985. A year"))).toEqual(["paragraph"]);
+  });
+
+  it("reads tilde fences and indented code as code blocks", () => {
+    const doc = marDocumentFromMarkdown("~~~js\nlet a\n~~~\n\n    plain\n\n    more\n\nafter");
+    expect(shape(doc)).toMatchObject([
+      { kind: "codeBlock", options: { language: "js" }, content: [{ insert: "let a" }] },
+      { kind: "codeBlock", options: { language: "plaintext" }, content: [{ insert: "plain\n\nmore" }] },
+      { kind: "paragraph" },
+    ]);
+  });
+
+  it("reads the blocks inside a blockquote and writes them back", () => {
+    const md = "> first\n>\n> - a\n> - b\n>\n> > inner";
+    const doc = marDocumentFromMarkdown(md);
+    expect(shape(doc)).toMatchObject([
+      {
+        kind: "blockquote",
+        content: [
+          { kind: "paragraph", content: [{ insert: "first" }] },
+          { kind: "bulletList" },
+          { kind: "blockquote", content: [{ kind: "paragraph", content: [{ insert: "inner" }] }] },
+        ],
+      },
+    ]);
+    expect(marDocumentToMarkdown(doc)).toBe(md);
+  });
+
+  it("keeps a table, a task list and an html block", () => {
+    expect(
+      kindsOf(marDocumentFromMarkdown('| a | b |\n|---|:-:|\n| 1 | 2 |\n\n- [ ] open\n- [x] done\n\n<div class="x">raw</div>')),
+    ).toEqual(["table", "taskList", "html"]);
+  });
+
+  it("leaves a reference definition inside a code fence alone", () => {
+    const doc = marDocumentFromMarkdown("```\n[ref]: /x\n```");
+    expect(firstBlock(doc).content).toEqual([{ insert: "[ref]: /x" }]);
+  });
+});
+
+describe("markdown the writer escapes", () => {
+  it("writes literal marks so they read back as text", () => {
+    for (const text of ["2 * 3 * 4", "_private_ and snake_case", "a `tick`", "[x](y)", "a ~~ b ~~", "back\\*slash"]) {
+      const doc = marDocumentFromMarkdown("x");
+      const block = firstBlock(doc);
+      const literal = { ...doc, blocks: { ...doc.blocks, [block.id]: { ...block, content: [{ insert: text }] } } };
+      expect(inlineOf(marDocumentToMarkdown(literal))).toEqual([{ insert: text }]);
+    }
+  });
+});
+
+describe("marked emoji shortcodes", () => {
+  it("reads a shortcode the host maps to a character or to an image", () => {
+    const emojis = { rocket: "🚀", octocat: "https://github.githubassets.com/images/icons/emoji/octocat.png" };
+    expect(inlineOf("go :rocket: :octocat: :unknown:", { emojis })).toEqual([
+      { insert: "go 🚀 " },
+      {
+        insert: { ref: "image" },
+        attrs: { src: "https://github.githubassets.com/images/icons/emoji/octocat.png", alt: "octocat", href: "" },
+      },
+      { insert: " :unknown:" },
+    ]);
+  });
+
+  it("leaves shortcodes as text without a map", () => {
+    expect(inlineOf("go :rocket:")).toEqual([{ insert: "go :rocket:" }]);
+  });
+});

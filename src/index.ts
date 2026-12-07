@@ -1,19 +1,12 @@
-import { createBlockEngine } from "./engine/BlockEngine";
-import type { EditorConfig } from "./engine/config";
-import type { MarDocument } from "./model/types";
-import { marBlockEditorDefaultCommands } from "./commands/slashCommands";
+import "./render/signals";
 import "./blockedit.css";
 
-export interface CreateBlockEditorOptions extends EditorConfig {
-  content?: MarDocument | string;
-  editable?: boolean;
-}
-
-export const createBlockEditor = (opts: CreateBlockEditorOptions = {}) => {
-  const { content, editable, ...config } = opts;
-  if (!config.slashCommands) config.slashCommands = marBlockEditorDefaultCommands;
-  return createBlockEngine(content ?? "", config, editable ?? true);
-};
+export * from "./engine/editor";
+export * from "./engine/signal";
+export * from "./render/renderNode";
+export * from "./render/editText";
+export * from "./render/documentView";
+export * from "./interaction/editorSurface";
 
 export * from "./core";
 export * from "./engine/BlockEngine";

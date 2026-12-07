@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MarBlockEditor",
+  "type": "object",
+  "properties": {
+    "value": {
+      "description": "Document content as a json MarDocument, or as a string read per contentType.",
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "mode": {
+      "description": "Whether the document is authored or read, switched live.",
+      "enum": [
+        "edit",
+        "read"
+      ],
+      "mock": "mockOption"
+    },
+    "contentType": {
+      "description": "How a string value is read and emitted.",
+      "enum": [
+        "json",
+        "html",
+        "markdown"
+      ],
+      "mock": "mockOption"
+    },
+    "type": {
+      "description": "Document type; a template sets the edit modes and a document enforces them.",
+      "enum": [
+        "document",
+        "template"
+      ],
+      "mock": "mockOption"
+    },
+    "engine": {
+      "description": "Mounts an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine.",
+      "type": "object",
+      "properties": {
+        "doc": {
+          "tsType": "Signal<MarDocument>"
+        },
+        "selection": {
+          "tsType": "Signal<Selection | null>"
+        },
+        "editable": {
+          "tsType": "Signal<boolean>"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "contentType": {
+              "enum": [
+                "json",
+                "html",
+                "markdown"
+              ]
+            },
+            "type": {
+              "enum": [
+                "document",
+                "template"
+              ]
+            },
+            "placeholder": {
+              "type": "string"
+            },
+            "onUpdate": {
+              "tsType": "(value: string) => void"
+            },
+            "onCharDiff": {
+              "tsType": "(delta: number) => void"
+            },
+            "slashCommands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "keywords": {
+                    "tsType": "string[]"
+                  },
+                  "run": {
+                    "tsType": "(ctx: SlashCommandCtx) => void"
+                  }
+                },
+                "required": [
+                  "title",
+                  "icon",
+                  "run"
+                ]
+              }
+            },
+            "searchMentions": {
+              "tsType": "(query: string) => Promise<MentionItem[]>"
+            },
+            "mentionTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "searchPages": {
+              "tsType": "(query: string) => Promise<PageRef[]>"
+            },
+            "createPageBlock": {
+              "tsType": "(name: string) => Promise<PageRef | null>"
+            },
+            "searchArticles": {
+              "tsType": "(query: string) => Promise<MarArticleBlockRef[]>"
+            },
+            "resolveArticle": {
+              "tsType": "(articleId: string) => Promise<MarArticleBlockRef>"
+            },
+            "requestMedia": {
+              "tsType": "( kind: MarMediaKind, current?: string, ) => Promise<MarMediaAsset | null>"
+            },
+            "uploadFile": {
+              "tsType": "(file: File, documentId?: string) => Promise<AssetRef>"
+            },
+            "openAsset": {
+              "tsType": "(assetId: string) => void"
+            },
+            "resolveLinkPreview": {
+              "tsType": "(url: string) => Promise<Record<string, unknown>>"
+            },
+            "audioSocketUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "createAudioSocket": {
+              "tsType": "() => WebSocket"
+            },
+            "createPoll": {
+              "tsType": "(question: string, options: string[]) => Promise<PollRef | null>"
+            },
+            "resolvePoll": {
+              "tsType": "(pollId: string) => Promise<PollData>"
+            },
+            "votePoll": {
+              "tsType": "(pollId: string, optionIndex: number) => Promise<PollData>"
+            },
+            "updatePoll": {
+              "tsType": "( pollId: string, patch: { question?: string; options?: string[] }, ) => Promise<void>"
+            },
+            "countdownLabels": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "string"
+                },
+                "hours": {
+                  "type": "string"
+                },
+                "minutes": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "days",
+                "hours",
+                "minutes",
+                "seconds"
+              ]
+            },
+            "requestDate": {
+              "tsType": "( current: Date | null, anchor?: OverlayAnchorRect, ) => Promise<Date | null | undefined>"
+            },
+            "resolveCoordinates": {
+              "tsType": "(address: string) => Promise<Coordinates | null>"
+            },
+            "resolveRecordingUrl": {
+              "tsType": "(recId: string) => string"
+            },
+            "onOpenOverlay": {
+              "tsType": "(overlay: EditorOverlay) => void"
+            },
+            "onCloseOverlay": {
+              "tsType": "(id: string) => void"
+            },
+            "onNotify": {
+              "tsType": "( severity: \"success\", summary: string, detail?: string, timeoutMs?: number, ) => void"
+            },
+            "onOpenRecording": {
+              "tsType": "(recId: string) => void"
+            },
+            "onOpenMention": {
+              "tsType": "(mention: { id: string; type: string; href: string }) => void"
+            },
+            "onOpenPageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onRenamePageBlock": {
+              "tsType": "(assetId: string, label: string) => void"
+            },
+            "onCreatePageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onOpenArticle": {
+              "tsType": "(articleId: string) => void"
+            }
+          }
+        },
+        "numbering": {
+          "tsType": "Signal<{ enabled: boolean; startLevel: number; startId: string | null }>"
+        },
+        "dispatch": {
+          "tsType": "(mutator: Mutator, meta?: DispatchMeta) => void"
+        },
+        "setSelection": {
+          "tsType": "(selection: Selection | null) => void"
+        },
+        "setContent": {
+          "tsType": "(value: MarDocument | string, emit?: boolean) => void"
+        },
+        "setEditable": {
+          "tsType": "(value: boolean) => void"
+        },
+        "setNumbering": {
+          "tsType": "(enabled: boolean, startLevel: number, startId?: string | null) => void"
+        },
+        "currentBlockId": {
+          "tsType": "() => BlockId | null"
+        },
+        "getValue": {
+          "tsType": "() => string"
+        },
+        "getJSON": {
+          "tsType": "() => string"
+        },
+        "getHTML": {
+          "tsType": "() => string"
+        },
+        "getMarkdown": {
+          "tsType": "() => string"
+        },
+        "getText": {
+          "tsType": "() => string"
+        },
+        "undo": {
+          "tsType": "() => void"
+        },
+        "redo": {
+          "tsType": "() => void"
+        },
+        "canUndo": {
+          "tsType": "() => boolean"
+        },
+        "canRedo": {
+          "tsType": "() => boolean"
+        },
+        "attachCollab": {
+          "tsType": "(binding: CollabBinding) => void"
+        },
+        "detachCollab": {
+          "tsType": "() => void"
+        },
+        "applyRemoteDoc": {
+          "tsType": "(doc: MarDocument, selection?: Selection | null) => void"
+        }
+      },
+      "required": [
+        "doc",
+        "selection",
+        "editable",
+        "config",
+        "numbering",
+        "dispatch",
+        "setSelection",
+        "setContent",
+        "setEditable",
+        "setNumbering",
+        "currentBlockId",
+        "getValue",
+        "getJSON",
+        "getHTML",
+        "getMarkdown",
+        "getText",
+        "undo",
+        "redo",
+        "canUndo",
+        "canRedo",
+        "attachCollab",
+        "detachCollab",
+        "applyRemoteDoc"
+      ],
+      "mock": "mockObject"
+    },
+    "placeholder": {
+      "description": "Hint text shown on an empty paragraph.",
+      "type": "string",
+      "mock": "mockSentence"
+    },
+    "slashCommands": {
+      "description": "Replaces the default slash menu command set.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
+            "tsType": "(ctx: SlashCommandCtx) => void"
+          }
+        },
+        "required": [
+          "title",
+          "icon",
+          "run"
+        ]
+      },
+      "mock": "mockArray"
+    },
+    "ydoc": {
+      "description": "Yjs document that switches the editor into collaborative mode.",
+      "tsType": "Y.Doc",
+      "mock": "mockObject"
+    },
+    "provider": {
+      "description": "Awareness and sync provider for the collaboration binding.",
+      "type": "object",
+      "properties": {
+        "awareness": {
+          "tsType": "Awareness"
+        },
+        "connected": {
+          "type": "boolean"
+        },
+        "synced": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "awareness",
+        "connected",
+        "synced"
+      ],
+      "mock": "mockObject"
+    },
+    "collabField": {
+      "description": "Yjs field the collaboration binding attaches to.",
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "user": {
+      "description": "Local identity shown on remote cursors.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "color"
+      ],
+      "mock": "mockObject"
+    },
+    "createPageBlock": {
+      "description": "Creates a subpage when the user inserts a page block and returns its reference.",
+      "tsType": "(name: string) =>",
+      "mock": "mockEvent"
+    },
+    "requestMedia": {
+      "description": "Asks the host for an asset, picked or uploaded, when a media block needs a source; null when the person cancels.",
+      "tsType": "( kind: MarMediaKind, current?: string, ) => Promise<MarMediaAsset | null>",
+      "mock": "mockEvent"
+    },
+    "uploadFile": {
+      "description": "Handles file drops and uploads and returns the stored asset reference.",
+      "tsType": "(file: File, documentId?: string) => Promise<MarBlockAssetRef>",
+      "mock": "mockEvent"
+    },
+    "openAsset": {
+      "description": "Opens an asset when a block requests it.",
+      "tsType": "(assetId: string) => void",
+      "mock": "mockEvent"
+    },
+    "searchPages": {
+      "description": "Supplies page suggestions for page blocks.",
+      "tsType": "(query: string) => Promise<MarPageBlockRef[]>",
+      "mock": "mockEvent"
+    },
+    "searchArticles": {
+      "description": "Supplies article suggestions for article blocks.",
+      "tsType": "(query: string) => Promise<MarArticleBlockRef[]>",
+      "mock": "mockEvent"
+    },
+    "resolveArticle": {
+      "description": "Resolves the current entry of an article block so it is drawn fresh without rewriting the document.",
+      "tsType": "(articleId: string) => Promise<MarArticleBlockRef>",
+      "mock": "mockEvent"
+    },
+    "resolveLinkPreview": {
+      "description": "Resolves rich metadata for bookmark and embed blocks.",
+      "tsType": "(url: string) => Promise<MarBlockLinkPreview>",
+      "mock": "mockEvent"
+    },
+    "searchMentions": {
+      "description": "Supplies mention suggestions for the mention popup.",
+      "tsType": "(query: string) => Promise<MarBlockMention[]>",
+      "mock": "mockEvent"
+    },
+    "mentionTypes": {
+      "description": "Mention types the host opens; a suggestion or a mention of any other type is dropped. Left empty, every type is accepted.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "mock": "mockArray"
+    },
+    "audioSocketUrl": {
+      "description": "WebSocket endpoint for the recorder block.",
+      "type": "string",
+      "format": "uri",
+      "mock": "mockUrl"
+    },
+    "createAudioSocket": {
+      "description": "Factory alternative to audioSocketUrl for the recorder socket.",
+      "tsType": "() => WebSocket",
+      "mock": "mockEvent"
+    },
+    "headingNumbering": {
+      "description": "Controls automatic heading numbering, echoed back on change.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "startLevel": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "enabled",
+        "startLevel"
+      ],
+      "mock": "mockObject"
+    },
+    "createPoll": {
+      "description": "Creates the backing poll when the user inserts a poll block and returns its reference.",
+      "tsType": "( question: string, options: string[], ) => Promise<MarPollRef | null>",
+      "mock": "mockEvent"
+    },
+    "resolvePoll": {
+      "description": "Resolves the live question, options, and vote tallies for a poll block.",
+      "tsType": "(pollId: string) => Promise<MarPollData>",
+      "mock": "mockEvent"
+    },
+    "votePoll": {
+      "description": "Casts a vote on a poll block and returns the refreshed tallies.",
+      "tsType": "(pollId: string, optionIndex: number) => Promise<MarPollData>",
+      "mock": "mockEvent"
+    },
+    "updatePoll": {
+      "description": "Persists question and option edits made while authoring a poll block.",
+      "tsType": "( pollId: string, patch: { question?: string; options?: string[] }, ) => Promise<void>",
+      "mock": "mockEvent"
+    },
+    "countdownLabels": {
+      "description": "Translated day, hour, minute, and second labels for countdown blocks.",
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "days",
+        "hours",
+        "minutes",
+        "seconds"
+      ],
+      "mock": "mockObject"
+    },
+    "requestDate": {
+      "description": "Opens the host date and time picker; undefined on cancel, null to clear.",
+      "tsType": "( current: Date | null, anchor?: OverlayAnchorRect, ) => Promise<Date | null | undefined>",
+      "mock": "mockEvent"
+    },
+    "resolveCoordinates": {
+      "description": "Resolves an address to latitude and longitude for the map block.",
+      "tsType": "(address: string) => Promise<Coordinates | null>",
+      "mock": "mockEvent"
+    },
+    "resolveRecordingUrl": {
+      "description": "Resolves the audio url of a recording.",
+      "tsType": "(recId: string) => string",
+      "mock": "mockEvent"
+    },
+    "shortcuts": {
+      "description": "Whether the surface handles the block shortcuts: selection, undo, redo, move and marks.",
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
+    "clipboard": {
+      "description": "Whether the surface copies as markdown and converts pasted markdown into blocks.",
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
+    "dragGhostTo": {
+      "description": "Where the drag ghost is mounted, a selector or an element.",
+      "type": "string",
+      "mock": "mockWord"
+    }
+  },
+  "required": [],
+  "slots": {
+    "aside": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "before": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "properties": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "after": {
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "handle": {
+      "type": "string",
+      "mock": "mockUsername"
+    },
+    "steps": {
+      "type": "string",
+      "mock": "mockWord"
+    }
+  },
+  "emits": [
+    "onChange",
+    "onSectionChange",
+    "onCharDiff",
+    "onOpenArticle",
+    "onOpenPageBlock",
+    "onCreatePageBlock",
+    "onRenamePageBlock",
+    "onOpenMention",
+    "onOpenRecording",
+    "onHeadingNumberingChange",
+    "onOpenOverlay",
+    "onCloseOverlay",
+    "onNotify"
+  ]
+}

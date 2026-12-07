@@ -1,0 +1,37 @@
+---
+story: mb vue
+---
+
+# mb vue
+
+
+## mb vue
+
+1. Recorded by nimon and exported from its history.
+   ```
+   go http://127.0.0.1:6161/_components/marblocks/MarBlockEditor/?story=default
+   expect css=h1.mar-be-text 'text:Kessel Run field notes'
+   expect css=h1.mar-be-text attr:contenteditable=true
+   expect css=[data-type=callout]
+   expect css=table
+   expect css=input.mar-task-check count=2
+   click css=p.mar-be-text
+   type ' Typed by nimon'
+   expect css=p.mar-be-text 'text:Typed by nimon'
+   press Enter
+   type 'A new block'
+   expect page 'js:document.activeElement.textContent.startsWith(`A new block`)'
+   click 'css=input.mar-task-check >> nth=1'
+   expect page js:document.querySelectorAll(`input.mar-task-check:checked`).length===2
+   click css=p.mar-be-text
+   press Meta+z
+   expect page js:document.querySelectorAll(`input.mar-task-check:checked`).length===1
+   click css=.mar-heading-toggle
+   expect page js:!document.querySelector(`p.mar-be-text`)
+   go http://127.0.0.1:6161/_components/marblocks/MarBlockReader/?story=default
+   expect css=.mar-block-reader
+   expect css=h1 'text:Kessel Run field notes'
+   expect page js:!document.querySelector(`[contenteditable=true]`)
+   expect css=table
+   expect css=.mar-block-reader 'text:Check the compressor'
+   ```

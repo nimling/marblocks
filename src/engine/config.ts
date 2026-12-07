@@ -76,7 +76,7 @@ export interface SuggestState {
 
 export interface SlashMenuOverlay extends OverlayBase {
   type: "slashMenu";
-  props: { state: SuggestState };
+  props: { state: SuggestState; subscribe: (listener: () => void) => () => void };
   on: {
     select: (index: number) => void;
     "update:selectedIndex": (index: number) => void;

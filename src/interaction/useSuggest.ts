@@ -1,4 +1,5 @@
-import { onBeforeUnmount, reactive, type Ref } from "vue";
+import { signal } from "../engine/signal";
+import type { ElementHolder } from "./dom";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { MentionItem, SlashCommand, SuggestState } from "../engine/config";
 import { textBeforeCaret } from "../selection/domMap";
@@ -12,9 +13,36 @@ const SUGGEST_ID = "be-suggest";
 
 export const useSuggest = (
   engine: BlockEngine,
-  rootRef: Ref<HTMLElement | null>,
+  rootRef: ElementHolder,
 ) => {
-  const state = reactive<SuggestState>({ items: [], selectedIndex: 0, loading: false });
+  const items = signal<SuggestState["items"]>([]);
+  const selectedIndex = signal(0);
+  const loading = signal(false);
+  const state: SuggestState = {
+    get items() {
+      return items.value;
+    },
+    set items(next) {
+      items.value = next;
+    },
+    get selectedIndex() {
+      return selectedIndex.value;
+    },
+    set selectedIndex(next) {
+      selectedIndex.value = next;
+    },
+    get loading() {
+      return loading.value;
+    },
+    set loading(next) {
+      loading.value = next;
+    },
+  };
+  const subscribe = (listener: () => void): (() => void) => {
+    const stops = [items.subscribe(listener), selectedIndex.subscribe(listener), loading.subscribe(listener)];
+    return () => stops.forEach((stop) => stop());
+  };
+  let bound: HTMLElement | null = null;
 
   let open = false;
   let mode: "/" | "@" = "/";
@@ -48,7 +76,7 @@ export const useSuggest = (
       placement: { side: "bottom", align: "start", offset: 4 },
       backdrop: "invisible",
       dismissOnEscape: true,
-      props: { state },
+      props: { state, subscribe },
       on: {
         select: (i: number) => choose(i),
         "update:selectedIndex": (i: number) => {
@@ -188,19 +216,25 @@ export const useSuggest = (
     }
   };
 
+  const unbind = (): void => {
+    bound?.removeEventListener("input", onInput);
+    bound?.removeEventListener("keydown", onKeydown, true);
+    bound = null;
+  };
+
   const bind = (): void => {
     const root = rootRef.value;
-    if (!root) return;
+    if (!root || root === bound) return;
+    unbind();
+    bound = root;
     root.addEventListener("input", onInput);
     root.addEventListener("keydown", onKeydown, true);
   };
 
-  onBeforeUnmount(() => {
-    const root = rootRef.value;
-    root?.removeEventListener("input", onInput);
-    root?.removeEventListener("keydown", onKeydown, true);
+  const destroy = (): void => {
+    unbind();
     close();
-  });
+  };
 
-  return { bind, close };
+  return { bind, close, destroy };
 };

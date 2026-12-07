@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount, watch, type Ref } from "vue";
+import { afterRender } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId, MarDocument, Selection } from "../model/types";
 import {
@@ -11,7 +11,7 @@ import {
   removeBlock,
 } from "../model/tree";
 import { accepts, contentShapeOf, makeBlock } from "../model/schema";
-import { blockEl, blockIdOf, deepestBlockIdAt } from "./dom";
+import { blockEl, blockIdOf, deepestBlockIdAt, type ElementHolder } from "./dom";
 import {
   caretAtEdge,
   caretOffset,
@@ -31,8 +31,9 @@ const sameIds = (selection: Selection | null, ids: BlockId[]): boolean =>
 
 export const useBlockSelect = (
   engine: BlockEngine,
-  rootRef: Ref<HTMLElement | null>,
+  rootRef: ElementHolder,
 ) => {
+  let bound: HTMLElement | null = null;
   let anchorId: BlockId | null = null;
   let pressing = false;
   let written: Selection | null = null;
@@ -225,49 +226,57 @@ export const useBlockSelect = (
     return true;
   };
 
-  watch(
-    () => engine.selection.value,
-    (selection) => {
-      if (selection === written) return;
-      if (!rootRef.value) return;
-      if (!selection || selection.kind !== "text") {
-        clearNativeSelection();
-        return;
+  let seen: Selection | null = engine.selection.value;
+  const unsubscribe = engine.selection.subscribe(() => {
+    const selection = engine.selection.value;
+    if (selection === seen) return;
+    seen = selection;
+    if (selection === written) return;
+    if (!rootRef.value) return;
+    if (!selection || selection.kind !== "text") {
+      clearNativeSelection();
+      return;
+    }
+    afterRender(() => {
+      const root = rootRef.value;
+      if (!root) return;
+      const target = blockEl(root, selection.head.blockId);
+      if (!target) return;
+      target.focus();
+      if (
+        selection.anchor.blockId === selection.head.blockId &&
+        selection.anchor.offset !== selection.head.offset
+      ) {
+        setRange(target, selection.anchor.offset, selection.head.offset);
+      } else {
+        setCaret(target, selection.head.offset);
       }
-      void nextTick(() => {
-        const root = rootRef.value;
-        if (!root) return;
-        const target = blockEl(root, selection.head.blockId);
-        if (!target) return;
-        target.focus();
-        if (
-          selection.anchor.blockId === selection.head.blockId &&
-          selection.anchor.offset !== selection.head.offset
-        ) {
-          setRange(target, selection.anchor.offset, selection.head.offset);
-        } else {
-          setCaret(target, selection.head.offset);
-        }
-      });
-    },
-  );
+    });
+  });
+
+  const unbind = (): void => {
+    bound?.removeEventListener("pointerdown", onPointerDown);
+    bound?.removeEventListener("pointermove", onPointerMove);
+    document.removeEventListener("pointerup", onPointerUp);
+    document.removeEventListener("selectionchange", onSelectionChange);
+    bound = null;
+  };
 
   const bind = (): void => {
     const root = rootRef.value;
-    if (!root) return;
+    if (!root || root === bound) return;
+    unbind();
+    bound = root;
     root.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("pointermove", onPointerMove);
     document.addEventListener("pointerup", onPointerUp);
     document.addEventListener("selectionchange", onSelectionChange);
   };
 
-  onBeforeUnmount(() => {
-    const root = rootRef.value;
-    root?.removeEventListener("pointerdown", onPointerDown);
-    root?.removeEventListener("pointermove", onPointerMove);
-    document.removeEventListener("pointerup", onPointerUp);
-    document.removeEventListener("selectionchange", onSelectionChange);
-  });
+  const destroy = (): void => {
+    unbind();
+    unsubscribe();
+  };
 
-  return { bind, extendVertically, extendHorizontally, collapse, deleteSelected };
+  return { bind, destroy, extendVertically, extendHorizontally, collapse, deleteSelected };
 };
