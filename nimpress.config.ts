@@ -9,7 +9,7 @@ export default defineConfig({
     resolve: {
       alias: [
         { find: /^@nimling\/marblocks$/, replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
-        { find: /^@nimling\/marblocks\/(svelte|react|core)$/, replacement: fileURLToPath(new URL('./src/$1/index.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/(svelte|react|element|core|collab)$/, replacement: fileURLToPath(new URL('./src/$1/index.ts', import.meta.url)) },
         { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }
       ]
     }

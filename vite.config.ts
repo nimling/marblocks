@@ -91,6 +91,23 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode === "element-library") {
+    return {
+      build: {
+        outDir: path.resolve(dirname, "dist/element"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, "src/element/index.ts"),
+          formats: ["es"],
+          fileName: () => "marblocks-element.es.js",
+          cssFileName: "style",
+        },
+        cssCodeSplit: false,
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode === "collab-library") {
     return {
       build: {

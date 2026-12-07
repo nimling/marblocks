@@ -35,6 +35,7 @@ jobs:
       - run: pnpm build:core
       - run: pnpm build:svelte
       - run: pnpm build:react
+      - run: pnpm build:element
       - run: pnpm build:collab
       - name: Publish
         run: |

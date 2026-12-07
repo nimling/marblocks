@@ -1,7 +1,7 @@
 {
   "name": "@nimling/marblocks",
   "version": "0.1.9",
-  "description": "A block document engine with a framework free core and an editor and reader in Vue, Svelte and React",
+  "description": "A block document engine with a framework free core and an editor and reader in Vue, Svelte, React and plain DOM",
   "author": "nimling",
   "license": "MIT",
   "repository": {
@@ -27,6 +27,10 @@
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/marblocks-react.es.js"
     },
+    "./element": {
+      "types": "./dist/element/index.d.ts",
+      "import": "./dist/element/marblocks-element.es.js"
+    },
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/marblocks-core.es.js"
@@ -37,7 +41,8 @@
     },
     "./dist/style.css": "./dist/style.css",
     "./dist/svelte/style.css": "./dist/svelte/style.css",
-    "./dist/react/style.css": "./dist/react/style.css"
+    "./dist/react/style.css": "./dist/react/style.css",
+    "./dist/element/style.css": "./dist/element/style.css"
   },
   "files": [
     "dist",
@@ -48,6 +53,7 @@
     "build:core": "vite build --mode core-library",
     "build:svelte": "vite build --mode svelte-library",
     "build:react": "vite build --mode react-library",
+    "build:element": "vite build --mode element-library",
     "build:collab": "vite build --mode collab-library",
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
