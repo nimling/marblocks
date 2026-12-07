@@ -1,6 +1,6 @@
 ---
 title: Block views
-description: The registry of components that draw a block kind, in Vue and in Svelte.
+description: The registry of components that draw a block kind, in Vue, Svelte and React.
 tags: [views, registry, blocks]
 order: 4
 ---
@@ -34,6 +34,34 @@ registerBlockView({
   type: "codeBlock",
   loader: () => import("./MyCodeBlock.svelte"),
 });
+```
+
+### Register an editing view in Svelte
+
+The Svelte editor draws a kind through its own registry, so a view registered with `registerBlockView` is for reading only. Register an editing view with `registerBlockEditView` before `MarBlockEditor` mounts.
+
+```ts
+import { registerBlockEditView } from "@nimling/marblocks/svelte";
+import MyCodeBlockEdit from "./MyCodeBlockEdit.svelte";
+
+registerBlockEditView({ type: "codeBlock", component: MyCodeBlockEdit });
+```
+
+An editing view receives the [Vue view props](#vue-view-props) and a `children` snippet that draws the child blocks.
+
+### Register a view in React
+
+`registerBlockView` comes from the React entry and takes the `component` that draws the kind. The component receives the same props as the [Vue view](#vue-view-props). It reads its child blocks with `useBlockChildren()`.
+
+```tsx
+import { registerBlockView, useBlockChildren } from "@nimling/marblocks/react";
+
+function MyCallout({ node, editable }) {
+  const children = useBlockChildren();
+  return <aside data-editable={editable}>{children}</aside>;
+}
+
+registerBlockView({ type: "callout", component: MyCallout });
 ```
 
 ## Vue view props

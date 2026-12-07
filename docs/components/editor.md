@@ -1,15 +1,15 @@
 ---
 title: MarBlockEditor
-description: The Vue editor shell, which draws the document with its keyboard, clipboard and block handle and leaves everything around it to the host.
-tags: [editor, vue, slots, component]
+description: The editor shell in Vue, Svelte and React, which draws the document with its keyboard, clipboard and block handle and leaves everything around it to the host.
+tags: [editor, vue, svelte, react, slots, component]
 order: 1
 ---
 
-`MarBlockEditor` is the mounted editor of the Vue entry. It creates the engine, draws the block tree and handles typing, selection, shortcuts, copy, paste, the block handle and drag and drop. It draws nothing else. A toolbar, a title, a sidebar and a page frame are the host's own markup, placed around the component or inside it through slots.
+`MarBlockEditor` is the mounted editor. It exists in Vue, Svelte and React under the same name, on one shared engine. It creates the engine, draws the block tree and handles typing, selection, shortcuts, copy, paste, the block handle and drag and drop. It draws nothing else. A toolbar, a title, a sidebar and a page frame are the host's own markup, placed around the component or inside it through slots in Vue, snippets in Svelte and render props in React.
 
 ## Usage
 
-### Mount an editor
+### Mount an editor in Vue
 
 ```vue
 <script setup lang="ts">
@@ -25,6 +25,32 @@ const value = ref("# Hello\n\nA first paragraph.");
 </template>
 ```
 
+### Mount an editor in Svelte
+
+```svelte
+<script lang="ts">
+  import { MarBlockEditor } from "@nimling/marblocks/svelte";
+  import "@nimling/marblocks/dist/svelte/style.css";
+
+  let value = $state("# Hello\n\nA first paragraph.");
+</script>
+
+<MarBlockEditor {value} contentType="markdown" onchange={(next) => (value = next)} />
+```
+
+### Mount an editor in React
+
+```tsx
+import { useState } from "react";
+import { MarBlockEditor } from "@nimling/marblocks/react";
+import "@nimling/marblocks/dist/react/style.css";
+
+export function Editor() {
+  const [value, setValue] = useState("# Hello\n\nA first paragraph.");
+  return <MarBlockEditor value={value} contentType="markdown" onChange={setValue} />;
+}
+```
+
 ### Answer the overlays
 
 The slash menu, the block menu, mention cards and tooltips are overlays the host opens. The editor emits them, as [Overlays](/integration/overlays) describes.
@@ -38,7 +64,9 @@ The slash menu, the block menu, mention cards and tooltips are overlays the host
 />
 ```
 
-### Compose the surroundings
+The Svelte editor takes the same overlay calls as `onopenoverlay`, `oncloseoverlay` and `onnotify`, and the React editor as `onOpenOverlay`, `onCloseOverlay` and `onNotify`.
+
+### Compose the surroundings in Vue
 
 Every slot is empty until the host fills it.
 
@@ -57,6 +85,40 @@ Every slot is empty until the host fills it.
     <MyIconButton icon="more-vert" @pointerdown="dragStart" @click="openMenu" />
   </template>
 </MarBlockEditor>
+```
+
+### Compose the surroundings in Svelte
+
+The same regions are snippets.
+
+```svelte
+<MarBlockEditor {value} onchange={(next) => (value = next)}>
+  {#snippet before({ engine })}
+    <MyToolbar {engine} />
+  {/snippet}
+  {#snippet aside()}
+    <MyOutline />
+  {/snippet}
+  {#snippet handle({ dragStart, openMenu })}
+    <MyIconButton icon="more-vert" onpointerdown={dragStart} onclick={openMenu} />
+  {/snippet}
+</MarBlockEditor>
+```
+
+### Compose the surroundings in React
+
+The same regions are render props.
+
+```tsx
+<MarBlockEditor
+  value={value}
+  onChange={setValue}
+  before={({ engine }) => <MyToolbar engine={engine} />}
+  aside={() => <MyOutline />}
+  handle={({ dragStart, openMenu }) => (
+    <MyIconButton icon="more-vert" onPointerDown={dragStart} onClick={openMenu} />
+  )}
+/>
 ```
 
 ### Mount an engine the host created
@@ -78,6 +140,8 @@ const engine = createBlockEditor({ content: "", onOpenOverlay: (overlay) => moda
 
 ## Slots
 
+The regions are slots in Vue, snippets in Svelte and render props in React, under the same names. The table names the Vue slot props. The Svelte snippet takes the same fields as one argument object, and the React render prop receives them as one props object.
+
 | Slot | Props | Where it is drawn | Without the slot |
 |---|---|---|---|
 | `aside` | `engine` | A direct child of the editor frame, beside the document column | Nothing |
@@ -89,7 +153,7 @@ const engine = createBlockEditor({ content: "", onOpenOverlay: (overlay) => moda
 
 A slot the host passes empty turns its region off: an empty `handle` slot removes the handle, and an empty `properties` slot lets the host draw the frontmatter elsewhere from `engine.doc.value.frontmatter`.
 
-## Props
+## Vue props
 
 The editor takes every host callback of [Host callbacks](/integration/config) as a prop under the same name. These are its own.
 
@@ -106,7 +170,7 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `clipboard` | `boolean` | `true` | Whether the surface copies as Markdown and converts pasted Markdown into blocks |
 | `dragGhostTo` | `string \| HTMLElement` | `"body"` | Where the drag ghost is mounted |
 
-## Events
+## Vue events
 
 | Event | Payload | Description |
 |---|---|---|
@@ -120,9 +184,44 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `open-mention`, `open-article`, `open-page-block`, `open-recording` | the reference | A reference was opened |
 | `create-page-block`, `rename-page-block` | the page | A page block changed |
 
+## Svelte props and events
+
+The value arrives through `value`, `contentType` and `mode`, and the host callbacks of [Host callbacks](/integration/config) are props under the same names. The events are lower case callback props.
+
+| Callback | Payload | Description |
+|---|---|---|
+| `onchange` | `value: string` | The document after each change |
+| `onopenoverlay` | `overlay: EditorOverlay` | The editor wants an overlay opened |
+| `oncloseoverlay` | `id: string` | The editor wants an overlay closed |
+| `onnotify` | `severity, summary, detail?, timeoutMs?` | The editor has a notice for the person |
+| `onopenmention` | the reference | A mention was opened |
+| `onsectionchange` | `{ index, count }` | The current section while reading in steps |
+
+The snippets are `aside`, `before`, `properties`, `after`, `handle` and `steps`.
+
+## React props and events
+
+The value arrives through `value`, `contentType` and `mode`, and the host callbacks of [Host callbacks](/integration/config) are props under the same names. The events are camel case callback props.
+
+| Callback | Payload | Description |
+|---|---|---|
+| `onChange` | `value: string` | The document after each change |
+| `onOpenOverlay` | `overlay: EditorOverlay` | The editor wants an overlay opened |
+| `onCloseOverlay` | `id: string` | The editor wants an overlay closed |
+| `onNotify` | `severity, summary, detail?, timeoutMs?` | The editor has a notice for the person |
+| `onOpenMention` | the reference | A mention was opened |
+| `onSectionChange` | `{ index, count }` | The current section while reading in steps |
+| `onHeadingNumberingChange` | `{ enabled, startLevel }` | The numbering after a change |
+
+The render props are `aside`, `before`, `properties`, `after`, `handle` and `steps`.
+
 ## Exposed
 
-`engine`, `getMarkdown()`, `getHTML()`, `startExternalDrag(event, { label, insert })` for dragging a new block in from the host's own palette, and the section controls `sectionIndex`, `sectionCount`, `goToSection(index)`, `nextSection()` and `previousSection()`.
+Vue exposes `engine`, `getMarkdown()`, `getHTML()`, `startExternalDrag(event, { label, insert })` for dragging a new block in from the host's own palette, and the section controls `sectionIndex`, `sectionCount`, `goToSection(index)`, `nextSection()` and `previousSection()`.
+
+Svelte exposes `getEngine()`, `getMarkdown()`, `getHTML()`, `startExternalDrag` and the section functions.
+
+React exposes the same through the ref: `engine`, `getMarkdown`, `getHTML`, `startExternalDrag` and the section controls.
 
 ## Layout
 

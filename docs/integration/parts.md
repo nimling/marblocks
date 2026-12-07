@@ -35,15 +35,33 @@ registerBlockPart({ type: "icon", component: MyIcon });
 registerBlockPart({ type: "propertyTable", component: MyPropertyTable });
 ```
 
+### Register parts in React
+
+`registerBlockPart` comes from the React entry.
+
+```ts
+import { registerBlockPart } from "@nimling/marblocks/react";
+import { MyIcon, MyCheckbox, MyPropertyTable } from "./parts";
+
+registerBlockPart({ type: "icon", component: MyIcon });
+registerBlockPart({ type: "checkbox", component: MyCheckbox });
+registerBlockPart({ type: "propertyTable", component: MyPropertyTable });
+```
+
 ## Parts
 
 | Part | Entry | Props | Without the part |
 |---|---|---|---|
 | `icon` | Vue, Svelte | `icon` as the glyph name, with `class` and `style` passed through | An empty `span` with class `mar-be-icon` and the name in `data-icon` |
+| `icon` | React | `icon` as the glyph name and `style` | An empty `span` with class `mar-be-icon` and the name in `data-icon` |
 | `checkbox` | Vue | `modelValue`, `disabled` and the `update:modelValue` listener | A native checkbox |
-| `checkbox` | Svelte | `value`, `disabled` and `class` | A disabled native checkbox |
+| `checkbox` | Svelte reader | `value`, `disabled` and `class` | A disabled native checkbox |
+| `checkbox` | Svelte editor | `value`, `disabled`, `class` and `onchange(value)` | A native checkbox |
+| `checkbox` | React | `checked`, `disabled` and `onChange(value)` | A native checkbox |
 | `propertyTable` | Vue | `entries` as the frontmatter list, `editable` in the editor, and the `change` listener that takes the new list | The properties are not shown |
-| `propertyTable` | Svelte | `entries` as the frontmatter list | The properties are not shown |
+| `propertyTable` | Svelte reader | `entries` as the frontmatter list | The properties are not shown |
+| `propertyTable` | Svelte editor | `entries` as the frontmatter list, `editable` and `onchange(entries)` that takes the new list | The properties are not shown |
+| `propertyTable` | React | `entries` as the frontmatter list, `editable` and `onChange(entries)` that takes the new list | The properties are not shown |
 
 ## Icon names
 

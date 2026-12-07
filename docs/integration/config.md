@@ -37,7 +37,35 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue reader takes `resolveArticle` and `resolveRecordingUrl` as well.
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+
+### Read and watch the engine signals
+
+`engine.doc`, `engine.selection`, `engine.editable` and `engine.numbering` are signals, and the engine is framework free. `.value` reads and writes a signal, `subscribe(listener)` returns the function that unsubscribes, and `version` counts the changes.
+
+```ts
+const stop = engine.doc.subscribe(() => save(engine.doc.value));
+stop();
+```
+
+Inside Vue and Svelte a `.value` read is tracked by the framework, so a template, a `computed` or an `$effect` that reads it runs again on change. `watch` takes a getter, so `watch(engine.doc, ...)` does not work.
+
+```ts
+import { watch } from "vue";
+
+watch(() => engine.doc.value, (doc) => save(doc));
+```
+
+In React a `.value` read is not tracked. `useSignals(...signals)` from the React entry re renders the component on change.
+
+```tsx
+import { useSignals } from "@nimling/marblocks/react";
+
+function WordCount({ engine }) {
+  useSignals(engine.doc);
+  return <span>{engine.doc.value.root.length}</span>;
+}
+```
 
 ## Requests
 

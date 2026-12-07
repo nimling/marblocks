@@ -1,11 +1,11 @@
 ---
 title: MarBlockReader
-description: The reader in Vue and in Svelte, which draws a document for reading and leaves everything around it to the host.
-tags: [reader, vue, svelte, slots, component]
+description: The reader in Vue, Svelte and React, which draws a document for reading and leaves everything around it to the host.
+tags: [reader, vue, svelte, react, slots, component]
 order: 2
 ---
 
-`MarBlockReader` draws a document for reading. The Vue entry and the Svelte entry each have one under the same name, with the same regions. It draws the blocks and nothing around them. The Vue reader runs on the engine, so it reads live over Yjs and shows mention cards through the host overlays. The Svelte reader parses the value and renders it without an engine.
+`MarBlockReader` draws a document for reading. The Vue, Svelte and React entries each have one under the same name, with the same regions. It draws the blocks and nothing around them. The Vue and React readers run on the engine, so they read live over Yjs and show mention cards through the host overlays. The Svelte reader parses the value and renders it without an engine.
 
 ## Usage
 
@@ -37,6 +37,17 @@ const value = "# Hello\n\nA first paragraph.";
 <MarBlockReader {value} contentType="markdown" />
 ```
 
+### Read a document in React
+
+```tsx
+import { MarBlockReader } from "@nimling/marblocks/react";
+import "@nimling/marblocks/dist/react/style.css";
+
+export function Reader() {
+  return <MarBlockReader value="# Hello\n\nA first paragraph." contentType="markdown" />;
+}
+```
+
 ### Compose the surroundings in Vue
 
 ```vue
@@ -65,15 +76,29 @@ The same regions are snippets.
 </MarBlockReader>
 ```
 
+### Compose the surroundings in React
+
+The same regions are render props.
+
+```tsx
+<MarBlockReader
+  value={value}
+  before={() => <MyTitle />}
+  steps={({ index, count, previous, next }) => (
+    <MyPager index={index} count={count} onPrevious={previous} onNext={next} />
+  )}
+/>
+```
+
 ## Regions
 
-| Region | Vue slot props | Svelte snippet argument | Without it |
-|---|---|---|---|
-| `aside` | `engine` | `{ doc }` | Nothing |
-| `before` | `engine` | `{ doc }` | Nothing |
-| `properties` | `entries`, `editable`, `change`, `engine` | `{ entries }` | The registered `propertyTable` part while the document has frontmatter, otherwise nothing |
-| `after` | `engine` | `{ doc }` | Nothing |
-| `steps` | `index`, `count`, `previous`, `next`, `goTo` | `{ index, count, previous, next, goTo }` | A plain previous and next control |
+| Region | Vue slot props | Svelte snippet argument | React render prop argument | Without it |
+|---|---|---|---|---|
+| `aside` | `engine` | `{ doc }` | `{ engine }` | Nothing |
+| `before` | `engine` | `{ doc }` | `{ engine }` | Nothing |
+| `properties` | `entries`, `editable`, `change`, `engine` | `{ entries }` | `{ entries, editable, change, engine }` | The registered `propertyTable` part while the document has frontmatter, otherwise nothing |
+| `after` | `engine` | `{ doc }` | `{ engine }` | Nothing |
+| `steps` | `index`, `count`, `previous`, `next`, `goTo` | `{ index, count, previous, next, goTo }` | `{ index, count, previous, next, goTo }` | A plain previous and next control |
 
 `aside` is a direct child of the reader frame. `before`, `properties` and `after` sit in the document column. `steps` is drawn only while the document reads in steps. A region the host passes empty is turned off, and the host can then draw the step control anywhere from the section controls below.
 
@@ -98,9 +123,13 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 
 `value`, `contentType`, `type`, `headingNumbering`, the callbacks `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`, the events `onopenmention`, `onopenpageblock`, `onopenrecording` and `onsectionchange`, and the snippets of the regions above.
 
+## React props
+
+`value`, `contentType`, `type`, `engine`, `headingNumbering`, the collaboration props `ydoc`, `provider`, `collabField` and `user`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
+
 ## Section controls
 
-Both readers expose `goToSection(index)`, `nextSection()` and `previousSection()`. `sectionIndex` and `sectionCount` are refs in Vue and functions in Svelte.
+All three readers expose `goToSection(index)`, `nextSection()` and `previousSection()`. `sectionIndex` and `sectionCount` are refs in Vue, functions in Svelte and members of the ref in React, which also holds `engine`.
 
 ## Layout
 

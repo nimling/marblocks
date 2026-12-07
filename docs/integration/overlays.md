@@ -106,7 +106,8 @@ The suggestion list under the caret after `/` or `@`.
 
 | Field | Type | Description |
 |---|---|---|
-| `props.state` | `SuggestState` | A reactive object with `items`, `selectedIndex` and `loading`. The engine updates it while the person types |
+| `props.state` | `SuggestState` | A reactive object with `items`, `selectedIndex` and `loading`. The engine updates it while the person types. Vue and Svelte track it. A React host re renders from `props.subscribe` |
+| `props.subscribe` | `(listener: () => void) => () => void` | Calls the listener after each change of `props.state` and returns the function that unsubscribes. A React body calls it in an effect to re render |
 | `on.select` | `(index: number) => void` | Call when a row is chosen |
 | `on["update:selectedIndex"]` | `(index: number) => void` | Call when the pointer moves the active row |
 

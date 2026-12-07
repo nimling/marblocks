@@ -1,7 +1,7 @@
 ---
 title: marblocks
 type: hero
-description: A block document engine with a Vue editor core, a Svelte reader and a framework free model.
+description: A block document engine with an editor and a reader in Vue, Svelte and React on one framework free model.
 hide: [toc]
 data:
   eyebrow: "@nimling/marblocks"
@@ -26,12 +26,13 @@ data:
 
 4. The package ships no design system component. The host supplies every visual part through the integration points, starting with [Host callbacks](/integration/config).
 
-## The three entries
+## The four entries
 
 | Entry | Import | Holds |
 |---|---|---|
 | Vue | `@nimling/marblocks` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the editor engine, the block tree renderer, the interaction composables and collaboration |
-| Svelte | `@nimling/marblocks/svelte` | [MarBlockReader](/components/reader), the renderer for reading, with its view and part registry |
+| Svelte | `@nimling/marblocks/svelte` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the renderers for editing and reading, with their view and part registry |
+| React | `@nimling/marblocks/react` | [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader), the block tree renderer, the signal hooks and the view and part registry |
 | Core | `@nimling/marblocks/core` | The framework free model, operations, selection helpers and serializers |
 
 ## Licence

@@ -1,11 +1,11 @@
 ---
 title: Get started
-description: Install marblocks, pick an entry and mount a first document in Vue or Svelte.
-tags: [install, vue, svelte, core]
+description: Install marblocks, pick an entry and mount a first document in Vue, Svelte or React.
+tags: [install, vue, svelte, react, core]
 order: 1
 ---
 
-marblocks is a block document engine published as `@nimling/marblocks`. It has three entries: Vue at the package root, Svelte at `/svelte` and the framework free core at `/core`.
+marblocks is a block document engine published as `@nimling/marblocks`. It has four entries: Vue at the package root, Svelte at `/svelte`, React at `/react` and the framework free core at `/core`. The editor and the reader exist in Vue, Svelte and React on one shared engine.
 
 ## Install
 
@@ -13,7 +13,7 @@ marblocks is a block document engine published as `@nimling/marblocks`. It has t
 pnpm add @nimling/marblocks
 ```
 
-`vue` and `svelte` are optional peer dependencies. Install the one the entry needs.
+`vue`, `svelte`, `react` and `react-dom` are optional peer dependencies. Install the ones the entry needs. The React entry needs `react` and `react-dom` 19.
 
 ## Usage
 
@@ -37,7 +37,35 @@ const value = ref("# Hello\n\nA first paragraph.");
 
 The editor draws nothing around the document. [MarBlockEditor](/components/editor) lists the slots a host fills with its own toolbar, sidebar, property table and handle.
 
-A host that wants its own shell builds it from the same pieces: `createBlockEditor` returns the engine, `BlockTree` draws its blocks, and the composables `useBlockHover`, `useBlockDrag`, `useBlockSelect`, `useSuggest` and `useMention` add the block handle, drag and drop, block selection, the slash menu and mention cards. Each takes the engine and the surface element.
+A host that wants its own shell builds it from the same pieces, which are framework free: `createBlockEditor` returns the engine, `BlockTree` draws its blocks, and `useBlockHover`, `useBlockDrag`, `useBlockSelect`, `useSuggest` and `useMention` add the block handle, drag and drop, block selection, the slash menu and mention cards. Each takes the engine and an object with the surface element in `value`, and returns `destroy`, which the host calls on unmount. `createEditorSurface(engine, { shortcuts, clipboard })` bundles them with the keyboard, copy and paste handling, with `bind(surface, frame)` and `destroy()`.
+
+### Edit a document in Svelte
+
+```svelte
+<script lang="ts">
+  import { MarBlockEditor } from "@nimling/marblocks/svelte";
+  import "@nimling/marblocks/dist/svelte/style.css";
+
+  let value = $state("# Hello\n\nA first paragraph.");
+</script>
+
+<MarBlockEditor {value} contentType="markdown" onchange={(next) => (value = next)} />
+```
+
+### Edit a document in React
+
+The React entry has its own stylesheet.
+
+```tsx
+import { useState } from "react";
+import { MarBlockEditor } from "@nimling/marblocks/react";
+import "@nimling/marblocks/dist/react/style.css";
+
+export function Editor() {
+  const [value, setValue] = useState("# Hello\n\nA first paragraph.");
+  return <MarBlockEditor value={value} contentType="markdown" onChange={setValue} />;
+}
+```
 
 ### Read a document in Vue
 
@@ -63,6 +91,17 @@ import "@nimling/marblocks/dist/style.css";
 </script>
 
 <MarBlockReader {value} contentType="markdown" />
+```
+
+### Read a document in React
+
+```tsx
+import { MarBlockReader } from "@nimling/marblocks/react";
+import "@nimling/marblocks/dist/react/style.css";
+
+export function Reader() {
+  return <MarBlockReader value="# Hello" contentType="markdown" />;
+}
 ```
 
 ### Convert a document without a framework
