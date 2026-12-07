@@ -51,6 +51,21 @@ const engine = createBlockEditor({
 
 A `blockMenu` overlay carries `on.close`. The host calls it once the menu is gone, whichever way it closed. The engine answers with `onCloseOverlay` for the same id, so closing an id that is already gone does nothing.
 
+### Mount an overlay inside the editor
+
+The anchor of a block menu, a slash menu and a mention card is an element inside the editor frame, placed on the handle, the caret or the mention and sized like it. It does not clip what is inside it. A host that mounts its popup in the anchor gets a popup that scrolls with the document. A host that positions against the rectangle of the anchor keeps working as before.
+
+```ts
+const openOverlay = (overlay: EditorOverlay) => {
+  if (!(overlay.anchor instanceof HTMLElement)) return;
+  const menu = document.createElement("div");
+  menu.className = "my-menu";
+  overlay.anchor.replaceChildren(menu);
+};
+```
+
+The popup is placed with its own styles, such as `position: absolute` and `top: 100%` for a menu below the anchor.
+
 ## The overlay description
 
 Every overlay carries these fields.
@@ -59,7 +74,7 @@ Every overlay carries these fields.
 |---|---|---|
 | `id` | `string` | Names the overlay. `onCloseOverlay` receives the same id |
 | `type` | `"tooltip" \| "mentionCard" \| "blockMenu" \| "slashMenu"` | Which body the host mounts |
-| `anchor` | `HTMLElement`, a rect or a function returning a rect | Where the overlay attaches |
+| `anchor` | `HTMLElement`, a rect or a function returning a rect | Where the overlay attaches. For a block menu, a slash menu and a mention card it is an element inside the editor |
 | `placement` | `{ side, align?, offset? }` | The side of the anchor, the alignment and the distance |
 | `backdrop` | `"none" \| "invisible"` | Whether a click outside closes the overlay |
 | `dismissOnEscape` | `boolean` | Whether the host closes the overlay on Escape |

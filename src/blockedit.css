@@ -301,6 +301,17 @@
   color: var(--mar-primary-color);
 }
 
+.mar-block-overlay-anchor {
+  position: absolute;
+  z-index: 30;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mar-block-overlay-anchor > * {
+  pointer-events: auto;
+}
+
 .mar-block-handle-group {
   position: absolute;
   display: inline-flex;
@@ -988,7 +999,7 @@
   background: var(--mar-surface-100);
   padding: 0.0833em 0.3333em;
   border-radius: 3px;
-  font-size: 0.75rem;
+  font-size: 1em;
   font-family: "JetBrains Mono", monospace;
 }
 

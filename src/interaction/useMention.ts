@@ -4,7 +4,7 @@ import { refOp } from "../model/delta";
 import { mentionDeclared } from "../serialize/htmlSerialize";
 import { offsetAtNode, offsetBeforeElement } from "../selection/domMap";
 import type { BlockEngine } from "../engine/BlockEngine";
-import type { ElementHolder } from "./dom";
+import { overlayAnchor, type ElementHolder } from "./dom";
 
 const CARD_ID = "be-mention-card";
 const MORE_ID = "be-mention-more";
@@ -225,7 +225,7 @@ export const useMention = (engine: BlockEngine, rootRef: ElementHolder) => {
     engine.config.onOpenOverlay?.({
       id: cardId,
       type: "mentionCard",
-      anchor: anchorRect,
+      anchor: rootRef.value ? overlayAnchor(rootRef.value, CARD_ID, anchorRect) : anchorRect,
       placement: { side: "top", align: "start", offset: 8 },
       backdrop: "none",
       props: {

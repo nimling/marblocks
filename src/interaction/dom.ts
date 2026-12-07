@@ -89,6 +89,30 @@ export const rectInRoot = (
   };
 };
 
+export const overlayAnchor = (
+  within: HTMLElement,
+  id: string,
+  rect: { left: number; top: number; width: number; height: number },
+): HTMLElement => {
+  const frame = within.closest<HTMLElement>(".mar-block-editor") ?? within;
+  let el = Array.from(frame.children).find(
+    (child) => child.getAttribute("data-overlay-anchor") === id,
+  ) as HTMLElement | undefined;
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "mar-block-overlay-anchor";
+    el.setAttribute("data-overlay-anchor", id);
+    el.setAttribute("contenteditable", "false");
+    frame.appendChild(el);
+  }
+  const box = frame.getBoundingClientRect();
+  el.style.top = `${rect.top - box.top + frame.scrollTop - frame.clientTop}px`;
+  el.style.left = `${rect.left - box.left + frame.scrollLeft - frame.clientLeft}px`;
+  el.style.width = `${rect.width}px`;
+  el.style.height = `${rect.height}px`;
+  return el;
+};
+
 export const isHorizontalContainer = (el: HTMLElement): boolean => {
   const type = el.getAttribute("data-type");
   return type === "column-list" || el.tagName.toLowerCase() === "tr";

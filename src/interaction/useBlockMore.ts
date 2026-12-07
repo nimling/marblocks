@@ -1,6 +1,7 @@
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
 import { getBlockOptions } from "./blockOptions";
+import { overlayAnchor } from "./dom";
 
 const MORE_ID = "be-block-more";
 
@@ -15,7 +16,7 @@ export const openBlockMenu = (
   engine.config.onOpenOverlay?.({
     id: MORE_ID,
     type: "blockMenu",
-    anchor: anchorEl,
+    anchor: overlayAnchor(anchorEl, MORE_ID, anchorEl.getBoundingClientRect()),
     placement: { side: "bottom", align: "start", offset: 4 },
     backdrop: "invisible",
     dismissOnEscape: false,

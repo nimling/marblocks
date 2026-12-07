@@ -1,5 +1,5 @@
 import { signal } from "../engine/signal";
-import type { ElementHolder } from "./dom";
+import { overlayAnchor, type ElementHolder } from "./dom";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { MentionItem, SlashCommand, SuggestState } from "../engine/config";
 import { textBeforeCaret } from "../selection/domMap";
@@ -69,10 +69,12 @@ export const useSuggest = (
   const openMenu = (): void => {
     if (open) return;
     open = true;
+    const root = rootRef.value;
+    const rect = caretRect();
     engine.config.onOpenOverlay?.({
       id: SUGGEST_ID,
       type: "slashMenu",
-      anchor: () => caretRect(),
+      anchor: root && rect ? overlayAnchor(root, SUGGEST_ID, rect) : () => caretRect(),
       placement: { side: "bottom", align: "start", offset: 4 },
       backdrop: "invisible",
       dismissOnEscape: true,
