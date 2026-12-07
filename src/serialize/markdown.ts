@@ -194,7 +194,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
     case "paragraph":
       return pad + inlineToMd(deltaOf(block));
     case "heading":
-      return `${"#".repeat(Number(block.options.level) || 1)} ${inlineToMd(deltaOf(block))}`;
+      return `${"#".repeat(Number(block.options.level) || 1)} ${inlineToMd(deltaOf(block))}${option(block, "anchor") ? ` {#${option(block, "anchor")}}` : ""}`;
     case "blockquote":
       return childIds(block)
         .map((childId) => blockToMd(doc, childId, 0, fence))
@@ -251,14 +251,18 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
             : [];
           const line = `| ${cells.join(" | ")} |`;
           if (i === 0) {
-            const sep = `| ${cells.map(() => "---").join(" | ")} |`;
+            const rules = (row ? childIds(row) : []).map((cellId) => {
+              const align = String(doc.blocks[cellId]?.options.align ?? "");
+              return align === "center" ? ":-:" : align === "right" ? "--:" : align === "left" ? ":--" : "---";
+            });
+            const sep = `| ${rules.join(" | ")} |`;
             return `${line}\n${sep}`;
           }
           return line;
         })
         .join("\n");
     case "image":
-      return `![](${option(block, "src")})`;
+      return `![${option(block, "alt")}](${option(block, "src")}${option(block, "title") ? ` "${option(block, "title")}"` : ""})`;
     case "html":
       return option(block, "html");
     case "callout": {
@@ -769,6 +773,17 @@ const fencedBlock = (
     : makeBlock(kind, options, children());
 };
 
+const ANCHOR = /^(.*?)[ \t]*\{#([\w:.-]+)\}$/;
+
+const headingFromMd = (level: number, text: string, ctx: ReadContext): MarBlock => {
+  const anchored = ANCHOR.exec(text);
+  return makeBlock(
+    "heading",
+    { level, ...(anchored ? { anchor: anchored[2] } : {}) },
+    inlineFromMd(anchored ? anchored[1] ?? "" : text, ctx),
+  );
+};
+
 const startsBlock = (lines: string[], i: number): boolean => {
   const line = lines[i] ?? "";
   if (!line.trim()) return true;
@@ -835,7 +850,7 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
       root.push(
         put(
           blocks,
-          makeBlock("heading", { level: heading[1]?.length ?? 1 }, inlineFromMd(heading[2] ?? "", ctx)),
+          headingFromMd(heading[1]?.length ?? 1, heading[2] ?? "", ctx),
         ),
       );
       i += 1;
@@ -846,14 +861,30 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
       i += 1;
       continue;
     }
-    const image = /^!\[[^\]]*\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)\s*$/.exec(line);
+    const image = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"([^"]*)"|'([^']*)'))?\)\s*$/.exec(line);
     if (image) {
-      root.push(put(blocks, makeBlock("image", { src: image[1] })));
+      const title = image[3] ?? image[4] ?? "";
+      root.push(
+        put(
+          blocks,
+          makeBlock("image", {
+            src: image[2],
+            ...(image[1] ? { alt: image[1] } : {}),
+            ...(title ? { title } : {}),
+          }),
+        ),
+      );
       i += 1;
       continue;
     }
     if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] ?? "")) {
       const rows: BlockId[] = [];
+      const rule = lines[i + 1] ?? "";
+      const aligns = rule
+        .slice(1, rule.lastIndexOf("|"))
+        .split("|")
+        .map((c) => c.trim())
+        .map((c) => (c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : ""));
       let header = true;
       while (i < lines.length && TABLE_ROW.test(lines[i] ?? "")) {
         const cur = lines[i] ?? "";
@@ -865,11 +896,12 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
           .slice(1, cur.lastIndexOf("|"))
           .split(/(?<!\\)\|/)
           .map((c) => c.trim().replace(/\\\|/g, "|"))
-          .map((c) => {
+          .map((c, column) => {
             const paragraph = put(blocks, makeBlock("paragraph", {}, inlineFromMd(c, ctx)));
+            const align = aligns[column];
             return put(
               blocks,
-              makeBlock(header ? "tableHeader" : "tableCell", {}, [paragraph]),
+              makeBlock(header ? "tableHeader" : "tableCell", align ? { align } : {}, [paragraph]),
             );
           });
         rows.push(put(blocks, makeBlock("tableRow", {}, cells)));
@@ -973,8 +1005,10 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
       text.push(cur.trimStart());
       i += 1;
     }
-    const content = inlineFromMd(text.join("\n").replace(/[ \t]+$/, ""), ctx);
-    root.push(put(blocks, level ? makeBlock("heading", { level }, content) : makeBlock("paragraph", {}, content)));
+    const joined = text.join("\n").replace(/[ \t]+$/, "");
+    root.push(
+      put(blocks, level ? headingFromMd(level, joined, ctx) : makeBlock("paragraph", {}, inlineFromMd(joined, ctx))),
+    );
   }
   return root;
 };

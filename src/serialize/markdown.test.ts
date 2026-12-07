@@ -586,3 +586,35 @@ describe("marked emoji shortcodes", () => {
     expect(inlineOf("go :rocket:")).toEqual([{ insert: "go :rocket:" }]);
   });
 });
+
+describe("markdown the model now keeps", () => {
+  it("keeps the alt and the title of a block image", () => {
+    const md = '![A ship](ship.png "The Falcon")';
+    const doc = marDocumentFromMarkdown(md);
+    expect(firstBlock(doc).options).toMatchObject({ src: "ship.png", alt: "A ship", title: "The Falcon" });
+    expect(marDocumentToMarkdown(doc)).toBe(md);
+  });
+
+  it("keeps the alignment of each table column", () => {
+    const md = "| a | b | c | d |\n| :-- | :-: | --: | --- |\n| 1 | 2 | 3 | 4 |";
+    const doc = marDocumentFromMarkdown(md);
+    const table = firstBlock(doc);
+    const aligns = childIds(table).map((rowId) =>
+      childIds(doc.blocks[rowId] as MarBlock).map((cellId) => (doc.blocks[cellId] as MarBlock).options.align),
+    );
+    expect(aligns).toEqual([
+      ["left", "center", "right", undefined],
+      ["left", "center", "right", undefined],
+    ]);
+    expect(marDocumentToMarkdown(doc)).toBe(md);
+  });
+
+  it("keeps a heading anchor, on atx and on setext headings", () => {
+    const doc = marDocumentFromMarkdown("## Install {#install}\n\nSetup {#setup}\n=====");
+    expect(shape(doc)).toMatchObject([
+      { kind: "heading", options: { level: 2, anchor: "install" }, content: [{ insert: "Install" }] },
+      { kind: "heading", options: { level: 1, anchor: "setup" }, content: [{ insert: "Setup" }] },
+    ]);
+    expect(marDocumentToMarkdown(doc)).toBe("## Install {#install}\n\n# Setup {#setup}");
+  });
+});

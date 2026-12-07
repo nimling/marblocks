@@ -1884,3 +1884,18 @@ button.mar-block-handle-more:hover {
   border-radius: 3px;
   white-space: nowrap;
 }
+
+.mar-block-editor-content .mar-block-surface td[data-align="left"],
+.mar-block-editor-content .mar-block-surface th[data-align="left"] {
+  text-align: left;
+}
+
+.mar-block-editor-content .mar-block-surface td[data-align="center"],
+.mar-block-editor-content .mar-block-surface th[data-align="center"] {
+  text-align: center;
+}
+
+.mar-block-editor-content .mar-block-surface td[data-align="right"],
+.mar-block-editor-content .mar-block-surface th[data-align="right"] {
+  text-align: right;
+}

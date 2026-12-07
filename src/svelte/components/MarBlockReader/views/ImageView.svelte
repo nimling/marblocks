@@ -31,7 +31,8 @@
         style:object-fit={objectFit}
         style:transform={`translate(${cropX}px, ${cropY}px) scale(${cropScale})`}
         draggable="false"
-        alt=""
+        alt={String(o.alt ?? "")}
+        title={o.title ? String(o.title) : undefined}
       />
     </div>
   {/if}

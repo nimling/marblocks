@@ -114,7 +114,7 @@ export const blockSpecs: BlockSpec[] = [
   {
     type: "heading",
     tag: "h",
-    attrs: [omitBoolAttr("collapsed", "data-collapsed", true)],
+    attrs: [omitBoolAttr("collapsed", "data-collapsed", true), optionalAttr("anchor", "id")],
   },
   {
     type: "titleBlock",
@@ -179,6 +179,8 @@ export const blockSpecs: BlockSpec[] = [
     tag: "div",
     attrs: [
       passAttr("src", "src"),
+      optionalAttr("alt", "data-alt"),
+      optionalAttr("title", "data-title"),
       dataAttr("align", "data-align", "center", false),
       {
         name: "fit",
@@ -205,12 +207,12 @@ export const blockSpecs: BlockSpec[] = [
   {
     type: "tableHeader",
     tag: "th",
-    attrs: [numberAttr("colspan", "colspan"), numberAttr("rowspan", "rowspan")],
+    attrs: [numberAttr("colspan", "colspan"), numberAttr("rowspan", "rowspan"), optionalAttr("align", "data-align")],
   },
   {
     type: "tableCell",
     tag: "td",
-    attrs: [numberAttr("colspan", "colspan"), numberAttr("rowspan", "rowspan")],
+    attrs: [numberAttr("colspan", "colspan"), numberAttr("rowspan", "rowspan"), optionalAttr("align", "data-align")],
   },
   {
     type: "callout",

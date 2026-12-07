@@ -340,7 +340,7 @@ const imageEmail = (block: MarBlock): string => {
   const align = option(block, "align") || "center";
   const height = numberOption(block, "height");
   const size = height ? `height:${height}px;` : "height:auto;";
-  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tr><td align="${escapeAttr(align)}" style="font-family:${FONT};"><img src="${escapeAttr(src)}" alt="" style="display:block;max-width:100%;border:0;${size}"></td></tr></table>`;
+  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tr><td align="${escapeAttr(align)}" style="font-family:${FONT};"><img src="${escapeAttr(src)}" alt="${escapeAttr(String(block.options.alt ?? ""))}" style="display:block;max-width:100%;border:0;${size}"></td></tr></table>`;
 };
 
 const imageGridEmail = (block: MarBlock): string => {
