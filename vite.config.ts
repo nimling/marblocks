@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
         },
         rollupOptions: {
           external: (id) =>
-            ["svelte", "yjs", "y-protocols"].some((name) => id === name || id.startsWith(`${name}/`)),
+            ["svelte", "yjs", "y-protocols", "js-yaml"].some((name) => id === name || id.startsWith(`${name}/`)),
         },
         cssCodeSplit: false,
       },
@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
         },
         rollupOptions: {
           external: (id: string) =>
-            ["react", "react-dom", "yjs", "y-protocols"].some(
+            ["react", "react-dom", "yjs", "y-protocols", "js-yaml"].some(
               (name) => id === name || id.startsWith(`${name}/`),
             ),
         },
@@ -136,6 +136,9 @@ export default defineConfig(({ mode }) => {
           entry: path.resolve(dirname, "src/core/index.ts"),
           formats: ["es"],
           fileName: () => "marblocks-core.es.js",
+        },
+        rollupOptions: {
+          external: (id: string) => id === "js-yaml",
         },
       },
       resolve: { alias },
