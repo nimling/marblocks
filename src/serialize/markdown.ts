@@ -314,6 +314,7 @@ const frontmatterToMd = (entries: FrontmatterEntry[]): string =>
   entries.length
     ? `---\n${dump(new Map(entries.map(({ key, value }) => [key, value])), {
         indent: 2,
+        lineWidth: -1,
         schema: YAML_DUMP_SCHEMA,
       })}---`
     : "";
