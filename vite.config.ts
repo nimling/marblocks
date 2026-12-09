@@ -182,7 +182,7 @@ export default defineConfig(({ mode }) => {
           external: (id: string) => {
             if (id.includes(".css") || id.includes("/dist/")) return false;
             if (id === "vue") return true;
-            const prefixed = ["yjs", "y-protocols"];
+            const prefixed = ["yjs", "y-protocols", "js-yaml"];
             for (const prefix of prefixed) {
               if (id === prefix || id.startsWith(prefix + "/")) return true;
             }
@@ -193,6 +193,7 @@ export default defineConfig(({ mode }) => {
             globals: {
               vue: "Vue",
               yjs: "Y",
+              "js-yaml": "jsyaml",
             },
           },
         },
