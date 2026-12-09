@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
 import { MarBlockEditor } from "@/index";
 import type { BlockEngine } from "@/engine/BlockEngine";
-import { editorContract, SOURCE } from "./editorContract";
+import { editorContract, HOST, SOURCE } from "./editorContract";
 
 describe("the Vue editor", () => {
   it("draws, edits, reads and takes a new value", async () => {
@@ -19,6 +19,7 @@ describe("the Vue editor", () => {
           modelValue: value.value,
           mode: mode.value,
           contentType: "markdown",
+          ...HOST,
           onChange: (next: string) => changes.push(next),
         }),
     });

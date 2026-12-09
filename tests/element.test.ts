@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { mountBlockEditor, registerBlockPart } from "@/element";
-import { editorContract, SOURCE } from "./editorContract";
+import { editorContract, HOST, SOURCE } from "./editorContract";
 
 describe("the element editor", () => {
   it("draws, edits, reads and takes a new value", async () => {
@@ -10,6 +10,7 @@ describe("the element editor", () => {
     const editor = mountBlockEditor(host, {
       value: SOURCE,
       contentType: "markdown",
+      ...HOST,
       onChange: (next) => changes.push(next),
     });
     const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));

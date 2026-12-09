@@ -1,4 +1,6 @@
 import { getContext, setContext } from "svelte";
+import type { BlockEngine } from "@/engine/BlockEngine";
+import type { EditorConfig } from "@/engine/config";
 import type { MarDocument } from "@/model/types";
 import type { HeadingNumbering } from "@/render/nodeProps";
 import type {
@@ -14,6 +16,7 @@ export interface MarBlockReaderMention {
 }
 
 export interface BlockReaderContext {
+  readonly engine: BlockEngine;
   readonly doc: MarDocument;
   readonly numbering: HeadingNumbering;
   readonly mentionTypes: string[] | undefined;
@@ -24,6 +27,8 @@ export interface BlockReaderContext {
   readonly countdownLabels: MarCountdownLabels | undefined;
   readonly audioSocketUrl: string | undefined;
   readonly createAudioSocket: (() => WebSocket) | undefined;
+  readonly resolveWeather: EditorConfig["resolveWeather"];
+  readonly readonlyDisplay: EditorConfig["readonlyDisplay"];
   openMention: (mention: MarBlockReaderMention) => void;
   openPageBlock: (assetId: string) => void;
   openRecording: (recId: string) => void;

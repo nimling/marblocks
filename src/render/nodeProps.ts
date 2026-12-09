@@ -118,3 +118,26 @@ export const readonlyMeta = (
       return { icon: "file", label: "", href: "" };
   }
 };
+
+const readonlySource = (block: MarBlock): boolean => {
+  const s = (k: string): boolean => !!block.options[k];
+  switch (block.kind) {
+    case "audio":
+    case "video":
+    case "pdf":
+      return s("src");
+    case "file":
+      return s("assetId") || s("url");
+    case "bookmark":
+    case "linkPreview":
+    case "embed":
+      return s("url");
+    default:
+      return true;
+  }
+};
+
+export const readonlyDisplayOf = (block: MarBlock, configured: string | undefined): string => {
+  const mode = String(block.options.readonlyDisplay ?? configured ?? "link");
+  return mode === "block" && !readonlySource(block) ? "link" : mode;
+};

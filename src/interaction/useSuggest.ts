@@ -121,7 +121,9 @@ export const useSuggest = (
 
   const fillSlash = (query: string): void => {
     const q = query.toLowerCase().trim();
-    const all = engine.config.slashCommands ?? [];
+    const all = (engine.config.slashCommands ?? []).filter((c) =>
+      (c.requires ?? []).every((key) => engine.config[key] != null),
+    );
     const filtered = q
       ? all.filter(
           (c) =>

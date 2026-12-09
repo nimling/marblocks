@@ -143,3 +143,29 @@ describe("the slash menu from json", () => {
     expect(placed?.options.variant).toBe("warn");
   });
 });
+
+describe("the bindings a slash command requires", () => {
+  const required = (title: string): unknown =>
+    marBlockEditorDefaultCommands.find((c) => c.title === title)?.requires;
+
+  it("names the binding on the default commands that cannot work without one", () => {
+    expect(required("Poll")).toEqual(["createPoll"]);
+    expect(required("Article")).toEqual(["searchArticles"]);
+    expect(required("Page")).toEqual(["createPageBlock"]);
+    expect(required("Weather")).toEqual(["resolveWeather"]);
+    expect(required("Text")).toBeUndefined();
+  });
+
+  it("keeps the requirement when defaults are named by title", () => {
+    expect(resolveSlashCommands(["Poll"])[0]?.requires).toEqual(["createPoll"]);
+  });
+
+  it("carries the requirement of a json entry over", () => {
+    const [forecast, plain] = resolveSlashCommands([
+      { title: "Forecast", kind: "weather", requires: ["resolveWeather"] },
+      { title: "Note", kind: "callout" },
+    ]);
+    expect(forecast?.requires).toEqual(["resolveWeather"]);
+    expect(plain?.requires).toBeUndefined();
+  });
+});

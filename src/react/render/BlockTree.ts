@@ -39,6 +39,7 @@ const EVENT_NAMES: Record<string, string> = {
   mouseenter: "onMouseEnter",
   mouseleave: "onMouseLeave",
   change: "onChange",
+  input: "onInput",
 };
 
 export const elementProps = (attrs: RenderAttrs = {}, on: RenderEvents = {}): Record<string, unknown> => {

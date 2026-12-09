@@ -82,6 +82,9 @@
                   "keywords": {
                     "tsType": "string[]"
                   },
+                  "requires": {
+                    "tsType": "(keyof EditorConfig)[]"
+                  },
                   "run": {
                     "tsType": "(ctx: SlashCommandCtx) => void"
                   }
@@ -191,6 +194,15 @@
             "resolveRecordingUrl": {
               "tsType": "(recId: string) => string"
             },
+            "resolveWeather": {
+              "tsType": "(place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string; } | null>"
+            },
+            "readonlyDisplay": {
+              "enum": [
+                "link",
+                "block"
+              ]
+            },
             "onOpenOverlay": {
               "tsType": "(overlay: EditorOverlay) => void"
             },
@@ -222,6 +234,9 @@
         },
         "numbering": {
           "tsType": "Signal<{ enabled: boolean; startLevel: number; startId: string | null }>"
+        },
+        "redraw": {
+          "tsType": "Signal<number>"
         },
         "dispatch": {
           "tsType": "(mutator: Mutator, meta?: DispatchMeta) => void"
@@ -284,6 +299,7 @@
         "editable",
         "config",
         "numbering",
+        "redraw",
         "dispatch",
         "setSelection",
         "setContent",
@@ -383,6 +399,19 @@
       "description": "Resolves the audio url of a recording.",
       "tsType": "(recId: string) => string",
       "mock": "mockEvent"
+    },
+    "resolveWeather": {
+      "description": "Resolves the current weather reading for the place of a weather block.",
+      "tsType": "(place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>",
+      "mock": "mockEvent"
+    },
+    "readonlyDisplay": {
+      "description": "How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it.",
+      "enum": [
+        "link",
+        "block"
+      ],
+      "mock": "mockOption"
     },
     "headingNumbering": {
       "description": "Controls automatic heading numbering.",

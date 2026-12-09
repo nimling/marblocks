@@ -104,6 +104,7 @@ export interface SlashCommand {
   icon: string;
   description?: string;
   keywords?: string[];
+  requires?: (keyof EditorConfig)[];
   run: (ctx: SlashCommandCtx) => void;
 }
 
@@ -114,6 +115,7 @@ export interface SlashCommandSpec {
   icon?: string;
   description?: string;
   keywords?: string[];
+  requires?: (keyof EditorConfig)[];
 }
 
 export type SlashEntry = string | SlashCommandSpec | SlashCommand;
@@ -210,6 +212,13 @@ export interface EditorConfig {
   ) => Promise<Date | null | undefined>;
   resolveCoordinates?: (address: string) => Promise<Coordinates | null>;
   resolveRecordingUrl?: (recId: string) => string;
+  resolveWeather?: (place: { lat: number; lng: number }) => Promise<{
+    temperature: number;
+    unit?: string;
+    summary?: string;
+    icon?: string;
+  } | null>;
+  readonlyDisplay?: "link" | "block";
   onOpenOverlay?: (overlay: EditorOverlay) => void;
   onCloseOverlay?: (id: string) => void;
   onNotify?: (

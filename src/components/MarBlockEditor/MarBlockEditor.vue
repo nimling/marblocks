@@ -67,6 +67,8 @@ const {
   requestDate,
   resolveCoordinates,
   resolveRecordingUrl,
+  resolveWeather,
+  readonlyDisplay,
   shortcuts = true,
   clipboard = true,
   dragGhostTo = "body",
@@ -147,6 +149,10 @@ const {
   resolveCoordinates?: (address: string) => Promise<Coordinates | null>;
   /** Resolves the audio url of a recording. */
   resolveRecordingUrl?: (recId: string) => string;
+  /** Resolves the current weather reading for the place of a weather block. */
+  resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
+  /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
+  readonlyDisplay?: "link" | "block";
   /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
   shortcuts?: boolean;
   /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -226,6 +232,8 @@ const mounted = createMountedEngine({
   requestDate,
   resolveCoordinates,
   resolveRecordingUrl,
+  resolveWeather,
+  readonlyDisplay,
   onUpdate: (value) => {
     emit("update:modelValue", value);
     emit("change", value);

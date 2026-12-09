@@ -1,6 +1,10 @@
 <script lang="ts">
   import "@/blockedit.css";
-  import type { Snippet } from "svelte";
+  import "../../utils/signals";
+  import { onDestroy, untrack, type Snippet } from "svelte";
+  import { createBlockEngine } from "@/engine/BlockEngine";
+  import type { EditorConfig } from "@/engine/config";
+  import { stopHostData } from "@/engine/hostData";
   import type { MarContentType, MarDocument, MarDocumentType } from "@/model/types";
   import { normalize } from "@/model/normalize";
   import { updateBlock } from "@/model/tree";
@@ -30,6 +34,8 @@
     countdownLabels,
     audioSocketUrl,
     createAudioSocket,
+    resolveWeather,
+    readonlyDisplay,
     headingNumbering,
     onopenpageblock,
     onopenmention,
@@ -69,6 +75,10 @@
     audioSocketUrl?: string;
     /** Factory alternative to audioSocketUrl for the recorder socket. */
     createAudioSocket?: () => WebSocket;
+    /** Resolves the current weather reading for the place of a weather block. */
+    resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
+    /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
+    readonlyDisplay?: "link" | "block";
     /** Controls automatic heading numbering. */
     headingNumbering?: MarBlockHeadingNumbering;
     /** Fires with the asset id when a page block is opened. */
@@ -116,7 +126,24 @@
     startId: null,
   });
 
+  const config = (): EditorConfig => ({
+    openAsset,
+    resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+    resolveWeather,
+    readonlyDisplay,
+    onOpenPageBlock: onopenpageblock,
+  });
+
+  const engine = createBlockEngine("", untrack(config), false);
+
+  $effect.pre(() => {
+    Object.assign(engine.config, config());
+  });
+
+  onDestroy(() => stopHostData(engine));
+
   setReaderContext({
+    engine,
     get doc() {
       return doc;
     },
@@ -146,6 +173,12 @@
     },
     get createAudioSocket() {
       return createAudioSocket;
+    },
+    get resolveWeather() {
+      return resolveWeather;
+    },
+    get readonlyDisplay() {
+      return readonlyDisplay;
     },
     openMention: (mention) => {
       if (!mentionDeclared(mention.type, mentionTypes)) return;

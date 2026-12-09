@@ -1,5 +1,6 @@
 import type { BlockEngine } from "../engine/BlockEngine";
 import { afterRender } from "../engine/signal";
+import { stopHostData } from "../engine/hostData";
 import type { MarDocument, MarkType } from "../model/types";
 import { useBlockHover } from "./useBlockHover";
 import { useBlockDrag } from "./useBlockDrag";
@@ -314,6 +315,7 @@ export const createEditorSurface = (engine: BlockEngine, options: EditorSurfaceO
     suggest.destroy();
     mention.destroy();
     select.destroy();
+    stopHostData(engine);
     surfaceEl.value = null;
     frameEl.value = null;
   };
@@ -346,6 +348,9 @@ export const createReaderSurface = (engine: BlockEngine) => {
       surfaceEl.value = surface;
       mention.bind();
     },
-    destroy: mention.destroy,
+    destroy: (): void => {
+      mention.destroy();
+      stopHostData(engine);
+    },
   };
 };

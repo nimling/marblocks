@@ -140,6 +140,10 @@ export interface MarBlockEditorProps {
   resolveCoordinates?: (address: string) => Promise<Coordinates | null>;
   /** Resolves the audio url of a recording. */
   resolveRecordingUrl?: (recId: string) => string;
+  /** Resolves the current weather reading for the place of a weather block. */
+  resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
+  /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
+  readonlyDisplay?: "link" | "block";
   /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
   shortcuts?: boolean;
   /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -232,6 +236,8 @@ const editorOptions = (props: MarBlockEditorProps): MountedEngineOptions => ({
   requestDate: props.requestDate,
   resolveCoordinates: props.resolveCoordinates,
   resolveRecordingUrl: props.resolveRecordingUrl,
+  resolveWeather: props.resolveWeather,
+  readonlyDisplay: props.readonlyDisplay,
   overlayTo: props.overlayTo,
   onUpdate: props.onChange,
   onCharDiff: props.onCharDiff,
@@ -267,6 +273,7 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
     engine.selection,
     engine.editable,
     engine.numbering,
+    engine.redraw,
     hover.hoveredId,
     hover.top,
     hover.left,

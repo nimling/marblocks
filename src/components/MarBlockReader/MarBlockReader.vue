@@ -37,6 +37,8 @@ const {
   audioSocketUrl,
   createAudioSocket,
   resolveRecordingUrl,
+  resolveWeather,
+  readonlyDisplay,
   headingNumbering,
   overlayTo,
 } = defineProps<{
@@ -70,6 +72,10 @@ const {
   createAudioSocket?: () => WebSocket;
   /** Resolves the audio url of a recording. */
   resolveRecordingUrl?: (recId: string) => string;
+  /** Resolves the current weather reading for the place of a weather block. */
+  resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
+  /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
+  readonlyDisplay?: "link" | "block";
   /** Controls automatic heading numbering. */
   headingNumbering?: MarBlockHeadingNumbering;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
@@ -120,6 +126,8 @@ const mounted = createMountedEngine({
   audioSocketUrl,
   createAudioSocket,
   resolveRecordingUrl,
+  resolveWeather,
+  readonlyDisplay,
   onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
   onNotify: (severity, summary, detail, timeoutMs) =>

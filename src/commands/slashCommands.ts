@@ -302,6 +302,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     icon: "cloud-sun",
     description: "Forecast for a place from yr",
     keywords: ["weather", "forecast", "yr", "temperature", "rain"],
+    requires: ["resolveWeather"],
     run: ({ engine, blockId }) => placeBlock(engine, blockId, makeBlock("weather")),
   },
   {
@@ -309,6 +310,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     icon: "file",
     description: "Link or create a sub page",
     keywords: ["page", "subpage", "document", "child"],
+    requires: ["createPageBlock"],
     run: ({ engine, blockId }) =>
       placeBlock(engine, blockId, makeBlock("pageBlock", { label: "" })),
   },
@@ -317,6 +319,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     icon: "newspaper",
     description: "An article from the news",
     keywords: ["article", "news", "newsletter"],
+    requires: ["searchArticles"],
     run: ({ engine, blockId }) =>
       placeBlock(engine, blockId, makeBlock("article", articleStyleAbove(engine, blockId))),
   },
@@ -349,6 +352,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     icon: "chart-bar",
     description: "Question with live vote results",
     keywords: ["poll", "vote", "question", "survey"],
+    requires: ["createPoll"],
     run: ({ engine, blockId }) => placeBlock(engine, blockId, makeBlock("poll")),
   },
   {
@@ -426,6 +430,7 @@ const commandFrom = (spec: SlashCommandSpec): SlashCommand => ({
   icon: spec.icon ?? "",
   description: spec.description,
   keywords: spec.keywords,
+  requires: spec.requires,
   run: ({ engine, blockId }) => {
     const { kind, options = {} } = spec;
     if (LIST_KINDS.has(kind)) return wrapInList(engine, blockId, kind as "bulletList" | "orderedList" | "taskList");

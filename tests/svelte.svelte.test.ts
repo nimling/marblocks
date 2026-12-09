@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { MarBlockEditor } from "@/svelte";
 import type { BlockEngine } from "@/engine/BlockEngine";
-import { editorContract, SOURCE } from "./editorContract";
+import { editorContract, HOST, SOURCE } from "./editorContract";
 
 describe("the Svelte editor", () => {
   it("draws, edits, reads and takes a new value", async () => {
@@ -13,6 +13,7 @@ describe("the Svelte editor", () => {
       value: SOURCE,
       mode: "edit" as "edit" | "read",
       contentType: "markdown" as const,
+      ...HOST,
       onchange: (next: string) => changes.push(next),
     });
     const app = mount(MarBlockEditor, { target: host, props });

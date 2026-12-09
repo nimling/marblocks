@@ -277,6 +277,7 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     engine.selection,
     engine.editable,
     engine.numbering,
+    engine.redraw,
     hover.hoveredId,
     hover.top,
     hover.left,

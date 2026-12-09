@@ -41,6 +41,7 @@ export interface BlockEngine {
   editable: Signal<boolean>;
   config: EditorConfig;
   numbering: Signal<{ enabled: boolean; startLevel: number; startId: string | null }>;
+  redraw: Signal<number>;
   dispatch: (mutator: Mutator, meta?: DispatchMeta) => void;
   setSelection: (selection: Selection | null) => void;
   setContent: (value: MarDocument | string, emit?: boolean) => void;
@@ -98,6 +99,7 @@ export const createBlockEngine = (
     startLevel: 2,
     startId: null,
   });
+  const redraw = signal(0);
   const history = createHistory();
   let collab: CollabBinding | null = null;
   let lastEmitted = serialize(doc.value);
@@ -185,6 +187,7 @@ export const createBlockEngine = (
     editable: editableRef,
     config,
     numbering,
+    redraw,
     setNumbering: (enabled, startLevel, startId = null) => {
       numbering.value = { enabled, startLevel, startId };
     },

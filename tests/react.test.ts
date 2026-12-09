@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { StrictMode, act, createElement, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { MarBlockEditor, type MarBlockEditorHandle } from "@/react";
-import { editorContract, SOURCE } from "./editorContract";
+import { editorContract, HOST, SOURCE } from "./editorContract";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,6 +30,7 @@ describe("the React editor", () => {
               value: state.value,
               mode: state.mode,
               contentType: "markdown",
+              ...HOST,
               onChange: (next: string) => changes.push(next),
             }),
           ),

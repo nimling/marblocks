@@ -33,9 +33,97 @@ const rectOf = (anchor: OverlayAnchor): OverlayAnchorRect | null => {
   return typeof anchor === "function" ? anchor() : anchor;
 };
 
-const row = (title: string, note: string | undefined, active: boolean, run: () => void): HTMLElement => {
+const GLYPHS: Record<string, string> = {
+  "align-center": "≡",
+  "align-left": "≡",
+  "align-right": "≡",
+  "arrow-down": "↓",
+  "arrow-left": "←",
+  "arrow-right": "→",
+  "arrow-up": "↑",
+  "arrows-alt": "✥",
+  "arrows-horizontal": "↔",
+  book: "▥",
+  bookmark: "⚑",
+  calendar: "▦",
+  "chart-bar": "▮",
+  "check-square": "☑",
+  "chevron-right": "›",
+  "circle-check": "✓",
+  "circle-error": "✕",
+  clock: "◷",
+  "cloud-sun": "☁",
+  code: "</>",
+  comment: "❝",
+  copy: "⧉",
+  download: "⤓",
+  expand: "⤢",
+  file: "▯",
+  "file-font": "Aa",
+  "file-pdf": "PDF",
+  "file-text": "▤",
+  "full-width": "↔",
+  hashtag: "#",
+  "heading-1": "H1",
+  "heading-2": "H2",
+  "heading-3": "H3",
+  "heading-4": "H4",
+  "heading-5": "H5",
+  "heading-6": "H6",
+  "id-card": "▭",
+  image: "▣",
+  images: "▦",
+  info: "ⓘ",
+  link: "∞",
+  list: "☰",
+  "list-check": "☑",
+  lock: "■",
+  "map-pin": "⌖",
+  menu: "☰",
+  mic: "●",
+  minus: "—",
+  music: "♪",
+  newspaper: "▤",
+  "open-in-new": "↗",
+  palette: "◐",
+  plus: "+",
+  printer: "⎙",
+  refresh: "↻",
+  repeat: "↻",
+  search: "⌕",
+  shrink: "⤡",
+  sidebar: "◧",
+  sitemap: "⑂",
+  sort: "⇅",
+  square: "□",
+  "square-dashed": "⬚",
+  star: "★",
+  table: "▦",
+  "text-height": "T",
+  trash: "⌫",
+  "triangle-alert": "△",
+  unlink: "⊘",
+  unlock: "□",
+  upload: "⤒",
+  users: "◎",
+  video: "▶",
+};
+
+const row = (
+  icon: string | undefined,
+  title: string,
+  note: string | undefined,
+  active: boolean,
+  run: () => void,
+): HTMLElement => {
   const el = make("button", active ? "mar-overlay-row mar-overlay-row-active" : "mar-overlay-row");
   el.setAttribute("type", "button");
+  const glyph = icon ? GLYPHS[icon] : undefined;
+  if (glyph) {
+    const mark = make("span", "mar-overlay-row-icon", glyph);
+    mark.setAttribute("aria-hidden", "true");
+    el.appendChild(mark);
+  }
   el.appendChild(make("span", "mar-overlay-row-title", title));
   if (note) el.appendChild(make("span", "mar-overlay-row-note", note));
   el.addEventListener("mousedown", (e) => e.preventDefault());
@@ -50,7 +138,7 @@ const slashMenu = (overlay: SlashMenuOverlay, el: HTMLElement): (() => void) => 
     el.hidden = state.loading || !state.items.length;
     el.replaceChildren(
       ...state.items.map((item, index) => {
-        const entry = row(item.title, item.description, index === state.selectedIndex, () => overlay.on.select(index));
+        const entry = row(item.icon, item.title, item.description, index === state.selectedIndex, () => overlay.on.select(index));
         entry.addEventListener("mouseenter", () => {
           if (overlay.props.state.selectedIndex !== index) overlay.on["update:selectedIndex"](index);
         });
@@ -84,7 +172,7 @@ const blockMenu = (overlay: BlockMenuOverlay, el: HTMLElement): (() => void) => 
   const draw = (): void => {
     el.replaceChildren(
       ...options.flatMap((option, index) => {
-        const entry = row(option.title, option.description, expanded === index, () => {
+        const entry = row(option.icon, option.title, option.description, expanded === index, () => {
           if (option.choices || option.input) {
             expanded = expanded === index ? -1 : index;
             draw();
@@ -98,7 +186,7 @@ const blockMenu = (overlay: BlockMenuOverlay, el: HTMLElement): (() => void) => 
         if (option.choices) {
           sub.append(
             ...option.choices.map((choice) =>
-              row(choice.title, choice.description, choice.active === true, () => {
+              row(choice.icon, choice.title, choice.description, choice.active === true, () => {
                 choice.run();
                 done();
               }),

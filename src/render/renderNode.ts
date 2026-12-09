@@ -1,5 +1,8 @@
 import type { BlockId, Delta, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
+import type { EditorConfig, PollData } from "../engine/config";
+import { countdownDrawn, hostData, putHostData, sourceTurn } from "../engine/hostData";
+import type { MarArticleBlockRef } from "../types/marBlockEditor.types";
 import { ARTICLE_TEASER_LIMIT, contentShapeOf, isTextKind } from "../model/schema";
 import { childIds, updateBlock, removeBlock, locate } from "../model/tree";
 import { deltaText, textOp } from "../model/delta";
@@ -11,13 +14,14 @@ import {
   headingMeta,
   isBlockSelected,
   READONLY_LINK_TYPES,
+  readonlyDisplayOf,
   readonlyMeta,
 } from "./nodeProps";
 
 export type RenderAttrs = Record<string, string | number | boolean | undefined>;
 
 export type RenderEvents = Partial<
-  Record<"click" | "mousedown" | "mouseenter" | "mouseleave" | "change", (e: Event) => void>
+  Record<"click" | "mousedown" | "mouseenter" | "mouseleave" | "change" | "input", (e: Event) => void>
 >;
 
 export interface RenderElement {
@@ -327,8 +331,7 @@ const renderTabs = (
   ]);
 };
 
-const renderReadonlyBlock = (block: MarBlock): RenderElement => {
-  const mode = String(block.options.readonlyDisplay ?? "link");
+const renderReadonlyBlock = (block: MarBlock, mode: string): RenderElement => {
   if (mode === "hidden") {
     return el("span", { "data-block-id": block.id, style: "display:none" });
   }
@@ -652,6 +655,7 @@ const renderCountdown = (engine: BlockEngine, block: MarBlock): RenderElement =>
   const image = option(block, "backgroundImage");
   const date = new Date(option(block, "target"));
   const total = Number.isNaN(date.getTime()) ? 0 : Math.max(0, Math.floor((date.getTime() - Date.now()) / 1000));
+  if (total > 0) countdownDrawn(engine);
   const units: [string, number][] = [
     [labels.days, Math.floor(total / 86400)],
     [labels.hours, Math.floor(total / 3600) % 24],
@@ -777,12 +781,21 @@ const renderTableOfContents = (engine: BlockEngine, block: MarBlock): RenderElem
 
 const renderPoll = (engine: BlockEngine, block: MarBlock, state: RenderState): RenderElement => {
   const pollId = option(block, "pollId");
-  const options = Array.isArray(block.options.options) ? (block.options.options as string[]) : [];
-  const vote = engine.config.votePoll;
-  const picked = state.active - 1;
-  const locked = engine.editable.value || !vote || !pollId || picked >= 0;
+  const { resolvePoll, votePoll } = engine.config;
+  const input = `poll:${pollId}`;
+  const data = pollId
+    ? hostData<PollData>(engine, block.id, input, resolvePoll && (() => resolvePoll(pollId)))
+    : undefined;
+  const options = data?.options ?? (Array.isArray(block.options.options) ? (block.options.options as string[]) : []);
+  const votes = data?.votes ?? [];
+  const total = votes.reduce((sum, count) => sum + count, 0);
+  const picked = data?.userVoteIndex ?? state.active - 1;
+  const closed = data?.status === "closed";
+  const results = !!data && (picked >= 0 || closed);
+  const locked = engine.editable.value || !votePoll || !pollId || picked >= 0 || closed;
+  const percent = (index: number): number => (total ? Math.round(((votes[index] ?? 0) / total) * 100) : 0);
   return el("div", leafAttrs(engine, block, "mar-be-poll"), [
-    el("div", { class: "mar-be-poll-question" }, [option(block, "question")]),
+    el("div", { class: "mar-be-poll-question" }, [data?.question ?? option(block, "question")]),
     el(
       "div",
       { class: "mar-be-poll-options" },
@@ -794,18 +807,33 @@ const renderPoll = (engine: BlockEngine, block: MarBlock, state: RenderState): R
             class: picked === i ? "mar-be-poll-option mar-be-poll-option-picked" : "mar-be-poll-option",
             disabled: locked,
           },
-          [el("span", { class: "mar-be-poll-option-label" }, [String(label)])],
-          {
-            click: () => {
-              if (locked) return;
-              state.setActive(i + 1);
-              void vote?.(pollId, i);
-            },
-          },
+          [
+            results
+              ? el("span", { class: "mar-be-poll-option-fill", style: `width:${percent(i)}%` }, [], undefined, "fill")
+              : null,
+            el("span", { class: "mar-be-poll-option-label" }, [String(label)], undefined, "label"),
+            results
+              ? el("span", { class: "mar-be-poll-option-pct" }, [`${percent(i)}%`], undefined, "pct")
+              : null,
+          ],
+          locked || !votePoll
+            ? undefined
+            : {
+                click: () => {
+                  state.setActive(i + 1);
+                  void votePoll(pollId, i).then(
+                    (next) => putHostData(engine, block.id, input, next),
+                    () => {},
+                  );
+                },
+              },
           i,
         ),
       ),
+      undefined,
+      "options",
     ),
+    results ? el("div", { class: "mar-be-poll-total" }, [`${total} votes`], undefined, "total") : null,
   ]);
 };
 
@@ -1046,10 +1074,15 @@ const renderLink = (engine: BlockEngine, block: MarBlock): RenderElement => {
   const url = option(block, "url");
   if (!url) return el("div", leafAttrs(engine, block, "mar-be-card"), [renderEmptyMedia(block.kind)]);
   const host = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
+  const resolve = engine.config.resolveLinkPreview;
+  const preview = hostData<Record<string, unknown>>(engine, block.id, `link:${url}`, resolve && (() => resolve(url)));
+  const text = (name: string): string => (typeof preview?.[name] === "string" ? (preview[name] as string) : "");
   return renderCard(engine, block, {
     thumb: "globe",
-    title: host,
-    description: url,
+    image: text("imageUrl") || undefined,
+    title: text("title") || host,
+    description: text("description") || url,
+    meta: preview ? host : undefined,
     inline: block.options.display !== "card",
   });
 };
@@ -1059,36 +1092,56 @@ const renderFile = (engine: BlockEngine, block: MarBlock): RenderElement => {
   if (!assetId && !option(block, "url")) {
     return el("div", leafAttrs(engine, block, "mar-be-card"), [renderEmptyMedia("file")]);
   }
+  const open = engine.config.openAsset;
   return renderCard(
     engine,
     block,
     { thumb: "file", title: option(block, "name") || "File", meta: option(block, "mimeType"), inline: true },
-    { click: () => (assetId ? engine.config.openAsset?.(assetId) : undefined) },
+    assetId && open ? { click: () => open(assetId) } : undefined,
   );
 };
 
 const renderPageBlock = (engine: BlockEngine, block: MarBlock): RenderElement => {
   const assetId = option(block, "assetId");
+  const open = engine.config.onOpenPageBlock;
   return renderCard(
     engine,
     block,
     { thumb: option(block, "icon") || "file", title: option(block, "label") || "Page", inline: true },
-    { click: () => (assetId ? engine.config.onOpenPageBlock?.(assetId) : undefined) },
+    assetId && open ? { click: () => open(assetId) } : undefined,
   );
 };
 
-const renderWeather = (engine: BlockEngine, block: MarBlock): RenderElement =>
-  renderCard(engine, block, {
-    thumb: "cloud-sun",
+type WeatherReading = Awaited<ReturnType<NonNullable<EditorConfig["resolveWeather"]>>>;
+
+const renderWeather = (engine: BlockEngine, block: MarBlock): RenderElement => {
+  const lat = Number(block.options.lat ?? 0);
+  const lng = Number(block.options.lng ?? 0);
+  const resolve = engine.config.resolveWeather;
+  const reading = hostData<WeatherReading>(
+    engine,
+    block.id,
+    `weather:${lat},${lng}`,
+    resolve && (() => resolve({ lat, lng })),
+  );
+  return renderCard(engine, block, {
+    thumb: reading?.icon || "cloud-sun",
     title: option(block, "label") || option(block, "address") || "Weather",
-    description: `${Number(block.options.lat ?? 0)}, ${Number(block.options.lng ?? 0)}`,
+    description: reading
+      ? [`${reading.temperature}${reading.unit ?? "°"}`, reading.summary].filter(Boolean).join(" · ")
+      : `${lat}, ${lng}`,
     inline: block.options.variant === "inline",
   });
+};
 
 const renderArticle = (engine: BlockEngine, block: MarBlock): RenderElement => {
   const o = block.options;
   const articleId = option(block, "articleId");
-  const title = option(block, "title");
+  const resolve = engine.config.resolveArticle;
+  const entry = articleId
+    ? hostData<MarArticleBlockRef>(engine, block.id, `article:${articleId}`, resolve && (() => resolve(articleId)))
+    : undefined;
+  const title = entry?.title ?? option(block, "title");
   if (!articleId && !title) {
     return el("div", leafAttrs(engine, block, "mar-be-card"), [
       renderEmpty(
@@ -1099,20 +1152,22 @@ const renderArticle = (engine: BlockEngine, block: MarBlock): RenderElement => {
       ),
     ]);
   }
-  const url = option(block, "url");
+  const url = entry?.url ?? option(block, "url");
   const links = String(o.links ?? "all");
-  const description = option(block, "description");
+  const description = entry?.description ?? option(block, "description");
   const limit = ARTICLE_TEASER_LIMIT[String(o.teaser ?? "long")];
   const teaser = limit !== undefined && description.length > limit ? `${description.slice(0, limit)}…` : description;
-  const date = new Date(option(block, "date"));
+  const written = entry?.date ?? option(block, "date");
+  const date = new Date(written);
   const meta = [
-    Number.isNaN(date.getTime()) ? option(block, "date") : date.toLocaleDateString(),
-    option(block, "author"),
-    ...(Array.isArray(o.tags) ? (o.tags as string[]) : []),
+    Number.isNaN(date.getTime()) ? written : date.toLocaleDateString(),
+    entry?.author ?? option(block, "author"),
+    ...(entry?.tags ?? (Array.isArray(o.tags) ? (o.tags as string[]) : [])),
   ]
     .filter(Boolean)
     .join(" · ");
-  const image = o.arrange === "none" || o.design === "text" ? "" : option(block, "imageUrl");
+  const image = o.arrange === "none" || o.design === "text" ? "" : entry?.imageUrl ?? option(block, "imageUrl");
+  const open = engine.config.onOpenArticle;
   return el(
     "div",
     leafAttrs(engine, block, "mar-be-card mar-be-article"),
@@ -1131,11 +1186,7 @@ const renderArticle = (engine: BlockEngine, block: MarBlock): RenderElement => {
           : null,
       ]),
     ],
-    {
-      click: () => {
-        if (articleId && !engine.editable.value) engine.config.onOpenArticle?.(articleId);
-      },
-    },
+    articleId && open && !engine.editable.value ? { click: () => open(articleId) } : undefined,
   );
 };
 
@@ -1185,13 +1236,31 @@ const renderLeaf = (engine: BlockEngine, block: MarBlock, state: RenderState): R
   }
 };
 
-const sourceInput = (text: string, placeholder: string, commit: (value: string) => void): RenderElement =>
-  el(
+const sourceInput = (
+  engine: BlockEngine,
+  block: MarBlock,
+  placeholder: string,
+  read: (block: MarBlock) => string,
+  commit: (value: string) => void,
+): RenderElement => {
+  const text = read(block);
+  const held = sourceTurn(engine, block.id, text);
+  return el(
     "textarea",
     { class: "mar-be-source", spellcheck: "false", rows: String(Math.max(1, text.split("\n").length)), placeholder },
     [text],
-    { change: (e: Event) => commit((e.target as HTMLTextAreaElement).value) },
+    {
+      input: (e: Event) => {
+        const value = (e.target as HTMLTextAreaElement).value;
+        held.text = value;
+        commit(value);
+        const stored = engine.doc.value.blocks[block.id];
+        if (stored) held.text = read(stored);
+      },
+    },
+    `source-${held.turn}`,
   );
+};
 
 const renderCode = (engine: BlockEngine, block: MarBlock): RenderElement => {
   if (!engine.editable.value) return renderCodeFallback(block);
@@ -1201,10 +1270,18 @@ const renderCode = (engine: BlockEngine, block: MarBlock): RenderElement => {
     { ...blockAttrs(block, `${blockClass(engine, block.id)} mar-be-code`), contenteditable: "false" },
     [
       el("span", { class: "mar-be-code-language" }, [language]),
-      sourceInput(deltaText(contentOf(block)), "Code", (value) =>
-        engine.dispatch((doc) => ({
-          doc: updateBlock(doc, block.id, (b) => ({ ...b, content: [textOp(value)] })),
-        })),
+      sourceInput(
+        engine,
+        block,
+        "Code",
+        (b) => deltaText(contentOf(b)),
+        (value) =>
+          engine.dispatch(
+            (doc) => ({
+              doc: updateBlock(doc, block.id, (b) => ({ ...b, content: [textOp(value)] })),
+            }),
+            { coalesce: true },
+          ),
       ),
     ],
   );
@@ -1215,7 +1292,19 @@ const renderHtml = (engine: BlockEngine, block: MarBlock): RenderElement => {
   const attrs = { ...blockAttrs(block, `${blockClass(engine, block.id)} mar-be-html`), contenteditable: "false" };
   if (engine.editable.value && (block.options.source === true || !html)) {
     return el("div", attrs, [
-      sourceInput(html, "HTML", (value) => setOption(engine, block.id, (o) => ({ ...o, html: value }))),
+      sourceInput(
+        engine,
+        block,
+        "HTML",
+        (b) => String(b.options.html ?? ""),
+        (value) =>
+          engine.dispatch(
+            (doc) => ({
+              doc: updateBlock(doc, block.id, (b) => ({ ...b, options: { ...b.options, html: value, source: true } })),
+            }),
+            { coalesce: true },
+          ),
+      ),
     ]);
   }
   return el("div", attrs, [el("iframe", { class: "mar-be-html-frame", srcdoc: html, sandbox: "", loading: "lazy" })]);
@@ -1236,7 +1325,8 @@ export const renderBlockNode = (
 
   if (shape === "none" || (shape === "delta" && !isTextKind(block.kind))) {
     if (!engine.editable.value && READONLY_LINK_TYPES.has(block.kind)) {
-      return renderReadonlyBlock(block);
+      const mode = readonlyDisplayOf(block, engine.config.readonlyDisplay);
+      if (mode !== "block") return renderReadonlyBlock(block, mode);
     }
     if (hasView) return view(engine, block, { contenteditable: "false" });
     if (block.kind === "codeBlock") return renderCode(engine, block);
