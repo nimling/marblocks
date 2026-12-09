@@ -20,28 +20,3 @@
   <span class="mar-be-break-rule"></span>
   <span class="mar-be-break-rule"></span>
 </div>
-
-<style>
-  .mar-be-break {
-    display: flex;
-    align-items: center;
-    gap: 0.5em;
-    margin: 1em 0;
-    user-select: none;
-  }
-
-  .mar-be-break-rule {
-    flex: 1;
-    border-top: 1px dashed var(--mar-surface-300);
-  }
-
-  .mar-be-break-avoid .mar-be-break-rule {
-    border-top-style: dotted;
-  }
-
-  @media print {
-    .mar-be-break-rule {
-      display: none;
-    }
-  }
-</style>
