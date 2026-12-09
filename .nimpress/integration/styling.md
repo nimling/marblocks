@@ -88,6 +88,7 @@ The built in overlays of [Overlays](/integration/overlays) carry these classes, 
 | `mar-overlay-tooltip`, `mar-overlay-slashMenu`, `mar-overlay-blockMenu`, `mar-overlay-mentionCard` | One per overlay type |
 | `mar-overlay-fixed` | An overlay mounted through `overlayTo`, positioned against the anchor |
 | `mar-overlay-row` | A row of the slash menu or the block menu |
+| `mar-overlay-row-icon` | The glyph before the title of a row of the slash menu or the block menu |
 | `mar-overlay-row-active` | The row of the slash menu that Enter chooses, or the block menu row that is open |
 | `mar-overlay-row-cursor` | The block menu row the arrow keys reached |
 | `mar-overlay-sub` | The choices or the input under an open block menu row |

@@ -103,7 +103,7 @@ The same regions are render props.
 
 ## Vue props
 
-The reading subset of [Host callbacks](/integration/config) under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolveArticle`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl`, `createAudioSocket` and `resolveRecordingUrl`. These are its own.
+The reading subset of [Host callbacks](/integration/config) under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolveArticle`, `resolvePoll`, `votePoll`, `resolveWeather`, `countdownLabels`, `audioSocketUrl`, `createAudioSocket` and `resolveRecordingUrl`. These are its own.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -114,6 +114,7 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 | `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding so the surface stays live while reading |
 | `headingNumbering` | `{ enabled, startLevel }` | | Automatic heading numbers |
 | `overlayTo` | `string \| HTMLElement` | | Where the built in mention card and tooltips mount, fixed against the anchor. Unset, they mount on their anchor inside the reader. Without effect while the host handles `open-overlay` |
+| `readonlyDisplay` | `"link" \| "block"` | `"link"` | How audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock draw. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
 
 ## Vue events
 
@@ -121,11 +122,11 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 
 ## Svelte props
 
-`value`, `contentType`, `type`, `headingNumbering`, the callbacks `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`, the events `onopenmention`, `onopenpageblock`, `onopenrecording` and `onsectionchange`, and the snippets of the regions above.
+`value`, `contentType`, `type`, `headingNumbering`, the callbacks `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`, the prop `readonlyDisplay`, the events `onopenmention`, `onopenpageblock`, `onopenrecording` and `onsectionchange`, and the snippets of the regions above.
 
 ## React props
 
-`value`, `contentType`, `type`, `engine`, `headingNumbering`, `overlayTo` as in Vue, the collaboration prop `collab`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
+`value`, `contentType`, `type`, `engine`, `headingNumbering`, `overlayTo` and `readonlyDisplay` as in Vue, the collaboration prop `collab`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
 
 ## Section controls
 

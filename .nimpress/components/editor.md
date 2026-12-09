@@ -176,6 +176,8 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `overlayTo` | `string \| HTMLElement` | | Where the built in overlays mount, fixed against the anchor. Unset, they mount on their anchor inside the editor. Without effect while the host handles `open-overlay` |
 | `slashCommands` | `SlashMenu` | the default set | The slash menu as JSON: an array of default titles, block kinds and commands, or `{ include, exclude, add }`. [Host callbacks](/integration/config) shows each form |
 | `blockOptions` | `BlockOptionsSpec` | | `exclude` removes block menu options by title, and `extend(options, { engine, blockIds })` returns the list the menu shows |
+| `readonlyDisplay` | `"link" \| "block"` | `"link"` | How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
+| `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } \| null>` | | The reading the weather card shows when it resolves |
 
 ## Vue events
 
@@ -204,7 +206,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onopenmention` | the reference | A mention was opened |
 | `onsectionchange` | `{ index, count }` | The current section while reading in steps |
 
-The props `overlayTo`, `slashCommands` and `blockOptions` are the same as in Vue. The snippets are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay` and `resolveWeather` are the same as in Vue. The snippets are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## React props and events
 
@@ -220,7 +222,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onSectionChange` | `{ index, count }` | The current section while reading in steps |
 | `onHeadingNumberingChange` | `{ enabled, startLevel }` | The numbering after a change |
 
-The props `overlayTo`, `slashCommands` and `blockOptions` are the same as in Vue. The render props are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay` and `resolveWeather` are the same as in Vue. The render props are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## Exposed
 

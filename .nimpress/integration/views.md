@@ -109,27 +109,37 @@ Every block kind draws from the shared render tree with no view registered, in t
 
 The kinds with a default drawing are `callout`, `toggle`, `section`, `template`, `break`, `image`, `imageGrid`, `countdown`, `poll`, `ratingInput`, `textInput`, `choiceInput`, `tableOfContents`, `meetingNotes`, `video`, `audio`, `pdf`, `embed`, `map`, `file`, `bookmark`, `linkPreview`, `pageBlock`, `article`, `weather`, `codeBlock` and `html`.
 
-1. `codeBlock` is a `textarea` that commits on change in edit mode, and `pre` with `code` in read mode.
+1. `codeBlock` is a `textarea` that commits as the person types and follows undo in edit mode, and `pre` with `code` in read mode.
 
-2. `html` is a sandboxed `iframe` with `srcdoc`. In edit mode a source `textarea` shows while `source` is on or the block is empty.
+2. `html` is a sandboxed `iframe` with `srcdoc`. In edit mode a source `textarea` shows while `source` is on or the block is empty, and it commits as the person types and follows undo.
+
+The default drawings use the bindings the host configures in [Host callbacks](/integration/config). Without a binding the drawing shows the block's own options only and binds no click.
+
+3. `poll` shows the results, the percentages and the vote of the person, from `resolvePoll` and `votePoll`.
+
+4. `bookmark` and `linkPreview` show title, description and image from `resolveLinkPreview`.
+
+5. `article` shows the entry from `resolveArticle`.
+
+6. `weather` shows the reading from `resolveWeather`.
+
+7. `countdown` ticks once a second while it has time left.
+
+### Read mode
+
+`readonlyDisplay` decides how `audio`, `video`, `pdf`, `file`, `bookmark`, `linkPreview`, `embed` and `pageBlock` draw in read mode. Unset, it is `"link"` and each stays a link. `"block"` draws the full drawing, or the view the host registered for the kind. A block whose own `readonlyDisplay` option is set wins over the document, and a block with no source stays a link. The prop exists on the editor and the reader of the Vue, Svelte, React and element entries.
+
+```vue
+<MarBlockReader :model-value="value" readonly-display="block" />
+```
 
 ### Limits
 
-The default drawing is plain and holds no host data. A host that needs more registers a view.
+The default drawing is plain. A host that needs more registers a view.
 
-1. `audio`, `video`, `pdf`, `file`, `bookmark`, `linkPreview`, `embed` and `pageBlock` stay links in read mode.
+1. `tableOfContents` is always inline.
 
-2. `poll` shows the question and the options without results.
-
-3. `bookmark` and `linkPreview` show the host and the url only.
-
-4. `weather` shows the place without a reading.
-
-5. `countdown` does not tick.
-
-6. `tableOfContents` is always inline.
-
-7. The input kinds, `textInput`, `choiceInput` and `ratingInput`, store no value.
+2. The input kinds, `textInput`, `choiceInput` and `ratingInput`, store no value.
 
 ### Views the Svelte reader ships
 

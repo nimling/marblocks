@@ -37,7 +37,7 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
 
 ### Choose the slash commands
 
@@ -62,13 +62,31 @@ An object edits the default set. `include` keeps only the named default titles, 
 }
 ```
 
-A full command is the host's own code and takes `title`, `icon`, `description`, `keywords` and `run({ engine, blockId })`.
+A full command is the host's own code and takes `title`, `icon`, `description`, `keywords`, `requires` and `run({ engine, blockId })`.
 
 ```ts
 const slashCommands = [
   "Heading 1",
   { title: "Today", icon: "calendar", run: ({ engine, blockId }) => insertToday(engine, blockId) },
 ];
+```
+
+### Hold a command back until its binding exists
+
+`requires` on a full command and on a JSON entry names config fields. The slash menu leaves the command out while any named field is not configured, so the menu never offers what would do nothing.
+
+```json
+{ "title": "Vote", "kind": "poll", "icon": "chart", "requires": ["createPoll", "resolvePoll"] }
+```
+
+The default set uses it: Poll requires `createPoll`, Article `searchArticles`, Page `createPageBlock` and Weather `resolveWeather`. Those four are offered only when the host passes their callback.
+
+### Choose how read mode draws linked kinds
+
+`readonlyDisplay` is `"link"` or `"block"`. Omitted, it is `"link"`. It decides, for the whole document, how audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock draw in read mode. [Block views](/integration/views) describes the drawings.
+
+```ts
+const engine = createBlockEditor({ readonlyDisplay: "block" });
 ```
 
 ### Shape the block menu
@@ -143,6 +161,7 @@ A request asks the host to let the person choose something.
 | `votePoll` | `(pollId, optionIndex) => Promise<PollData>` | Casts a vote and returns the tallies |
 | `updatePoll` | `(pollId, patch) => Promise<void>` | Stores an edited question or option list |
 | `resolveCoordinates` | `(address) => Promise<Coordinates \| null>` | Latitude and longitude of an address, for the map block |
+| `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } \| null>` | The reading for the weather block. The weather card shows the reading when it resolves |
 | `resolveRecordingUrl` | `(recId) => string` | The audio url of a recording, for the download option of the recorder block |
 
 ## Values
@@ -159,4 +178,5 @@ A request asks the host to let the person choose something.
 | `audioSocketUrl` | `string` | Socket endpoint of the recorder block |
 | `createAudioSocket` | `() => WebSocket` | Factory for the recorder socket |
 | `countdownLabels` | `CountdownLabels` | Translated unit labels of the countdown block |
+| `readonlyDisplay` | `"link" \| "block"` | How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock for the whole document. Omitted, `"link"`. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
 | `openAsset` | `(assetId) => void` | Opens an asset from a file block |

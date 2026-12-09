@@ -17,7 +17,7 @@ Leave `onOpenOverlay` out. In Vue that means no `@open-overlay` listener. The en
 <MarBlockEditor v-model="value" />
 ```
 
-Each overlay is mounted on its anchor inside the editor frame, so it scrolls with the document. The block menu takes focus. ArrowUp, ArrowDown, Enter and Escape drive it, and a pointer press outside closes it.
+Each overlay is mounted on its anchor inside the editor frame, so it scrolls with the document. The block menu takes focus. ArrowUp, ArrowDown, Enter and Escape drive it, and a pointer press outside closes it. The slash menu and the block menu draw a glyph before each row, in an element with the class `mar-overlay-row-icon`.
 
 ### Mount the built in overlays elsewhere
 
