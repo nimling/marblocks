@@ -107,6 +107,30 @@ export interface SlashCommand {
   run: (ctx: SlashCommandCtx) => void;
 }
 
+export interface SlashCommandSpec {
+  title: string;
+  kind: string;
+  options?: Record<string, unknown>;
+  icon?: string;
+  description?: string;
+  keywords?: string[];
+}
+
+export type SlashEntry = string | SlashCommandSpec | SlashCommand;
+
+export interface SlashMenuSpec {
+  include?: string[];
+  exclude?: string[];
+  add?: SlashEntry[];
+}
+
+export type SlashMenu = SlashEntry[] | SlashMenuSpec;
+
+export interface BlockOptionsSpec {
+  exclude?: string[];
+  extend?: (options: BlockOption[], scope: { engine: BlockEngine; blockIds: string[] }) => BlockOption[];
+}
+
 export interface MentionItem {
   id: string;
   label: string;
@@ -156,6 +180,7 @@ export interface EditorConfig {
   onUpdate?: (value: string) => void;
   onCharDiff?: (delta: number) => void;
   slashCommands?: SlashCommand[];
+  blockOptions?: BlockOptionsSpec;
   searchMentions?: (query: string) => Promise<MentionItem[]>;
   mentionTypes?: string[];
   searchPages?: (query: string) => Promise<PageRef[]>;

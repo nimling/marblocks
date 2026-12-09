@@ -62,5 +62,15 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(host.querySelector("h2.mar-be-text")?.textContent).toBe("Replaced");
   expect(host.querySelector("h1.mar-be-text")).toBeNull();
 
+  await mounted.setValue("| A | B |\n| --- | --- |\n| one | two |");
+  const cell = host.querySelector("td.mar-table-cell") as HTMLElement;
+  cell.click();
+  await settle();
+  const selection = engine().selection.value;
+  expect(selection?.kind === "text" ? selection.head : null).toEqual({
+    blockId: cell.querySelector("p")?.getAttribute("data-block-id"),
+    offset: 3,
+  });
+
   mounted.unmount();
 };

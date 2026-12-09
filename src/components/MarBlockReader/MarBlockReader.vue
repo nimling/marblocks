@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { getCurrentInstance, computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
 import { createMountedEngine, type MountedCollab } from "@/engine/editor";
@@ -38,6 +38,7 @@ const {
   createAudioSocket,
   resolveRecordingUrl,
   headingNumbering,
+  overlayTo,
 } = defineProps<{
   /** Document content as a json MarDocument, or as a string read per contentType. */
   modelValue?: MarDocument | string;
@@ -71,6 +72,8 @@ const {
   resolveRecordingUrl?: (recId: string) => string;
   /** Controls automatic heading numbering. */
   headingNumbering?: MarBlockHeadingNumbering;
+  /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
+  overlayTo?: string | HTMLElement;
 }>();
 
 const emit = defineEmits<{
@@ -97,7 +100,10 @@ defineSlots<{
   }) => unknown;
 }>();
 
+const hostOverlays = !!getCurrentInstance()?.vnode.props?.onOpenOverlay;
+
 const mounted = createMountedEngine({
+  overlayTo,
   engine: hostEngine,
   collab,
   content: modelValue,
@@ -114,7 +120,7 @@ const mounted = createMountedEngine({
   audioSocketUrl,
   createAudioSocket,
   resolveRecordingUrl,
-  onOpenOverlay: (overlay) => emit("open-overlay", overlay),
+  onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
   onNotify: (severity, summary, detail, timeoutMs) =>
     emit("notify", severity, summary, detail, timeoutMs),
@@ -124,6 +130,13 @@ const mounted = createMountedEngine({
   onOpenArticle: (articleId) => emit("open-article", articleId),
 });
 const { engine, binding } = mounted;
+
+watch(
+  () => overlayTo,
+  (value) => {
+    mounted.overlayTo = value;
+  },
+);
 
 const surface = createReaderSurface(engine);
 

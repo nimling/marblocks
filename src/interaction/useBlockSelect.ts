@@ -226,6 +226,13 @@ export const useBlockSelect = (
     return true;
   };
 
+  const onClick = (e: MouseEvent): void => {
+    const cell = e.target instanceof HTMLElement && e.target.classList.contains("mar-table-cell") ? e.target : null;
+    const id = cell ? blockIdOf(cell) : null;
+    const at = id ? textEdge(engine.doc.value, id, 1) : null;
+    if (at) engine.setSelection({ kind: "text", anchor: at, head: at });
+  };
+
   let seen: Selection | null = engine.selection.value;
   const unsubscribe = engine.selection.subscribe(() => {
     const selection = engine.selection.value;
@@ -256,6 +263,7 @@ export const useBlockSelect = (
 
   const unbind = (): void => {
     bound?.removeEventListener("pointerdown", onPointerDown);
+    bound?.removeEventListener("click", onClick);
     bound?.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", onPointerUp);
     document.removeEventListener("selectionchange", onSelectionChange);
@@ -268,6 +276,7 @@ export const useBlockSelect = (
     unbind();
     bound = root;
     root.addEventListener("pointerdown", onPointerDown);
+    root.addEventListener("click", onClick);
     root.addEventListener("pointermove", onPointerMove);
     document.addEventListener("pointerup", onPointerUp);
     document.addEventListener("selectionchange", onSelectionChange);

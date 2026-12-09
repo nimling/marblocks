@@ -92,6 +92,8 @@ export interface MarBlockReaderProps {
   onOpenOverlay?: (overlay: EditorOverlay) => void;
   /** The engine asks the host to close an overlay. */
   onCloseOverlay?: (id: string) => void;
+  /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
+  overlayTo?: string | HTMLElement;
   /** The engine asks the host to show a notice. */
   onNotify?: (severity: "success", summary: string, detail?: string, timeoutMs?: number) => void;
   /** Drawn beside the document column. */
@@ -130,6 +132,7 @@ const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
   audioSocketUrl: props.audioSocketUrl,
   createAudioSocket: props.createAudioSocket,
   resolveRecordingUrl: props.resolveRecordingUrl,
+  overlayTo: props.overlayTo,
   onOpenOverlay: props.onOpenOverlay,
   onCloseOverlay: props.onCloseOverlay,
   onNotify: props.onNotify,

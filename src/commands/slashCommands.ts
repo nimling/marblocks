@@ -1,7 +1,7 @@
-import { getMediaOptions, makeBlock } from "../model/schema";
+import { categoryOf, getMediaOptions, isTextKind, makeBlock } from "../model/schema";
 import { descendantIds } from "../model/tree";
 import type { MarMediaKind } from "../types/media.types";
-import type { SlashCommand, SlashCommandCtx } from "../engine/config";
+import type { SlashCommand, SlashCommandCtx, SlashCommandSpec, SlashEntry, SlashMenu } from "../engine/config";
 import {
   columnsBlock,
   layoutBlock,
@@ -418,3 +418,41 @@ export const marBlockEditorDefaultGroups: {
       .map((c) => c.title),
   },
 ].filter((g) => g.commands.length > 0);
+
+const LIST_KINDS = new Set(["bulletList", "orderedList", "taskList"]);
+
+const commandFrom = (spec: SlashCommandSpec): SlashCommand => ({
+  title: spec.title,
+  icon: spec.icon ?? "",
+  description: spec.description,
+  keywords: spec.keywords,
+  run: ({ engine, blockId }) => {
+    const { kind, options = {} } = spec;
+    if (LIST_KINDS.has(kind)) return wrapInList(engine, blockId, kind as "bulletList" | "orderedList" | "taskList");
+    if (isTextKind(kind)) return turnInto(engine, blockId, kind, options);
+    if (kind === "table") {
+      const made = tableBlock();
+      return placeBlock(engine, blockId, made.block, made.created);
+    }
+    if (categoryOf(kind) === "layout") {
+      const made = layoutBlock(kind);
+      return placeBlock(engine, blockId, { ...made.block, options: { ...made.block.options, ...options } }, made.created);
+    }
+    placeBlock(engine, blockId, makeBlock(kind, options));
+  },
+});
+
+const entryCommand = (entry: SlashEntry): SlashCommand | undefined => {
+  if (typeof entry === "string") return marBlockEditorDefaultCommands.find((c) => c.title === entry);
+  return "run" in entry ? entry : commandFrom(entry);
+};
+
+export const resolveSlashCommands = (menu: SlashMenu | undefined): SlashCommand[] => {
+  if (!menu) return marBlockEditorDefaultCommands;
+  if (Array.isArray(menu)) return menu.map(entryCommand).filter((c): c is SlashCommand => c !== undefined);
+  const { include, exclude = [], add = [] } = menu;
+  const base = include
+    ? include.map((title) => entryCommand(title)).filter((c): c is SlashCommand => c !== undefined)
+    : marBlockEditorDefaultCommands;
+  return [...base.filter((c) => !exclude.includes(c.title)), ...resolveSlashCommands(add)];
+};

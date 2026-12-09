@@ -205,15 +205,19 @@ export const useSuggest = (
     if (!open) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
+      e.stopPropagation();
       state.selectedIndex = wrap(state.selectedIndex + 1);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
+      e.stopPropagation();
       state.selectedIndex = wrap(state.selectedIndex - 1);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      e.stopPropagation();
       choose(state.selectedIndex);
     } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       close();
     }
   };

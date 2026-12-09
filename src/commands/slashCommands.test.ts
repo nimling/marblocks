@@ -3,7 +3,7 @@ import { createBlockEngine } from "../engine/BlockEngine";
 import { makeBlock, makeDocument } from "../model/schema";
 import { withChildIds } from "../model/tree";
 import type { MarBlock, MarDocument } from "../model/types";
-import { marBlockEditorDefaultCommands } from "./slashCommands";
+import { marBlockEditorDefaultCommands, resolveSlashCommands } from "./slashCommands";
 
 const article = marBlockEditorDefaultCommands.find((c) => c.title === "Article")!;
 
@@ -113,5 +113,33 @@ describe("Article slash command", () => {
     const callout = withChildIds(makeBlock("callout"), [first.id, empty.id]);
     const added = runAt(build([callout], [first, empty]), empty.id);
     expect(added.options.links).toBe("more");
+  });
+});
+
+describe("the slash menu from json", () => {
+  it("keeps the defaults when nothing is given", () => {
+    expect(resolveSlashCommands(undefined)).toBe(marBlockEditorDefaultCommands);
+  });
+
+  it("names defaults by title and drops unknown titles", () => {
+    expect(resolveSlashCommands(["Text", "Table", "Nothing"]).map((c) => c.title)).toEqual(["Text", "Table"]);
+  });
+
+  it("includes, excludes and adds", () => {
+    const titles = resolveSlashCommands({
+      include: ["Text", "Heading 1", "Callout"],
+      exclude: ["Heading 1"],
+      add: [{ title: "Warning", kind: "callout", options: { variant: "warn" } }],
+    }).map((c) => c.title);
+    expect(titles).toEqual(["Text", "Callout", "Warning"]);
+  });
+
+  it("places the block a json entry names", () => {
+    const paragraph = makeBlock("paragraph");
+    const engine = createBlockEngine(build([paragraph]), {}, true);
+    const [warning] = resolveSlashCommands([{ title: "Warning", kind: "callout", options: { variant: "warn" } }]);
+    warning?.run({ engine, blockId: paragraph.id });
+    const placed = Object.values(engine.doc.value.blocks).find((b) => b.kind === "callout");
+    expect(placed?.options.variant).toBe("warn");
   });
 });

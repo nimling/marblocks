@@ -102,6 +102,20 @@
                 ]
               }
             },
+            "blockOptions": {
+              "type": "object",
+              "properties": {
+                "exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "extend": {
+                  "tsType": "(options: BlockOption[], scope: { engine: BlockEngine; blockIds: string[] }) => BlockOption[]"
+                }
+              }
+            },
             "searchMentions": {
               "tsType": "(query: string) => Promise<MentionItem[]>"
             },
@@ -306,7 +320,7 @@
       "mock": "mockSentence"
     },
     "slashCommands": {
-      "description": "Replaces the default slash menu command set.",
+      "description": "The slash menu: a list of default command titles, { title, kind, options } entries and commands, or { include, exclude, add }. The default set when omitted.",
       "type": "array",
       "items": {
         "type": "object",
@@ -336,7 +350,24 @@
           "run"
         ]
       },
-      "mock": "mockArray"
+      "mock": "mockArray",
+      "tsType": "SlashEntry[] | SlashMenuSpec"
+    },
+    "blockOptions": {
+      "description": "Removes options from the block menu by title and lets the host add or reorder them.",
+      "type": "object",
+      "properties": {
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extend": {
+          "tsType": "(options: BlockOption[], scope: { engine: BlockEngine; blockIds: string[] }) => BlockOption[]"
+        }
+      },
+      "mock": "mockObject"
     },
     "collab": {
       "description": "Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry.",
@@ -499,6 +530,11 @@
     "dragGhostTo": {
       "description": "Where the drag ghost is mounted, a selector or an element.",
       "default": "body",
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "overlayTo": {
+      "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
       "type": "string",
       "mock": "mockWord"
     },

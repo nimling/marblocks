@@ -24,7 +24,8 @@ import type {
   EditorConfig,
   EditorOverlay,
   OverlayAnchorRect,
-  SlashCommand,
+  SlashMenu,
+  BlockOptionsSpec,
 } from "@/engine/config";
 import type {
   MarContentType,
@@ -76,8 +77,10 @@ export interface MarBlockEditorProps {
   engine?: BlockEngine | null;
   /** Hint text shown on an empty paragraph. */
   placeholder?: string;
-  /** Replaces the default slash menu command set. */
-  slashCommands?: SlashCommand[];
+  /** The slash menu: default command titles, { title, kind, options } entries and commands, or { include, exclude, add }. */
+  slashCommands?: SlashMenu;
+  /** Removes options from the block menu by title and lets the host add or reorder them. */
+  blockOptions?: BlockOptionsSpec;
   /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
   collab?: (engine: BlockEngine) => MountedCollab;
   /** Creates a subpage when the user inserts a page block and returns its reference. */
@@ -143,6 +146,8 @@ export interface MarBlockEditorProps {
   clipboard?: boolean;
   /** Where the drag ghost is mounted, a selector or an element. */
   dragGhostTo?: string | HTMLElement;
+  /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
+  overlayTo?: string | HTMLElement;
   /** The document changed; the value is serialized per contentType. */
   onChange?: (value: string) => void;
   /** The visible section of a stepped document changed. */
@@ -206,6 +211,7 @@ const editorOptions = (props: MarBlockEditorProps): MountedEngineOptions => ({
   type: props.type,
   placeholder: props.placeholder,
   slashCommands: props.slashCommands,
+  blockOptions: props.blockOptions,
   searchMentions: props.searchMentions as EditorConfig["searchMentions"],
   mentionTypes: props.mentionTypes,
   searchPages: props.searchPages as EditorConfig["searchPages"],
@@ -226,6 +232,7 @@ const editorOptions = (props: MarBlockEditorProps): MountedEngineOptions => ({
   requestDate: props.requestDate,
   resolveCoordinates: props.resolveCoordinates,
   resolveRecordingUrl: props.resolveRecordingUrl,
+  overlayTo: props.overlayTo,
   onUpdate: props.onChange,
   onCharDiff: props.onCharDiff,
   onOpenOverlay: props.onOpenOverlay,

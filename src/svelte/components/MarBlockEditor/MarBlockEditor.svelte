@@ -15,7 +15,8 @@
     EditorConfig,
     EditorOverlay,
     OverlayAnchorRect,
-    SlashCommand,
+    SlashMenu,
+    BlockOptionsSpec,
   } from "@/engine/config";
   import type {
     MarContentType,
@@ -53,6 +54,7 @@
     engine: hostEngine,
     placeholder,
     slashCommands,
+    blockOptions,
     collab,
     createPageBlock,
     requestMedia,
@@ -78,6 +80,7 @@
     shortcuts = true,
     clipboard = true,
     dragGhostTo = "body",
+    overlayTo,
     onchange,
     onsectionchange,
     onchardiff,
@@ -109,8 +112,10 @@
     engine?: BlockEngine | null;
     /** Hint text shown on an empty paragraph. */
     placeholder?: string;
-    /** Replaces the default slash menu command set. */
-    slashCommands?: SlashCommand[];
+    /** The slash menu: default command titles, { title, kind, options } entries and commands, or { include, exclude, add }. */
+    slashCommands?: SlashMenu;
+    /** Removes options from the block menu by title and lets the host add or reorder them. */
+    blockOptions?: BlockOptionsSpec;
     /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
     collab?: (engine: BlockEngine) => MountedCollab;
     /** Creates a subpage when the user inserts a page block and returns its reference. */
@@ -161,6 +166,8 @@
     clipboard?: boolean;
     /** Where the drag ghost is mounted, a selector or an element. */
     dragGhostTo?: string | HTMLElement;
+    /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
+    overlayTo?: string | HTMLElement;
     /** Fires with the document serialized per contentType when it changes. */
     onchange?: (value: string) => void;
     /** Fires with the current section index and the section count while reading in steps. */
@@ -227,6 +234,7 @@
     type,
     placeholder,
     slashCommands,
+    blockOptions,
     searchMentions: searchMentions as EditorConfig["searchMentions"],
     mentionTypes,
     searchPages: searchPages as EditorConfig["searchPages"],
@@ -247,6 +255,7 @@
     requestDate,
     resolveCoordinates,
     resolveRecordingUrl,
+    overlayTo,
     onUpdate: onchange,
     onCharDiff: onchardiff,
     onOpenOverlay: onopenoverlay,

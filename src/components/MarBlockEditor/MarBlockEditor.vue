@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { getCurrentInstance, computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
 import { createMountedEngine, type MountedCollab } from "@/engine/editor";
@@ -8,7 +8,8 @@ import type {
   EditorConfig,
   EditorOverlay,
   OverlayAnchorRect,
-  SlashCommand,
+  SlashMenu,
+  BlockOptionsSpec,
 } from "@/engine/config";
 import type {
   MarContentType,
@@ -43,6 +44,7 @@ const {
   engine: hostEngine,
   placeholder,
   slashCommands,
+  blockOptions,
   collab,
   createPageBlock,
   requestMedia,
@@ -68,6 +70,7 @@ const {
   shortcuts = true,
   clipboard = true,
   dragGhostTo = "body",
+  overlayTo,
 } = defineProps<{
   /** Document content as a json MarDocument, or as a string read per contentType. */
   modelValue?: MarDocument | string;
@@ -81,8 +84,10 @@ const {
   engine?: BlockEngine | null;
   /** Hint text shown on an empty paragraph. */
   placeholder?: string;
-  /** Replaces the default slash menu command set. */
-  slashCommands?: SlashCommand[];
+  /** The slash menu: default command titles, { title, kind, options } entries and commands, or { include, exclude, add }. */
+  slashCommands?: SlashMenu;
+  /** Removes options from the block menu by title and lets the host add or reorder them. */
+  blockOptions?: BlockOptionsSpec;
   /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
   collab?: (engine: BlockEngine) => MountedCollab;
   /** Creates a subpage when the user inserts a page block and returns its reference. */
@@ -148,6 +153,8 @@ const {
   clipboard?: boolean;
   /** Where the drag ghost is mounted, a selector or an element. */
   dragGhostTo?: string | HTMLElement;
+  /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
+  overlayTo?: string | HTMLElement;
 }>();
 
 const emit = defineEmits<{
@@ -186,7 +193,10 @@ defineSlots<{
   }) => unknown;
 }>();
 
+const hostOverlays = !!getCurrentInstance()?.vnode.props?.onOpenOverlay;
+
 const mounted = createMountedEngine({
+  overlayTo,
   engine: hostEngine,
   collab,
   content: modelValue,
@@ -195,6 +205,7 @@ const mounted = createMountedEngine({
   type,
   placeholder,
   slashCommands,
+  blockOptions,
   searchMentions: searchMentions as EditorConfig["searchMentions"],
   mentionTypes,
   searchPages: searchPages as EditorConfig["searchPages"],
@@ -220,7 +231,7 @@ const mounted = createMountedEngine({
     emit("change", value);
   },
   onCharDiff: (delta) => emit("char-diff", delta),
-  onOpenOverlay: (overlay) => emit("open-overlay", overlay),
+  onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
   onNotify: (severity, summary, detail, timeoutMs) =>
     emit("notify", severity, summary, detail, timeoutMs),
@@ -233,6 +244,13 @@ const mounted = createMountedEngine({
   onOpenArticle: (articleId) => emit("open-article", articleId),
 });
 const { engine, binding } = mounted;
+
+watch(
+  () => overlayTo,
+  (value) => {
+    mounted.overlayTo = value;
+  },
+);
 
 const surface = createEditorSurface(engine, {
   shortcuts: () => shortcuts,

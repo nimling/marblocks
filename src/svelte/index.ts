@@ -21,7 +21,7 @@ export {
 export { portal } from "./utils/portal";
 export { createBlockEditor, createMountedEngine, type CreateBlockEditorOptions } from "@/engine/editor";
 export { createBlockEngine, type BlockEngine } from "@/engine/BlockEngine";
-export type { EditorConfig, EditorOverlay, SlashCommand } from "@/engine/config";
+export type { BlockOptionsSpec, EditorConfig, EditorOverlay, SlashCommand, SlashCommandSpec, SlashEntry, SlashMenu, SlashMenuSpec } from "@/engine/config";
 export { signal, type Signal } from "@/engine/signal";
 export { marDocumentToHtml } from "@/serialize/htmlSerialize";
 export { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/serialize/markdown";

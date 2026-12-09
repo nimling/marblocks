@@ -91,6 +91,20 @@
                 ]
               }
             },
+            "blockOptions": {
+              "type": "object",
+              "properties": {
+                "exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "extend": {
+                  "tsType": "(options: BlockOption[], scope: { engine: BlockEngine; blockIds: string[] }) => BlockOption[]"
+                }
+              }
+            },
             "searchMentions": {
               "tsType": "(query: string) => Promise<MentionItem[]>"
             },
@@ -384,6 +398,11 @@
         "startLevel"
       ],
       "mock": "mockObject"
+    },
+    "overlayTo": {
+      "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
+      "type": "string",
+      "mock": "mockWord"
     }
   },
   "required": [],

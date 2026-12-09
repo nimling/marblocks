@@ -11,7 +11,9 @@ export const openBlockMenu = (
   anchorEl: HTMLElement,
   onClose?: () => void,
 ): void => {
-  const options = getBlockOptions(engine, blockIds);
+  const spec = engine.config.blockOptions;
+  const own = getBlockOptions(engine, blockIds).filter((option) => !spec?.exclude?.includes(option.title));
+  const options = spec?.extend ? spec.extend(own, { engine, blockIds }) : own;
   if (!options.length) return;
   engine.config.onOpenOverlay?.({
     id: MORE_ID,
