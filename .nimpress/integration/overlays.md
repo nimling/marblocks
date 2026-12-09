@@ -1,15 +1,37 @@
 ---
 title: Overlays
-description: How the engine asks the host modal system to open and close tooltips, mention cards, block menus and the slash menu.
+description: The built in tooltips, mention cards, block menus and slash menu, and how a host modal system opens and closes them instead.
 tags: [overlays, modals, menus, tooltip]
 order: 3
 ---
 
-An overlay is anything that floats above the document: a tooltip, a mention card, a block menu or the slash menu. The engine never mounts one. It calls `onOpenOverlay` with a description, the host opens its own component in its own modal system, and the two talk through the listeners the description carries.
+An overlay is anything that floats above the document: a tooltip, a mention card, a block menu or the slash menu. The engine describes each one and either draws it itself or hands the description to the host. A host that passes no `onOpenOverlay` gets the built in overlays, plain DOM with no framework and no modal system. A host that passes `onOpenOverlay` opens its own component in its own modal system, and the two talk through the listeners the description carries. The Vue, Svelte, React and element editors and the Vue and React readers all follow this rule.
 
 ## Usage
 
-### Open and close overlays
+### Use the built in overlays
+
+Leave `onOpenOverlay` out. In Vue that means no `@open-overlay` listener. The engine draws the tooltip, the slash menu, the block menu and the mention card as elements with the `mar-overlay` classes of [Styling](/integration/styling).
+
+```vue
+<MarBlockEditor v-model="value" />
+```
+
+Each overlay is mounted on its anchor inside the editor frame, so it scrolls with the document. The block menu takes focus. ArrowUp, ArrowDown, Enter and Escape drive it, and a pointer press outside closes it.
+
+### Mount the built in overlays elsewhere
+
+`overlayTo` takes a selector or an element. The built in overlays mount there instead, fixed against the anchor, and follow scroll and resize. Use it to keep the overlays out of the editor frame.
+
+```vue
+<MarBlockEditor v-model="value" overlay-to="#overlays" />
+```
+
+The prop exists on the Vue, Svelte, React and element editors and on the Vue and React readers. A host that handles `onOpenOverlay` itself is unchanged, and `overlayTo` has no effect there.
+
+### Open and close overlays in the host
+
+The host modal route stays the way to draw overlays with the host's own components.
 
 ```ts
 import { createBlockEditor, type EditorOverlay } from "@nimling/marblocks";
@@ -126,4 +148,4 @@ The suggestion list under the caret after `/` or `@`.
 | `on.select` | `(index: number) => void` | Call when a row is chosen |
 | `on["update:selectedIndex"]` | `(index: number) => void` | Call when the pointer moves the active row |
 
-The engine handles the arrow keys, Enter and Escape itself.
+While the menu is open, ArrowUp, ArrowDown, Enter and Escape drive it and never reach the text. The engine handles them itself, in the built in menu and in a host body alike.

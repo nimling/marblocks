@@ -1,11 +1,11 @@
 ---
 title: Styling
-description: The stylesheets of the two framework entries and the css custom properties the host defines for them.
+description: The stylesheets of the four drawing entries, the css custom properties the host defines for them and the classes of the overlays and tables.
 tags: [styling, css, tokens, theme]
 order: 6
 ---
 
-Each framework entry has one stylesheet. The rules carry structure and spacing, and read every color, type size and font from `--mar-*` custom properties. The host defines those properties, so the document follows the theme of the application.
+Each drawing entry has one stylesheet. The rules carry structure and spacing, and read every color, type size and font from `--mar-*` custom properties. The stylesheet opens with light defaults for those properties, and the host defines its own, so the document follows the theme of the application.
 
 ## Usage
 
@@ -19,7 +19,22 @@ import "@nimling/marblocks/dist/style.css";
 import "@nimling/marblocks/dist/svelte/style.css";
 ```
 
+```ts
+import "@nimling/marblocks/dist/react/style.css";
+```
+
+```ts
+import "@nimling/marblocks/dist/element/style.css";
+```
+
+### Set the width
+
+The surface is `width: 100%` with `max-width: var(--mar-block-width, none)`. The surrounding container sets the width, and a document that carries its own `width` sets `--mar-block-width`.
+
 ### Define the properties
+
+The defaults sit under `:where(:root)`, so any declaration of the host on `:root` overrides them and the plain DOM entry is usable on a bare page.
+
 
 ```css
 :root {
@@ -62,3 +77,29 @@ The core sets these on its own elements. A host can override them on `.mar-block
 | `--mar-block-hover-bg`, `--mar-block-selected-bg`, `--mar-block-drop-line` | Hover, selection and drop feedback |
 | `--mar-toc-side-width`, `--mar-toc-side-gutter`, `--mar-toc-side-reserve`, `--mar-toc-scale`, `--mar-toc-depth` | The table of contents |
 | `--mar-page-from`, `--mar-page-count` | Page numbering |
+
+## Overlay classes
+
+The built in overlays of [Overlays](/integration/overlays) carry these classes, so a host restyles them with its own rules.
+
+| Class | Description |
+|---|---|
+| `mar-overlay` | Every built in overlay. `data-side` and `data-align` carry the placement, and `--mar-overlay-offset` the distance from the anchor |
+| `mar-overlay-tooltip`, `mar-overlay-slashMenu`, `mar-overlay-blockMenu`, `mar-overlay-mentionCard` | One per overlay type |
+| `mar-overlay-fixed` | An overlay mounted through `overlayTo`, positioned against the anchor |
+| `mar-overlay-row` | A row of the slash menu or the block menu |
+| `mar-overlay-row-active` | The row of the slash menu that Enter chooses, or the block menu row that is open |
+| `mar-overlay-row-cursor` | The block menu row the arrow keys reached |
+| `mar-overlay-sub` | The choices or the input under an open block menu row |
+| `mar-overlay-input` | The input of a block menu option that takes a value |
+
+## Table classes
+
+A click on the padding of a cell puts the caret in the cell. The column add and remove pair sits on the top border of the row at the column boundary, and the row pair on the left border of the table. Table, row and cell take no block padding and no block radius.
+
+| Class | Description |
+|---|---|
+| `mar-table-wrap` | The frame around a table |
+| `mar-table-cell` | A cell |
+| `mar-table-col-edge`, `mar-table-row-edge` | The column and row boundaries that carry the add and remove pair |
+| `mar-table-edge-ctl`, `mar-table-edge-btn` | The pair and its buttons |

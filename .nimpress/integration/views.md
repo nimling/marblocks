@@ -5,7 +5,7 @@ tags: [views, registry, blocks]
 order: 4
 ---
 
-A block view is the component that draws one block kind. The tree looks the kind up in the view registry and mounts what it finds. A kind without a view draws as its plain element: a code block as `pre`, a title block as editable text.
+A block view is the component that draws one block kind. The tree looks the kind up in the view registry and mounts what it finds. A kind without a registered view draws its [default drawing](#default-drawings) from the shared render tree, and a title block draws as editable text.
 
 ## Usage
 
@@ -103,8 +103,34 @@ The block handle sits beside the hovered block. It lines up with the first line 
 
 `readerContext()` gives a view the document, the host callbacks of the reader and `update` for the options of a block.
 
-## Kinds
+## Default drawings
 
-The Vue entry ships no view. A host registers one per kind it wants drawn richly: `video`, `audio`, `pdf`, `file`, `bookmark`, `linkPreview`, `embed`, `pageBlock`, `article`, `tableOfContents`, `meetingNotes`, `codeBlock`, `titleBlock`, `callout`, `toggle`, `section`, `map`, `weather`, `image`, `html`, `textInput`, `choiceInput`, `ratingInput`, `poll`, `countdown`, `imageGrid`, `template` and `break`.
+Every block kind draws from the shared render tree with no view registered, in the Vue, Svelte, React and element entries alike. A view a host registers with `registerBlockView` still wins over the default for its kind.
 
-The Svelte entry ships views for `callout`, `toggle`, `section`, `break`, `template`, `html`, `image`, `imageGrid`, `tableOfContents`, `ratingInput`, `poll`, `countdown` and `meetingNotes`. A host registers `codeBlock`, `map`, `weather`, `textInput` and `choiceInput`, and can register any shipped kind again to take it over.
+The kinds with a default drawing are `callout`, `toggle`, `section`, `template`, `break`, `image`, `imageGrid`, `countdown`, `poll`, `ratingInput`, `textInput`, `choiceInput`, `tableOfContents`, `meetingNotes`, `video`, `audio`, `pdf`, `embed`, `map`, `file`, `bookmark`, `linkPreview`, `pageBlock`, `article`, `weather`, `codeBlock` and `html`.
+
+1. `codeBlock` is a `textarea` that commits on change in edit mode, and `pre` with `code` in read mode.
+
+2. `html` is a sandboxed `iframe` with `srcdoc`. In edit mode a source `textarea` shows while `source` is on or the block is empty.
+
+### Limits
+
+The default drawing is plain and holds no host data. A host that needs more registers a view.
+
+1. `audio`, `video`, `pdf`, `file`, `bookmark`, `linkPreview`, `embed` and `pageBlock` stay links in read mode.
+
+2. `poll` shows the question and the options without results.
+
+3. `bookmark` and `linkPreview` show the host and the url only.
+
+4. `weather` shows the place without a reading.
+
+5. `countdown` does not tick.
+
+6. `tableOfContents` is always inline.
+
+7. The input kinds, `textInput`, `choiceInput` and `ratingInput`, store no value.
+
+### Views the Svelte reader ships
+
+The Svelte reader also ships views for `callout`, `toggle`, `section`, `break`, `template`, `html`, `image`, `imageGrid`, `tableOfContents`, `ratingInput`, `poll`, `countdown` and `meetingNotes`. A host can register any of them again to take it over.

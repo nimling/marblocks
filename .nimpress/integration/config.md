@@ -39,6 +39,52 @@ const engine = createBlockEditor({
 
 `MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
 
+### Choose the slash commands
+
+`slashCommands` takes JSON. Omitted, the menu shows the default set. Every editor entry takes it under the same name.
+
+An array is the whole menu, in order. An entry is the title of a default command, a block kind to place, or a full command with `run`.
+
+```json
+[
+  "Heading 1",
+  "Bulleted list",
+  { "title": "Warning", "kind": "callout", "options": { "variant": "warning" }, "icon": "info", "description": "A highlighted warning", "keywords": ["note", "alert"] }
+]
+```
+
+An object edits the default set. `include` keeps only the named default titles, `exclude` removes default titles, and `add` appends entries of the same shapes as the array.
+
+```json
+{
+  "exclude": ["Video", "Audio"],
+  "add": [{ "title": "Rule", "kind": "break", "icon": "minus", "keywords": ["line", "divider"] }]
+}
+```
+
+A full command is the host's own code and takes `title`, `icon`, `description`, `keywords` and `run({ engine, blockId })`.
+
+```ts
+const slashCommands = [
+  "Heading 1",
+  { title: "Today", icon: "calendar", run: ({ engine, blockId }) => insertToday(engine, blockId) },
+];
+```
+
+### Shape the block menu
+
+`blockOptions` edits the options of the block menu. `exclude` removes options by title. `extend` receives the options the menu would show and the scope, and returns the list it shows.
+
+```ts
+const blockOptions = {
+  exclude: ["Delete"],
+  extend: (options, { engine, blockIds }) => [
+    ...options,
+    { title: "Share", icon: "link", run: () => share(engine, blockIds) },
+  ],
+};
+```
+
 ### Read and watch the engine signals
 
 `engine.doc`, `engine.selection`, `engine.editable` and `engine.numbering` are signals, and the engine is framework free. `.value` reads and writes a signal, `subscribe(listener)` returns the function that unsubscribes, and `version` counts the changes.
@@ -106,7 +152,9 @@ A request asks the host to let the person choose something.
 | `contentType` | `"json" \| "html" \| "markdown"` | How a string value is read and emitted |
 | `type` | `"document" \| "template"` | A template sets the edit modes and a document enforces them |
 | `placeholder` | `string` | Hint on an empty paragraph |
-| `slashCommands` | `SlashCommand[]` | The command set of the slash menu |
+| `slashCommands` | `SlashMenu` | The command set of the slash menu, as an array of entries or an object with `include`, `exclude` and `add`. Omitted, the default set |
+| `blockOptions` | `BlockOptionsSpec` | `exclude` removes block menu options by title, and `extend(options, { engine, blockIds })` returns the list the menu shows |
+| `overlayTo` | `string \| HTMLElement` | A selector or an element where the built in overlays mount, as [Overlays](/integration/overlays) describes |
 | `mentionTypes` | `string[]` | The mention types the host opens. A mention of any other type stays inert |
 | `audioSocketUrl` | `string` | Socket endpoint of the recorder block |
 | `createAudioSocket` | `() => WebSocket` | Factory for the recorder socket |

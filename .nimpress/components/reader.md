@@ -113,6 +113,7 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 | `engine` | `BlockEngine` | | An engine the host created. The reader then creates none |
 | `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding so the surface stays live while reading |
 | `headingNumbering` | `{ enabled, startLevel }` | | Automatic heading numbers |
+| `overlayTo` | `string \| HTMLElement` | | Where the built in mention card and tooltips mount, fixed against the anchor. Unset, they mount on their anchor inside the reader. Without effect while the host handles `open-overlay` |
 
 ## Vue events
 
@@ -124,7 +125,7 @@ The reading subset of [Host callbacks](/integration/config) under the same names
 
 ## React props
 
-`value`, `contentType`, `type`, `engine`, `headingNumbering`, the collaboration prop `collab`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
+`value`, `contentType`, `type`, `engine`, `headingNumbering`, `overlayTo` as in Vue, the collaboration prop `collab`, the reading callbacks of [Host callbacks](/integration/config) under the same names, the events `onOpenMention`, `onOpenArticle`, `onOpenPageBlock`, `onOpenRecording`, `onSectionChange`, `onOpenOverlay`, `onCloseOverlay` and `onNotify`, and the render props of the regions above.
 
 ## Section controls
 

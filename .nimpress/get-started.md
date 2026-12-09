@@ -1,11 +1,11 @@
 ---
 title: Get started
-description: Install marblocks, pick an entry and mount a first document in Vue, Svelte or React.
-tags: [install, vue, svelte, react, core]
+description: Install marblocks, pick an entry and mount a first document in Vue, Svelte, React or a plain page.
+tags: [install, vue, svelte, react, element, core]
 order: 1
 ---
 
-marblocks is a block document engine published as `@nimling/marblocks`. It has five entries: Vue at the package root, Svelte at `/svelte`, React at `/react`, the framework free core at `/core` and the Yjs binding at `/collab`. The editor and the reader exist in Vue, Svelte and React on one shared engine.
+marblocks is a block document engine published as `@nimling/marblocks`. It has six entries: Vue at the package root, Svelte at `/svelte`, React at `/react`, plain DOM at `/element`, the framework free core at `/core` and the Yjs binding at `/collab`. The editor and the reader exist in Vue, Svelte, React and plain DOM on one shared engine.
 
 ## Install
 
@@ -66,6 +66,25 @@ export function Editor() {
   return <MarBlockEditor value={value} contentType="markdown" onChange={setValue} />;
 }
 ```
+
+### Edit a document in a plain page
+
+The element entry needs no framework, no tokens and no overlay wiring. Its stylesheet carries light defaults for the `--mar-*` properties, and the slash menu, the block menu, mention cards and tooltips are drawn by the entry itself. A bare page works as it stands.
+
+```html
+<link rel="stylesheet" href="/node_modules/@nimling/marblocks/dist/element/style.css" />
+<div id="editor"></div>
+<script type="module">
+  import { mountBlockEditor } from "@nimling/marblocks/element";
+
+  mountBlockEditor(document.getElementById("editor"), {
+    value: "# Hello\n\nA first paragraph.",
+    contentType: "markdown",
+  });
+</script>
+```
+
+[Plain DOM](/components/element) lists the options and the handle.
 
 ### Read a document in Vue
 
@@ -135,4 +154,4 @@ Svelte and React pass the same function as `collab`.
 
 ## Customization
 
-The core draws plain elements until the host registers its own. The components are [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader). Continue with the integration points: [Host callbacks](/integration/config), [Events](/integration/events), [Overlays](/integration/overlays), [Block views](/integration/views), [Block parts](/integration/parts) and [Styling](/integration/styling).
+Every block kind draws by default and every overlay is built in until the host registers its own. The components are [MarBlockEditor](/components/editor) and [MarBlockReader](/components/reader). Continue with the integration points: [Host callbacks](/integration/config), [Events](/integration/events), [Overlays](/integration/overlays), [Block views](/integration/views), [Block parts](/integration/parts) and [Styling](/integration/styling).

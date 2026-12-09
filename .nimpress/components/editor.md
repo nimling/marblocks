@@ -51,9 +51,17 @@ export function Editor() {
 }
 ```
 
+### Use the built in overlays
+
+The slash menu, the block menu, mention cards and tooltips are drawn by the editor itself when the host handles no overlay event. `overlayTo` mounts them in a selector or an element of the host instead, as [Overlays](/integration/overlays) describes.
+
+```vue
+<MarBlockEditor v-model="value" overlay-to="#overlays" />
+```
+
 ### Answer the overlays
 
-The slash menu, the block menu, mention cards and tooltips are overlays the host opens. The editor emits them, as [Overlays](/integration/overlays) describes.
+A host that wants its own components for the overlays handles the events. The editor emits them, as [Overlays](/integration/overlays) describes.
 
 ```vue
 <MarBlockEditor
@@ -165,6 +173,9 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `shortcuts` | `boolean` | `true` | Whether the surface handles block selection, undo, redo, move and mark shortcuts |
 | `clipboard` | `boolean` | `true` | Whether the surface copies as Markdown and converts pasted Markdown into blocks |
 | `dragGhostTo` | `string \| HTMLElement` | `"body"` | Where the drag ghost is mounted |
+| `overlayTo` | `string \| HTMLElement` | | Where the built in overlays mount, fixed against the anchor. Unset, they mount on their anchor inside the editor. Without effect while the host handles `open-overlay` |
+| `slashCommands` | `SlashMenu` | the default set | The slash menu as JSON: an array of default titles, block kinds and commands, or `{ include, exclude, add }`. [Host callbacks](/integration/config) shows each form |
+| `blockOptions` | `BlockOptionsSpec` | | `exclude` removes block menu options by title, and `extend(options, { engine, blockIds })` returns the list the menu shows |
 
 ## Vue events
 
@@ -193,7 +204,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onopenmention` | the reference | A mention was opened |
 | `onsectionchange` | `{ index, count }` | The current section while reading in steps |
 
-The snippets are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands` and `blockOptions` are the same as in Vue. The snippets are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## React props and events
 
@@ -209,7 +220,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onSectionChange` | `{ index, count }` | The current section while reading in steps |
 | `onHeadingNumberingChange` | `{ enabled, startLevel }` | The numbering after a change |
 
-The render props are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands` and `blockOptions` are the same as in Vue. The render props are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## Exposed
 
@@ -218,6 +229,10 @@ Vue exposes `engine`, `getMarkdown()`, `getHTML()`, `startExternalDrag(event, { 
 Svelte exposes `getEngine()`, `getMarkdown()`, `getHTML()`, `startExternalDrag` and the section functions.
 
 React exposes the same through the ref: `engine`, `getMarkdown`, `getHTML`, `startExternalDrag` and the section controls.
+
+## Tables
+
+A click on the padding of a cell puts the caret in the cell. The column add and remove pair sits on the top border of the row at the column boundary, and the row pair on the left border of the table. Table, row and cell take no block padding and no block radius. The classes are in [Styling](/integration/styling).
 
 ## Layout
 

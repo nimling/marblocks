@@ -25,6 +25,8 @@ The element entry mounts the block editor and the block reader into any DOM node
 </script>
 ```
 
+The stylesheet carries light defaults for every `--mar-*` property it reads, so the page needs no tokens. Without `onOpenOverlay`, the slash menu, the block menu, the mention card and the tooltips are drawn by the entry itself, as [Overlays](/integration/overlays) describes. The entry needs no overlay wiring.
+
 ### Read a document
 
 `mountBlockReader` draws a document for reading and takes the same options.
@@ -51,6 +53,9 @@ Both functions take a target element and one options object. The host callbacks 
 | `shortcuts` | Whether the surface handles block selection, undo, redo, move and mark shortcuts |
 | `clipboard` | Whether the surface copies as Markdown and converts pasted Markdown into blocks |
 | `dragGhostTo` | Where the drag ghost is mounted |
+| `overlayTo` | A selector or an element where the built in overlays mount, fixed against the anchor. Unset, they mount on their anchor inside the editor. Without effect while `onOpenOverlay` is set |
+| `slashCommands` | The slash menu as JSON: an array of default titles, block kinds and commands, or `{ include, exclude, add }`. [Host callbacks](/integration/config) shows each form. Omitted, the default set |
+| `blockOptions` | `exclude` removes block menu options by title, and `extend(options, { engine, blockIds })` returns the list the menu shows |
 | `headingNumbering` | Automatic heading numbers, as `{ enabled, startLevel }` |
 | `onChange` | Called with the document after each change |
 | `onSectionChange` | Called with `{ index, count }` while reading in steps |
