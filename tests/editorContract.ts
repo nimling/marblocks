@@ -116,9 +116,12 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(units()).not.toBe(before);
 
   await mounted.setMode("read");
-  for (let i = 0; i < 50 && !(host.querySelector(".mar-be-poll") && host.querySelector(".mar-be-countdown")); i += 1) {
-    await settle();
-  }
+  await until(
+    () =>
+      !!host.querySelector(".mar-be-poll") &&
+      !!host.querySelector(".mar-be-countdown") &&
+      !!host.querySelector(`[data-block-id="${weather.id}"]`)?.textContent?.includes("°"),
+  );
   expect(host.querySelector(".mar-be-poll"), "poll in read mode").not.toBeNull();
   expect(host.querySelector(".mar-be-countdown"), "countdown in read mode").not.toBeNull();
   expect(host.querySelector(`[data-block-id="${video.id}"] video`), "video in read mode").not.toBeNull();
