@@ -26,6 +26,10 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   const { host, engine, changes, settle } = mounted;
   await settle();
 
+  const until = async (ready: () => boolean): Promise<void> => {
+    for (let i = 0; i < 100 && !ready(); i += 1) await settle();
+  };
+
   const surface = host.querySelector(".mar-block-surface");
   expect(surface, "surface").not.toBeNull();
   const heading = host.querySelector("h1.mar-be-text");
@@ -87,7 +91,7 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(engine().getMarkdown()).toContain("let a = 2");
   expect(host.querySelector("textarea.mar-be-source")).toBe(source);
   engine().undo();
-  await settle();
+  await until(() => host.querySelector<HTMLTextAreaElement>("textarea.mar-be-source")?.value === "let a = 1");
   expect(host.querySelector<HTMLTextAreaElement>("textarea.mar-be-source")?.value).toBe("let a = 1");
 
   const weather = makeBlock("weather", { label: "Oslo" });
@@ -99,8 +103,7 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
     for (const block of [weather, poll, video, countdown]) next = insertBlock(next, block, null, next.root.length);
     return { doc: next };
   });
-  await settle();
-  await settle();
+  await until(() => !!host.querySelector(".mar-be-poll-option-pct") && !!host.querySelector(`[data-block-id="${weather.id}"]`)?.textContent?.includes("°"));
   expect(host.querySelector(`[data-block-id="${weather.id}"]`)?.textContent).toContain("7°C · Clear");
   expect(host.querySelector(".mar-be-poll-option-pct")?.textContent).toBe("75%");
   expect(host.querySelector(".mar-be-poll-option-picked")?.textContent).toContain("Soup");
@@ -109,7 +112,7 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   const before = units();
   expect(before).not.toBe("");
   await new Promise((resolve) => setTimeout(resolve, 2100));
-  await settle();
+  await until(() => units() !== before);
   expect(units()).not.toBe(before);
 
   await mounted.setMode("read");
