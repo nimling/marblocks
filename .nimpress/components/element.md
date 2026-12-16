@@ -58,6 +58,8 @@ Both functions take a target element and one options object. The host callbacks 
 | `blockOptions` | `exclude` removes block menu options by title, and `extend(options, { engine, blockIds })` returns the list the menu shows |
 | `readonlyDisplay` | `link` or `block`. How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock. Omitted, `link`. `block` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
 | `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } or null>`, the reading the weather card shows when it resolves |
+| `guards` | What a block may be hidden behind, as `{ id, label, description? }`. The block menu offers them, and a guarded block draws a small mark at its end whose hover shows the label |
+| `requestGuard` | `() => Promise<MarBlockGuard or null>`, asks the host for a new guard from the block menu |
 | `headingNumbering` | Automatic heading numbers, as `{ enabled, startLevel }` |
 | `onChange` | Called with the document after each change |
 | `onSectionChange` | Called with `{ index, count }` while reading in steps |

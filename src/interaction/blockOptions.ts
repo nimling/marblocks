@@ -16,6 +16,7 @@ import { deltaText } from "../model/delta";
 import { setBlockKind } from "../ops/blocks";
 import { setListType } from "../ops/lists";
 import type { OverlayAnchorRect } from "../engine/config";
+import { blockGuard, guardOf } from "../render/nodeProps";
 
 export interface BlockOptionChoice {
   title: string;
@@ -532,6 +533,43 @@ export const getBlockOptions = (
     options.push(
       pick("Edit mode", "lock", editModes, common((b) => b.edit) ?? "", (v) => setRecord({ edit: v as EditMode }), (v) => editModeLabel[v] ?? v, EDIT_MODE_META),
     );
+  }
+  const { guards, requestGuard } = engine.config;
+  if (guards || requestGuard) {
+    const current = common(guardOf);
+    const held = current ? blockGuard(block, guards) : null;
+    const known = (guards ?? []).some((guard) => guard.id === current);
+    const setGuard = (id: string): void =>
+      updateAll((b) => {
+        const { guard: _guard, ...rest } = b.options;
+        return { ...b, options: id ? { ...rest, guard: id } : rest };
+      });
+    options.push({
+      title: "Hide behind",
+      icon: "lock",
+      description: current === null ? "" : held ? held.label : "Not hidden",
+      choices: [
+        { title: "Not hidden", icon: "unlock", active: current === "", run: () => setGuard("") },
+        ...(guards ?? []).map((guard) => ({
+          title: guard.label,
+          icon: "lock",
+          description: guard.description,
+          active: current === guard.id,
+          run: () => setGuard(guard.id),
+        })),
+        ...(held && !known ? [{ title: held.label, icon: "lock", active: true, run: () => setGuard(held.id) }] : []),
+        ...(requestGuard
+          ? [{
+              title: "New guard",
+              icon: "plus",
+              run: () =>
+                void requestGuard().then((guard) => {
+                  if (guard) setGuard(guard.id);
+                }),
+            }]
+          : []),
+      ],
+    });
   }
   for (const option of options) option.shared = true;
   const sharedCount = options.length;

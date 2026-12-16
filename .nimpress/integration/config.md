@@ -37,7 +37,7 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `guards`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
 
 ### Choose the slash commands
 
@@ -103,6 +103,23 @@ const blockOptions = {
 };
 ```
 
+### Hide a block behind a guard
+
+`guards` lists what a block may be hidden behind, each as `{ id, label, description? }`. With `guards` or `requestGuard` set, the block menu offers Hide behind: Not hidden, each guard, and New guard when `requestGuard` is set. The chosen guard is kept as the `guard` option of each selected block, its id only. A guarded block draws a small mark at its end, in the editor and in the reader, and hovering the mark shows the label of its guard. A guard id with no entry in `guards` shows the id. What a guard means is the host's: marblocks draws the mark and keeps the id, and hides nothing itself.
+
+```ts
+const engine = createBlockEditor({
+  guards: [{ id: "elders", label: "Elders" }],
+  requestGuard: async () => {
+    const guard = await createGuard();
+    guards.push(guard);
+    return guard;
+  },
+});
+```
+
+`requestGuard` adds the new guard to `guards` before it resolves, so the mark shows its label.
+
 ### Read and watch the engine signals
 
 `engine.doc`, `engine.selection`, `engine.editable` and `engine.numbering` are signals, and the engine is framework free. `.value` reads and writes a signal, `subscribe(listener)` returns the function that unsubscribes, and `version` counts the changes.
@@ -142,6 +159,7 @@ A request asks the host to let the person choose something.
 | `uploadFile` | `(file, documentId?) => Promise<AssetRef>` | Stores a dropped or pasted file and resolves to its asset |
 | `createPageBlock` | `(name) => Promise<PageRef \| null>` | Creates a page when a page block is inserted |
 | `createPoll` | `(question, options) => Promise<PollRef \| null>` | Creates the poll behind a poll block |
+| `requestGuard` | `() => Promise<MarBlockGuard \| null>` | Asks the host for a new guard from the block menu. The selected blocks take it. Resolves to `null` on cancel |
 
 ## Searches
 
@@ -179,4 +197,5 @@ A request asks the host to let the person choose something.
 | `createAudioSocket` | `() => WebSocket` | Factory for the recorder socket |
 | `countdownLabels` | `CountdownLabels` | Translated unit labels of the countdown block |
 | `readonlyDisplay` | `"link" \| "block"` | How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock for the whole document. Omitted, `"link"`. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
+| `guards` | `MarBlockGuard[]` | What a block may be hidden behind, as `{ id, label, description? }`. The block menu offers them and a guarded block draws a small mark whose hover shows the label |
 | `openAsset` | `(assetId) => void` | Opens an asset from a file block |

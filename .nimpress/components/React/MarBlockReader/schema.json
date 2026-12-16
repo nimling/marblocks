@@ -227,6 +227,30 @@
             },
             "onOpenArticle": {
               "tsType": "(articleId: string) => void"
+            },
+            "guards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ]
+              }
+            },
+            "requestGuard": {
+              "tsType": "() => Promise<MarBlockGuard | null>"
             }
           }
         },
@@ -432,6 +456,29 @@
       "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
       "type": "string",
       "mock": "mockWord"
+    },
+    "guards": {
+      "description": "The guards a block may be hidden behind, each drawn on a guarded block as a small mark whose hover shows its label.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "mock": "mockArray"
     }
   },
   "required": [],

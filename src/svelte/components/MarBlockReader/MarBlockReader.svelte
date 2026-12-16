@@ -11,6 +11,7 @@
   import { marDocumentFromContent } from "@/serialize/json";
   import { mentionDeclared } from "@/serialize/htmlSerialize";
   import type {
+    MarBlockGuard,
     MarBlockHeadingNumbering,
     MarBlockLinkPreview,
     MarCountdownLabels,
@@ -36,6 +37,7 @@
     createAudioSocket,
     resolveWeather,
     readonlyDisplay,
+    guards,
     headingNumbering,
     onopenpageblock,
     onopenmention,
@@ -79,6 +81,8 @@
     resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
     /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
     readonlyDisplay?: "link" | "block";
+    /** The guards a block may be hidden behind, each drawn on a guarded block as a small mark whose hover shows its label. */
+    guards?: MarBlockGuard[];
     /** Controls automatic heading numbering. */
     headingNumbering?: MarBlockHeadingNumbering;
     /** Fires with the asset id when a page block is opened. */
@@ -131,6 +135,7 @@
     resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
     resolveWeather,
     readonlyDisplay,
+    guards,
     onOpenPageBlock: onopenpageblock,
   });
 
@@ -179,6 +184,9 @@
     },
     get readonlyDisplay() {
       return readonlyDisplay;
+    },
+    get guards() {
+      return guards;
     },
     openMention: (mention) => {
       if (!mentionDeclared(mention.type, mentionTypes)) return;

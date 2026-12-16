@@ -37,6 +37,7 @@ import { documentView } from "@/render/documentView";
 import { createEditorSurface } from "@/interaction/editorSurface";
 import type {
   MarBlockAssetRef,
+  MarBlockGuard,
   MarBlockLinkPreview,
   MarBlockMention,
   MarBlockHeadingNumbering,
@@ -144,6 +145,10 @@ export interface MarBlockEditorProps {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
+  /** The guards a block may be hidden behind: the block menu offers them, and a guarded block draws a small mark whose hover shows its label. */
+  guards?: MarBlockGuard[];
+  /** Asks the host for a new guard from the block menu and returns it; null when the person cancels. */
+  requestGuard?: () => Promise<MarBlockGuard | null>;
   /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
   shortcuts?: boolean;
   /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -238,6 +243,8 @@ const editorOptions = (props: MarBlockEditorProps): MountedEngineOptions => ({
   resolveRecordingUrl: props.resolveRecordingUrl,
   resolveWeather: props.resolveWeather,
   readonlyDisplay: props.readonlyDisplay,
+  guards: props.guards,
+  requestGuard: props.requestGuard,
   overlayTo: props.overlayTo,
   onUpdate: props.onChange,
   onCharDiff: props.onCharDiff,

@@ -213,6 +213,30 @@
                 "block"
               ]
             },
+            "guards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ]
+              }
+            },
+            "requestGuard": {
+              "tsType": "() => Promise<MarBlockGuard | null>"
+            },
             "onOpenOverlay": {
               "tsType": "(overlay: EditorOverlay) => void"
             },
@@ -545,6 +569,34 @@
         "block"
       ],
       "mock": "mockOption"
+    },
+    "guards": {
+      "description": "The guards a block may be hidden behind: the block menu offers them, and a guarded block draws a small mark whose hover shows its label.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "mock": "mockArray"
+    },
+    "requestGuard": {
+      "description": "Asks the host for a new guard from the block menu and returns it; null when the person cancels.",
+      "tsType": "() => Promise<MarBlockGuard | null>",
+      "mock": "mockEvent"
     },
     "shortcuts": {
       "description": "Whether the surface handles the block shortcuts: selection, undo, redo, move and marks.",

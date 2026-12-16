@@ -40,6 +40,9 @@
   --mar-purple-500: #a855f7;
   --mar-purple-600: #9333ea;
   --mar-danger-color: var(--mar-red-500);
+  --mar-guard-color: var(--mar-red-500);
+  --mar-guard-size: 0.3125em;
+  --mar-guard-offset: 0.5em;
   --mar-text-color: var(--mar-surface-900);
   --mar-text-muted-color: var(--mar-surface-500);
   --mar-content-border-color: var(--mar-surface-200);
@@ -1639,6 +1642,26 @@
 }
 
 .mar-heading-wrap { position: relative; }
+
+.mar-be-guarded { position: relative; }
+
+.mar-be-guard {
+  position: absolute;
+  inset-block-start: 0.5em;
+  inset-inline-end: calc(-1 * var(--mar-guard-offset));
+  width: var(--mar-guard-size);
+  height: var(--mar-guard-size);
+  border-radius: 50%;
+  background: var(--mar-guard-color);
+  cursor: help;
+  user-select: none;
+}
+
+.mar-be-guard::before {
+  content: "";
+  position: absolute;
+  inset: -0.375em;
+}
 
 .mar-block-editor-content .mar-heading-toggle {
   position: absolute;
