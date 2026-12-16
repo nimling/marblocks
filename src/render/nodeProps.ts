@@ -1,6 +1,7 @@
 import type { BlockId, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { specByType } from "../serialize/domSpec";
+import type { MarBlockGuard } from "../types/marBlockEditor.types";
 
 export const blockTag = (block: MarBlock): string => {
   if (block.kind === "heading") return `h${Number(block.options.level) || 1}`;
@@ -42,6 +43,22 @@ export const blockAttrs = (
   }
   return out;
 };
+
+export const guardOf = (block: MarBlock): string =>
+  typeof block.options.guard === "string" ? block.options.guard : "";
+
+export const blockGuard = (
+  block: MarBlock,
+  guards: MarBlockGuard[] | undefined,
+): MarBlockGuard | null => {
+  const id = guardOf(block);
+  if (!id) return null;
+  return guards?.find((guard) => guard.id === id) ?? { id, label: id };
+};
+
+export const GUARD_INSIDE_TAGS = new Set(["li", "td", "th"]);
+
+export const GUARD_SKIPPED_TAGS = new Set(["tr", "thead", "tbody", "tfoot"]);
 
 export interface HeadingNumbering {
   enabled: boolean;

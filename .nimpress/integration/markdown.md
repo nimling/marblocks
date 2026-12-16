@@ -43,6 +43,8 @@ Three pieces of syntax carry data the document model stores.
 | `:---`, `:---:` and `---:` in the delimiter row | `align` on the table cell | Each cell keeps the alignment of its column |
 | `## Heading {#id}` | `anchor` on the heading | The anchor is drawn as the element id |
 
+A block's `guard` option, like every option, is written in the JSON of its marblocks fence. A block written as regular Markdown keeps no options, so its guard is kept in the json content only.
+
 ## marked
 
 marked reads GitHub flavoured Markdown, which the sections above cover. Emoji shortcodes are read when the host passes a map.

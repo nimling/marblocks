@@ -71,3 +71,9 @@ export interface MarBlockHeadingNumbering {
   enabled: boolean;
   startLevel: number;
 }
+
+export interface MarBlockGuard {
+  id: string;
+  label: string;
+  description?: string;
+}

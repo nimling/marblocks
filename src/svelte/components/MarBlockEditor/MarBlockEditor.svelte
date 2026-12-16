@@ -28,6 +28,7 @@
   import { createEditorSurface } from "@/interaction/editorSurface";
   import type {
     MarBlockAssetRef,
+    MarBlockGuard,
     MarBlockLinkPreview,
     MarBlockMention,
     MarBlockHeadingNumbering,
@@ -79,6 +80,8 @@
     resolveRecordingUrl,
     resolveWeather,
     readonlyDisplay,
+    guards,
+    requestGuard,
     shortcuts = true,
     clipboard = true,
     dragGhostTo = "body",
@@ -166,6 +169,10 @@
     resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
     /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
     readonlyDisplay?: "link" | "block";
+    /** The guards a block may be hidden behind: the block menu offers them, and a guarded block draws a small mark whose hover shows its label. */
+    guards?: MarBlockGuard[];
+    /** Asks the host for a new guard from the block menu and returns it; null when the person cancels. */
+    requestGuard?: () => Promise<MarBlockGuard | null>;
     /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
     shortcuts?: boolean;
     /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -263,6 +270,8 @@
     resolveRecordingUrl,
     resolveWeather,
     readonlyDisplay,
+    guards,
+    requestGuard,
     overlayTo,
     onUpdate: onchange,
     onCharDiff: onchardiff,
@@ -366,6 +375,7 @@
     {createAudioSocket}
     {resolveWeather}
     {readonlyDisplay}
+    {guards}
     headingNumbering={engine.numbering.value}
     {onopenpageblock}
     {onopenmention}

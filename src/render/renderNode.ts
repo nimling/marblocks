@@ -2,7 +2,7 @@ import type { BlockId, Delta, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { EditorConfig, PollData } from "../engine/config";
 import { countdownDrawn, hostData, putHostData, sourceTurn } from "../engine/hostData";
-import type { MarArticleBlockRef } from "../types/marBlockEditor.types";
+import type { MarArticleBlockRef, MarBlockGuard } from "../types/marBlockEditor.types";
 import { ARTICLE_TEASER_LIMIT, contentShapeOf, isTextKind } from "../model/schema";
 import { childIds, updateBlock, removeBlock, locate } from "../model/tree";
 import { deltaText, textOp } from "../model/delta";
@@ -11,6 +11,9 @@ import {
   blockTag,
   blockAttrs,
   blockClass,
+  blockGuard,
+  GUARD_INSIDE_TAGS,
+  GUARD_SKIPPED_TAGS,
   headingMeta,
   isBlockSelected,
   READONLY_LINK_TYPES,
@@ -1315,7 +1318,7 @@ export const blockChildren = (block: MarBlock): RenderNode =>
     ? { type: "text", key: block.id, block }
     : { type: "tree", ids: childIds(block) };
 
-export const renderBlockNode = (
+export const drawBlockNode = (
   engine: BlockEngine,
   block: MarBlock,
   state: RenderState,
@@ -1482,6 +1485,41 @@ export const renderBlockNode = (
     );
   }
   return el(blockTag(block), blockAttrs(block, blockClass(engine, block.id)), [childTree]);
+};
+
+export const guardMark = (guard: MarBlockGuard): RenderElement =>
+  el(
+    "span",
+    {
+      class: "mar-be-guard",
+      contenteditable: "false",
+      role: "img",
+      title: guard.label,
+      "aria-label": guard.label,
+      "data-guard": guard.id,
+    },
+    [],
+    undefined,
+    "guard",
+  );
+
+export const renderBlockNode = (
+  engine: BlockEngine,
+  block: MarBlock,
+  state: RenderState,
+): RenderNode => {
+  const node = drawBlockNode(engine, block, state);
+  const guard = blockGuard(block, engine.config.guards);
+  if (!guard) return node;
+  if (node.type === "element" && GUARD_SKIPPED_TAGS.has(node.tag)) return node;
+  if (node.type === "element" && GUARD_INSIDE_TAGS.has(node.tag)) {
+    return {
+      ...node,
+      attrs: { ...node.attrs, class: `${node.attrs?.class ?? ""} mar-be-guarded`.trim() },
+      children: [...(node.children ?? []), guardMark(guard)],
+    };
+  }
+  return el("div", { class: "mar-be-guarded" }, [node, guardMark(guard)]);
 };
 
 export const renderBlockTree = (

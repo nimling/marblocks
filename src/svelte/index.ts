@@ -32,6 +32,7 @@ export type {
   MarDocumentType,
 } from "@/model/types";
 export type {
+  MarBlockGuard,
   MarBlockHeadingNumbering,
   MarBlockLinkPreview,
   MarCountdownLabels,

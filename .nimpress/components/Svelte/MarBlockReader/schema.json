@@ -104,6 +104,29 @@
       ],
       "mock": "mockOption"
     },
+    "guards": {
+      "description": "The guards a block may be hidden behind, each drawn on a guarded block as a small mark whose hover shows its label.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "mock": "mockArray"
+    },
     "headingNumbering": {
       "description": "Controls automatic heading numbering.",
       "type": "object",

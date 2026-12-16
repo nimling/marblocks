@@ -3,6 +3,7 @@ import type { BlockEngine } from "@/engine/BlockEngine";
 import { makeBlock } from "@/model/schema";
 import { insertBlock } from "@/model/tree";
 import { textOp } from "@/model/delta";
+import { getBlockOptions } from "@/interaction/blockOptions";
 
 export const SOURCE = "# Title\n\nHello **world**\n\n- [x] done\n\n::: tip Heads up\nInside\n:::";
 
@@ -10,6 +11,8 @@ export const HOST = {
   readonlyDisplay: "block" as const,
   resolveWeather: async () => ({ temperature: 7, unit: "°C", summary: "Clear" }),
   resolvePoll: async () => ({ question: "Lunch?", options: ["Soup", "Bread"], votes: [3, 1], userVoteIndex: 0, status: "open" }),
+  guards: [{ id: "elders", label: "Elders" }],
+  requestGuard: async () => ({ id: "elders", label: "Elders" }),
 };
 
 export interface MountedEditor {
@@ -46,6 +49,25 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(host.querySelector(`[data-block-id="${added.id}"]`)?.textContent).toBe("Added");
   expect(changes.at(-1)).toContain("Added");
 
+  const guarded = makeBlock("paragraph", { guard: "elders" }, [textOp("Hidden")]);
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, guarded, null, doc.root.length) }));
+  await settle();
+  expect(host.querySelector('.mar-be-guarded > .mar-be-guard[data-guard="elders"]')?.getAttribute("title")).toBe("Elders");
+  const hide = (id: string) => getBlockOptions(engine(), [id]).find((option) => option.title === "Hide behind");
+  expect(hide(guarded.id)?.description).toBe("Elders");
+  expect(hide(guarded.id)?.choices?.map((choice) => choice.title)).toEqual(["Not hidden", "Elders", "New guard"]);
+  hide(guarded.id)?.choices?.find((choice) => choice.title === "Not hidden")?.run();
+  await settle();
+  expect(host.querySelector(".mar-be-guard"), "guard cleared").toBeNull();
+  expect(engine().doc.value.blocks[guarded.id]?.options.guard).toBeUndefined();
+  hide(guarded.id)?.choices?.find((choice) => choice.title === "New guard")?.run();
+  await until(() => !!host.querySelector(".mar-be-guard"));
+  expect(engine().doc.value.blocks[guarded.id]?.options.guard).toBe("elders");
+  const task = Object.values(engine().doc.value.blocks).find((block) => block.kind === "taskItem");
+  hide(task?.id ?? "")?.choices?.find((choice) => choice.title === "Elders")?.run();
+  await settle();
+  expect(host.querySelector("li.mar-be-guarded > .mar-be-guard")?.getAttribute("title")).toBe("Elders");
+
   paragraph.innerHTML = "Typed text";
   paragraph.dispatchEvent(new Event("input", { bubbles: true }));
   await settle();
@@ -64,6 +86,8 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   await mounted.setMode("read");
   expect(host.querySelector(".mar-block-reader"), "reader").not.toBeNull();
   expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("false");
+  expect(host.querySelector('.mar-be-guarded > .mar-be-guard[title="Elders"]'), "guarded paragraph in read mode").not.toBeNull();
+  expect(host.querySelector("li.mar-be-guarded > .mar-be-guard"), "guarded item in read mode").not.toBeNull();
 
   await mounted.setMode("edit");
   expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("true");
