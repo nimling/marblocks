@@ -110,6 +110,14 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   getBlockOptions(engine(), [spare.id]).find((option) => option.title === "Delete")?.run?.();
   await until(() => !engine().doc.value.blocks[spare.id]);
   expect(hidden.has(spare.id), "deleting a guarded block lets the host drop what it hid").toBe(false);
+  const keyed = makeBlock("guarded");
+  hidden.set(keyed.id, { guard: { id: "elders", label: "Elders" }, content: { ...engine().doc.value, root: [], blocks: {} } });
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, keyed, null, doc.root.length), selection: { kind: "blocks", ids: [keyed.id] } }));
+  await settle();
+  host.querySelector(".mar-block-surface")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+  await until(() => !engine().doc.value.blocks[keyed.id]);
+  expect(engine().doc.value.blocks[keyed.id], "the delete key drops a selected guarded block").toBeUndefined();
+  expect(hidden.has(keyed.id), "the delete key lets the host drop what it hid").toBe(false);
   const item = makeBlock("listItem", {}, []);
   const itemText = makeBlock("paragraph", {}, [textOp("Kept item")]);
   const list = makeBlock("bulletList", {}, []);

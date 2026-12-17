@@ -1,4 +1,4 @@
-import type { BlockEngine } from "../engine/BlockEngine";
+import type { BlockEngine, Mutator } from "../engine/BlockEngine";
 import type {
   BlockId,
   EditMode,
@@ -342,16 +342,17 @@ const commonOptions = (
 const guardedWithin = (doc: MarDocument, ids: BlockId[]): BlockId[] =>
   ids.flatMap((id) => [id, ...descendantIds(doc, id)]).filter((id) => doc.blocks[id]?.kind === "guarded");
 
-const removeBlocks = (engine: BlockEngine, ids: BlockId[]): void => {
+export const removeBlocks = (engine: BlockEngine, ids: BlockId[], remove?: Mutator): void => {
   const drop = (doc: MarDocument): MarDocument => ids.reduce((next, id) => removeBlock(next, id), doc);
+  const step: Mutator = remove ?? ((doc) => ({ doc: drop(doc), selection: null }));
   const held = guardedWithin(engine.doc.value, ids);
   if (!held.length) {
-    engine.dispatch((doc) => ({ doc: drop(doc), selection: null }));
+    engine.dispatch(step);
     return;
   }
   const { deleteGuarded } = engine.config;
   void Promise.all(held.map((id) => deleteGuarded?.(id))).then(() => {
-    engine.dispatch((doc) => ({ doc: drop(doc), selection: null }));
+    engine.dispatch(step);
     engine.rewriteHistory(drop);
   });
 };
