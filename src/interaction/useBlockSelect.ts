@@ -21,6 +21,7 @@ import {
   setRange,
 } from "../selection/domMap";
 import { blockTextLength } from "../selection/outwards";
+import { removeBlocks } from "./blockOptions";
 
 const TEXT_HOST = ".mar-be-text";
 
@@ -206,7 +207,7 @@ export const useBlockSelect = (
     const selection = engine.selection.value;
     if (selection?.kind !== "blocks" || !selection.ids.length) return false;
     const ids = [...selection.ids];
-    engine.dispatch((doc) => {
+    removeBlocks(engine, ids, (doc) => {
       const at = locate(doc, ids[0] as BlockId);
       const parentKind = at?.parentId ? getBlock(doc, at.parentId)?.kind ?? null : null;
       let next = doc;

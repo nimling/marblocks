@@ -115,7 +115,7 @@ With `createGuarded` and `guards` or `requestGuard` set, the block menu offers H
 2. A guarded block is content locked, `edit: "lockContent"`: it moves, but its content is read only and its menu holds Hide behind and Delete. Another guard there calls `updateGuarded(id, { guard, content })`. Not hidden calls `deleteGuarded(id)`, which lets it go and hands the content back, and the blocks return in its place.
 3. `resolveGuarded(id)` answers `{ guard, content }`. The guarded block draws the content read only, laid out as the blocks would be in its place, with a dot past the end of its first block, and its title is the guard's label. Answered `null`, the block draws nothing, in the editor and in the reader.
 
-Hiding and showing rewrite the undo history, and clear the undo stack of a collaboration binding, so an undo never brings hidden blocks back into the document. Delete on a guarded block, or on a block that holds one, calls `deleteGuarded` first, so the host lets go of what it hid, and then drops the block.
+Hiding and showing rewrite the undo history, and clear the undo stack of a collaboration binding, so an undo never brings hidden blocks back into the document. Deleting a guarded block, or a block that holds one, from the block menu or with Backspace or Delete on a block selection calls `deleteGuarded` first, so the host lets go of what it hid, and then drops the block.
 
 ```ts
 const hidden = new Map();
