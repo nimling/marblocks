@@ -76,6 +76,10 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(JSON.stringify(engine().doc.value)).not.toContain("Hidden");
   expect(host.querySelector(".mar-be-guarded .mar-be-guarded-body")?.textContent).toContain("Hidden");
   expect(host.querySelector(".mar-be-guarded > .mar-be-guard")?.getAttribute("title")).toBe("Elders");
+  engine().undo();
+  await settle();
+  expect(JSON.stringify(engine().doc.value), "undo keeps the hidden text out").not.toContain("Hidden");
+  expect(guardedId(), "undo keeps the guarded block").not.toBe("");
   expect(hide(guardedId())?.description).toBe("Elders");
   hide(guardedId())?.choices?.find((choice) => choice.title === "Not hidden")?.run();
   await until(() => !host.querySelector(".mar-be-guard"));
@@ -87,6 +91,13 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   engine().dispatch((doc) => ({ doc: insertBlock(doc, stranger, null, doc.root.length) }));
   await settle();
   expect(host.querySelector(`[data-block-id="${stranger.id}"]`)?.hasAttribute("hidden"), "an unanswered guarded block draws nothing").toBe(true);
+  const spare = makeBlock("guarded");
+  hidden.set(spare.id, { guard: { id: "elders", label: "Elders" }, content: { ...engine().doc.value, root: [], blocks: {} } });
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, spare, null, doc.root.length) }));
+  await settle();
+  getBlockOptions(engine(), [spare.id]).find((option) => option.title === "Delete")?.run?.();
+  await until(() => !engine().doc.value.blocks[spare.id]);
+  expect(hidden.has(spare.id), "deleting a guarded block lets the host drop what it hid").toBe(false);
 
   paragraph.innerHTML = "Typed text";
   paragraph.dispatchEvent(new Event("input", { bubbles: true }));

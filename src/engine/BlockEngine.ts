@@ -11,6 +11,7 @@ import {
   createHistory,
   record,
   redo as redoHistory,
+  rewriteHistory as rewriteEntries,
   undo as undoHistory,
   type HistoryEntry,
 } from "./history";
@@ -33,6 +34,7 @@ export interface CollabBinding {
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
+  clearHistory?: () => void;
 }
 
 export interface BlockEngine {
@@ -57,6 +59,7 @@ export interface BlockEngine {
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
+  rewriteHistory: (change: (doc: MarDocument) => MarDocument) => void;
   attachCollab: (binding: CollabBinding) => void;
   detachCollab: () => void;
   applyRemoteDoc: (doc: MarDocument, selection?: Selection | null) => void;
@@ -219,6 +222,10 @@ export const createBlockEngine = (
     },
     canUndo: () => (collab ? collab.canUndo() : history.past.length > 0),
     canRedo: () => (collab ? collab.canRedo() : history.future.length > 0),
+    rewriteHistory: (change) => {
+      rewriteEntries(history, change);
+      collab?.clearHistory?.();
+    },
     attachCollab: (binding) => {
       collab = binding;
       history.past = [];

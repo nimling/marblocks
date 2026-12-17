@@ -113,6 +113,8 @@ A guarded block stands in for blocks the host keeps out of the document. The doc
 2. On a guarded block, another guard calls `hideBlocks` again with the same id, and Not hidden calls `showBlocks(id)`, which hands the content back and lets it go. The blocks return in its place.
 3. `loadGuarded(id)` answers `{ guard, content }`. The guarded block draws the content read only with a small mark at its end, and hovering the mark shows the guard's label. Answered `null`, the block draws nothing, in the editor and in the reader.
 
+Hiding and showing rewrite the undo history, and clear the undo stack of a collaboration binding, so an undo never brings hidden blocks back into the document. Delete on a guarded block calls `showBlocks` first, so the host lets go of what it hid, and then drops the block.
+
 ```ts
 const hidden = new Map();
 const engine = createBlockEditor({
