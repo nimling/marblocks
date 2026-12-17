@@ -203,6 +203,39 @@
                 "block"
               ]
             },
+            "guards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ]
+              }
+            },
+            "requestGuard": {
+              "tsType": "() => Promise<MarBlockGuard | null>"
+            },
+            "hideBlocks": {
+              "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>"
+            },
+            "showBlocks": {
+              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
+            },
+            "loadGuarded": {
+              "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>"
+            },
             "onOpenOverlay": {
               "tsType": "(overlay: EditorOverlay) => void"
             },
@@ -412,6 +445,11 @@
         "block"
       ],
       "mock": "mockOption"
+    },
+    "loadGuarded": {
+      "description": "Loads the content and the guard of a guarded block by its id; null leaves the block undrawn.",
+      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
+      "mock": "mockEvent"
     },
     "headingNumbering": {
       "description": "Controls automatic heading numbering.",

@@ -43,6 +43,8 @@ Three pieces of syntax carry data the document model stores.
 | `:---`, `:---:` and `---:` in the delimiter row | `align` on the table cell | Each cell keeps the alignment of its column |
 | `## Heading {#id}` | `anchor` on the heading | The anchor is drawn as the element id |
 
+A guarded block writes as an empty `guarded` fence. Its content and its guard live with the host, so neither is written. Inside a list it writes as its own fence between the items, and reads back as a list, the guarded block and a list.
+
 ## marked
 
 marked reads GitHub flavoured Markdown, which the sections above cover. Emoji shortcodes are read when the host passes a map.

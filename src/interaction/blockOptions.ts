@@ -13,9 +13,14 @@ import { ancestorContentLocked, childBlocks, getBlock, insertBlock, isBlockLocke
 import { contentShapeOf, getMediaOptions, makeBlock } from "../model/schema";
 import type { MarMediaKind } from "../types/media.types";
 import { deltaText } from "../model/delta";
-import { setBlockKind } from "../ops/blocks";
+import { cutBlocks, putGuarded, setBlockKind, takeGuarded } from "../ops/blocks";
 import { setListType } from "../ops/lists";
 import type { OverlayAnchorRect } from "../engine/config";
+import { guardedDrawn, nestedEngine } from "../render/renderNode";
+import { putHostData } from "../engine/hostData";
+import { normalize } from "../model/normalize";
+import { marDocumentFromContent } from "../serialize/json";
+import type { MarBlockGuard } from "../types/marBlockEditor.types";
 
 export interface BlockOptionChoice {
   title: string;
@@ -334,6 +339,74 @@ const commonOptions = (
   return { values, mixed };
 };
 
+const deleteGuarded = async (engine: BlockEngine, blocks: MarBlock[]): Promise<void> => {
+  const { showBlocks } = engine.config;
+  const gone = blocks.map((block) => block.id);
+  for (const block of blocks) if (block.kind === "guarded") await showBlocks?.(block.id);
+  const drop = (doc: MarDocument): MarDocument => gone.reduce((next, id) => removeBlock(next, id), doc);
+  engine.dispatch((doc) => ({ doc: drop(doc), selection: null }));
+  engine.rewriteHistory(drop);
+};
+
+const guardOption = (engine: BlockEngine, blocks: MarBlock[]): BlockOption | null => {
+  const { guards, requestGuard, hideBlocks, showBlocks } = engine.config;
+  if (!hideBlocks || !(guards || requestGuard)) return null;
+  const ids = blocks.map((b) => b.id);
+  const guarded = blocks.length === 1 && blocks[0]?.kind === "guarded" ? blocks[0] : null;
+  const drawn = guarded ? guardedDrawn(engine, guarded.id) : null;
+  const hide = async (guard: MarBlockGuard): Promise<void> => {
+    if (guarded) {
+      if (!drawn) return;
+      const content = drawn.engine.doc.value;
+      if (!(await hideBlocks(guarded.id, guard, content))) return;
+      putHostData(engine, guarded.id, "guarded", { guard, engine: drawn.engine });
+      return;
+    }
+    const content = cutBlocks(engine.doc.value, ids);
+    const block = makeBlock("guarded");
+    if (!(await hideBlocks(block.id, guard, content))) return;
+    putHostData(engine, block.id, "guarded", { guard, engine: nestedEngine(engine, content) });
+    engine.dispatch((doc) => ({ doc: putGuarded(doc, ids, block), selection: null }));
+    engine.rewriteHistory((doc) => putGuarded(doc, ids, block));
+  };
+  const show = async (): Promise<void> => {
+    if (!guarded || !showBlocks) return;
+    const content = await showBlocks(guarded.id);
+    if (!content) return;
+    const doc = normalize(marDocumentFromContent(content, engine.config.contentType ?? "json"));
+    engine.dispatch((current) => ({ doc: takeGuarded(current, guarded.id, doc), selection: null }));
+    engine.rewriteHistory((entry) => takeGuarded(entry, guarded.id, doc));
+  };
+  const current = drawn?.guard ?? null;
+  const known = (guards ?? []).some((guard) => guard.id === current?.id);
+  return {
+    title: "Hide behind",
+    icon: "lock",
+    description: current ? current.label : "Not hidden",
+    choices: [
+      ...(guarded && !showBlocks ? [] : [{ title: "Not hidden", icon: "unlock", active: !current, run: () => void show() }]),
+      ...(guards ?? []).map((guard) => ({
+        title: guard.label,
+        icon: "lock",
+        description: guard.description,
+        active: current?.id === guard.id,
+        run: () => void hide(guard),
+      })),
+      ...(current && !known ? [{ title: current.label, icon: "lock", active: true, run: () => {} }] : []),
+      ...(requestGuard
+        ? [{
+            title: "New guard",
+            icon: "plus",
+            run: () =>
+              void requestGuard().then((guard) => {
+                if (guard) void hide(guard);
+              }),
+          }]
+        : []),
+    ],
+  };
+};
+
 export const getBlockOptions = (
   engine: BlockEngine,
   blockIds: BlockId[],
@@ -343,6 +416,18 @@ export const getBlockOptions = (
     .filter((b): b is MarBlock => b !== null);
   const block = blocks[0];
   if (!block) return [];
+  if (blocks.some((b) => b.kind === "guarded")) {
+    const guard = blocks.length === 1 ? guardOption(engine, blocks) : null;
+    return [
+      ...(guard ? [guard] : []),
+      {
+        title: "Delete",
+        icon: "trash",
+        description: blocks.length > 1 ? `Remove these ${blocks.length} blocks` : "Remove this block",
+        run: () => void deleteGuarded(engine, blocks),
+      },
+    ];
+  }
   const ids = blocks.map((b) => b.id);
   const blockId = block.id;
   const many = blocks.length > 1;
@@ -533,6 +618,8 @@ export const getBlockOptions = (
       pick("Edit mode", "lock", editModes, common((b) => b.edit) ?? "", (v) => setRecord({ edit: v as EditMode }), (v) => editModeLabel[v] ?? v, EDIT_MODE_META),
     );
   }
+  const guard = guardOption(engine, blocks);
+  if (guard) options.push(guard);
   for (const option of options) option.shared = true;
   const sharedCount = options.length;
   const trimKind = (): void => {

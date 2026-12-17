@@ -95,6 +95,7 @@ export const MARKDOWN_FENCED_BLOCKS = new Set([
   "tabs",
   "component",
   "break",
+  "guarded",
 ]);
 
 const CALLOUT_TYPES = new Set([
@@ -208,6 +209,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
       return childIds(block)
         .map((itemId, i) => {
           const item = doc.blocks[itemId];
+          if (item?.kind === "guarded") return `\n${blockToMd(doc, itemId, 0, fence)}\n`;
           const marker =
             block.kind === "orderedList"
               ? `${i + 1}.`

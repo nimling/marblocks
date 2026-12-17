@@ -19,7 +19,8 @@ type VNode =
   | { kind: "text"; key: string; tag: string; block: MarBlock; attrs: RenderAttrs }
   | { kind: "view"; key: string; tag: string; type: string; props: Record<string, unknown>; children: VNode[] }
   | { kind: "part"; key: string; tag: string; part: "icon" | "checkbox"; props: Record<string, unknown> }
-  | { kind: "str"; key: string; tag: string; value: string };
+  | { kind: "str"; key: string; tag: string; value: string }
+  | { kind: "nested"; key: string; tag: string; engine: BlockEngine; ids: BlockId[] };
 
 interface Mounted {
   vnode: VNode;
@@ -30,6 +31,7 @@ interface Mounted {
   text?: ReturnType<typeof createBlockEditText>;
   view?: ElementView;
   content?: HTMLElement;
+  nested?: TreeRenderer;
 }
 
 export interface TreeRenderer {
@@ -108,7 +110,9 @@ export const createTreeRenderer = (engine: BlockEngine, surface: HTMLElement): T
           },
         ];
       case "tree":
-        return tree(node.ids);
+        return node.engine && node.engine !== engine
+          ? [{ kind: "nested", key, tag: "nested", engine: node.engine, ids: node.ids }]
+          : tree(node.ids);
       case "block":
         return blockNode(node.block, undefined);
       case "view":
@@ -172,6 +176,13 @@ export const createTreeRenderer = (engine: BlockEngine, surface: HTMLElement): T
       m.text.update(m.dom as HTMLElement, vnode.block);
       return m;
     }
+    if (vnode.kind === "nested") {
+      const dom = document.createElement("div");
+      dom.className = "mar-be-nested";
+      const nested = createTreeRenderer(vnode.engine, dom);
+      nested.render(vnode.ids);
+      return { vnode, dom, children: [], attrs: {}, on: {}, nested };
+    }
     if (vnode.kind === "part") {
       const view = (resolveBlockPart(vnode.part) as NonNullable<ReturnType<typeof resolveBlockPart>>).mount(vnode.props);
       return { vnode, dom: view.el, children: [], attrs: {}, on: {}, view };
@@ -196,6 +207,12 @@ export const createTreeRenderer = (engine: BlockEngine, surface: HTMLElement): T
     } else if (vnode.kind === "text") {
       applyElement(m, vnode.attrs, {});
       m.text?.update(m.dom as HTMLElement, vnode.block);
+    } else if (vnode.kind === "nested") {
+      if ((m.vnode as typeof vnode).engine !== vnode.engine) {
+        m.nested?.destroy();
+        m.nested = createTreeRenderer(vnode.engine, m.dom as HTMLElement);
+      }
+      m.nested?.render(vnode.ids);
     } else {
       m.view?.update?.(vnode.props);
       if (vnode.kind === "view" && m.content) m.children = patch(m.content, m.children, vnode.children);
@@ -207,6 +224,7 @@ export const createTreeRenderer = (engine: BlockEngine, surface: HTMLElement): T
     for (const child of m.children) destroy(child);
     m.text?.destroy();
     m.view?.destroy?.();
+    m.nested?.destroy();
   };
 
   const patch = (parent: HTMLElement, old: Mounted[], next: VNode[]): Mounted[] => {

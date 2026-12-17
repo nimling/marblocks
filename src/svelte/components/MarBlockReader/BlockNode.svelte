@@ -26,7 +26,7 @@
   const readonlyLink = $derived(leaf && READONLY_LINK_TYPES.has(block.kind) && linkDisplay !== "block");
   const link = $derived(readonlyMeta(block));
   const drawn = $derived(
-    leaf && (READONLY_LINK_TYPES.has(block.kind) || (block.kind === "weather" && !!ctx.resolveWeather))
+    leaf && (READONLY_LINK_TYPES.has(block.kind) || block.kind === "guarded" || (block.kind === "weather" && !!ctx.resolveWeather))
       ? renderBlockNode(ctx.engine, block, { active: 0, setActive: () => {}, hasView: () => false })
       : null,
   );

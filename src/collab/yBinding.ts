@@ -112,6 +112,7 @@ export const createYBinding = (engine: BlockEngine, options: YBindingOptions): Y
     },
     canUndo: (): boolean => undoManager.canUndo(),
     canRedo: (): boolean => undoManager.canRedo(),
+    clearHistory: (): void => undoManager.clear(),
     destroy: (): void => {
       removeSyncHandler?.();
       root.unobserveDeep(observer);

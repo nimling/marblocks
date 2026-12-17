@@ -3,8 +3,10 @@ import type { BlockId } from "../model/types";
 export const GUTTER_REACH = 32;
 const DIVIDER_REACH = 6;
 
+const NESTED_DOC = "[data-nested-doc]";
+
 export const blockIdOf = (el: Element | null): BlockId | null => {
-  const block = el?.closest("[data-block-id]") as HTMLElement | null;
+  const block = (el?.closest(NESTED_DOC) ?? el)?.closest("[data-block-id]") as HTMLElement | null;
   return block?.getAttribute("data-block-id") ?? null;
 };
 
@@ -23,6 +25,7 @@ const ancestorBlockDepth = (el: HTMLElement, root: HTMLElement): number => {
 
 const dividerIdAt = (root: HTMLElement, x: number, y: number): BlockId | null => {
   for (const el of Array.from(root.querySelectorAll<HTMLElement>("hr[data-block-id]"))) {
+    if (el.closest(NESTED_DOC)) continue;
     const r = el.getBoundingClientRect();
     if (x > r.right + 1 || x < r.left - GUTTER_REACH) continue;
     const cs = getComputedStyle(el);
@@ -56,6 +59,7 @@ export const deepestBlockIdAt = (
   let nearestDist = Infinity;
 
   for (const el of blocks) {
+    if (el.closest(NESTED_DOC)) continue;
     const r = el.getBoundingClientRect();
     if (x > r.right + 1) continue;
     if (x < r.left - GUTTER_REACH) continue;
