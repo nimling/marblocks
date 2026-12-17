@@ -28,7 +28,7 @@ import { documentView, visibleRoot } from "@/render/documentView";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
-  MarBlockGuard,
+  MarGuardedBlock,
   MarBlockHeadingNumbering,
   MarBlockLinkPreview,
   MarPollData,
@@ -81,8 +81,8 @@ export interface MarBlockReaderProps {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
-  /** The guards a block may be hidden behind, each drawn on a guarded block as a small mark whose hover shows its label. */
-  guards?: MarBlockGuard[];
+  /** Loads the content and the guard of a guarded block by its id; null leaves the block undrawn. */
+  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   /** Controls automatic heading numbering. */
   headingNumbering?: MarBlockHeadingNumbering;
   /** A page block asks to be opened. */
@@ -141,7 +141,7 @@ const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
   resolveRecordingUrl: props.resolveRecordingUrl,
   resolveWeather: props.resolveWeather,
   readonlyDisplay: props.readonlyDisplay,
-  guards: props.guards,
+  loadGuarded: props.loadGuarded,
   overlayTo: props.overlayTo,
   onOpenOverlay: props.onOpenOverlay,
   onCloseOverlay: props.onCloseOverlay,

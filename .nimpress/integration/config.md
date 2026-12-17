@@ -37,7 +37,7 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `guards`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `loadGuarded`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
 
 ### Choose the slash commands
 
@@ -105,20 +105,24 @@ const blockOptions = {
 
 ### Hide a block behind a guard
 
-`guards` lists what a block may be hidden behind, each as `{ id, label, description? }`. With `guards` or `requestGuard` set, the block menu offers Hide behind: Not hidden, each guard, and New guard when `requestGuard` is set. The chosen guard is kept as the `guard` option of each selected block, its id only. A guarded block draws a small mark at its end, in the editor and in the reader, and hovering the mark shows the label of its guard. A guard id with no entry in `guards` shows the id. What a guard means is the host's: marblocks draws the mark and keeps the id, and hides nothing itself.
+A guarded block stands in for blocks the host keeps out of the document. The document holds only the guarded block and its id; the hidden content and the guard it is hidden behind live with the host and come back through `loadGuarded`. What a guard means is the host's: marblocks keeps the id, draws what the host answers and hides nothing itself.
+
+`guards` lists what blocks may be hidden behind, each as `{ id, label, description? }`. With `hideBlocks` and `guards` or `requestGuard` set, the block menu offers Hide behind: Not hidden, each guard, and New guard when `requestGuard` is set.
+
+1. Choosing a guard cuts the selected blocks into a document of their own and calls `hideBlocks(id, guard, content)` with the id of the guarded block that takes their place. Resolving `true` puts the guarded block where the first of them stood.
+2. On a guarded block, another guard calls `hideBlocks` again with the same id, and Not hidden calls `showBlocks(id)`, which hands the content back and lets it go. The blocks return in its place.
+3. `loadGuarded(id)` answers `{ guard, content }`. The guarded block draws the content read only with a small mark at its end, and hovering the mark shows the guard's label. Answered `null`, the block draws nothing, in the editor and in the reader.
 
 ```ts
+const hidden = new Map();
 const engine = createBlockEditor({
   guards: [{ id: "elders", label: "Elders" }],
-  requestGuard: async () => {
-    const guard = await createGuard();
-    guards.push(guard);
-    return guard;
-  },
+  requestGuard: () => createGuard(),
+  hideBlocks: async (id, guard, content) => (hidden.set(id, { guard, content }), true),
+  showBlocks: async (id) => hidden.get(id)?.content ?? null,
+  loadGuarded: async (id) => hidden.get(id) ?? null,
 });
 ```
-
-`requestGuard` adds the new guard to `guards` before it resolves, so the mark shows its label.
 
 ### Read and watch the engine signals
 
@@ -159,7 +163,9 @@ A request asks the host to let the person choose something.
 | `uploadFile` | `(file, documentId?) => Promise<AssetRef>` | Stores a dropped or pasted file and resolves to its asset |
 | `createPageBlock` | `(name) => Promise<PageRef \| null>` | Creates a page when a page block is inserted |
 | `createPoll` | `(question, options) => Promise<PollRef \| null>` | Creates the poll behind a poll block |
-| `requestGuard` | `() => Promise<MarBlockGuard \| null>` | Asks the host for a new guard from the block menu. The selected blocks take it. Resolves to `null` on cancel |
+| `requestGuard` | `() => Promise<MarBlockGuard \| null>` | Asks the host for a new guard from the block menu. The selected blocks are hidden behind it. Resolves to `null` on cancel |
+| `hideBlocks` | `(id, guard, content) => Promise<boolean>` | Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place. `false` keeps them in the document |
+| `showBlocks` | `(id) => Promise<MarDocument \| string \| null>` | Hands back the content of a guarded block when it is no longer hidden and lets it go. `null` keeps it hidden |
 
 ## Searches
 
@@ -181,6 +187,7 @@ A request asks the host to let the person choose something.
 | `resolveCoordinates` | `(address) => Promise<Coordinates \| null>` | Latitude and longitude of an address, for the map block |
 | `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } \| null>` | The reading for the weather block. The weather card shows the reading when it resolves |
 | `resolveRecordingUrl` | `(recId) => string` | The audio url of a recording, for the download option of the recorder block |
+| `loadGuarded` | `(id) => Promise<{ guard, content } \| null>` | The content and the guard of a guarded block. `null` leaves the block undrawn |
 
 ## Values
 
@@ -197,5 +204,5 @@ A request asks the host to let the person choose something.
 | `createAudioSocket` | `() => WebSocket` | Factory for the recorder socket |
 | `countdownLabels` | `CountdownLabels` | Translated unit labels of the countdown block |
 | `readonlyDisplay` | `"link" \| "block"` | How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock for the whole document. Omitted, `"link"`. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
-| `guards` | `MarBlockGuard[]` | What a block may be hidden behind, as `{ id, label, description? }`. The block menu offers them and a guarded block draws a small mark whose hover shows the label |
+| `guards` | `MarBlockGuard[]` | What blocks may be hidden behind, as `{ id, label, description? }`, offered by the block menu |
 | `openAsset` | `(assetId) => void` | Opens an asset from a file block |

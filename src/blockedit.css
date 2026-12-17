@@ -1645,6 +1645,8 @@
 
 .mar-be-guarded { position: relative; }
 
+:is(ul, ol) > .mar-be-guarded:not([hidden]) { display: list-item; list-style: none; }
+
 .mar-be-guard {
   position: absolute;
   inset-block-start: 0.5em;

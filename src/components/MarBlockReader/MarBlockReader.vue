@@ -15,7 +15,7 @@ import { resolveBlockPart } from "@/render/views/registry";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
-  MarBlockGuard,
+  MarGuardedBlock,
   MarBlockHeadingNumbering,
   MarBlockLinkPreview,
   MarPollData,
@@ -40,7 +40,7 @@ const {
   resolveRecordingUrl,
   resolveWeather,
   readonlyDisplay,
-  guards,
+  loadGuarded,
   headingNumbering,
   overlayTo,
 } = defineProps<{
@@ -78,8 +78,8 @@ const {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
-  /** The guards a block may be hidden behind, each drawn on a guarded block as a small mark whose hover shows its label. */
-  guards?: MarBlockGuard[];
+  /** Loads the content and the guard of a guarded block by its id; null leaves the block undrawn. */
+  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   /** Controls automatic heading numbering. */
   headingNumbering?: MarBlockHeadingNumbering;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
@@ -132,7 +132,7 @@ const mounted = createMountedEngine({
   resolveRecordingUrl,
   resolveWeather,
   readonlyDisplay,
-  guards,
+  loadGuarded,
   onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
   onNotify: (severity, summary, detail, timeoutMs) =>
@@ -152,10 +152,10 @@ watch(
 );
 
 watch(
-  () => guards,
+  () => loadGuarded,
   (value) => {
     if (mounted.hosted) return;
-    engine.config.guards = value;
+    engine.config.loadGuarded = value;
   },
 );
 

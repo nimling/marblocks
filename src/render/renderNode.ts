@@ -1,5 +1,5 @@
 import type { BlockId, Delta, MarBlock } from "../model/types";
-import type { BlockEngine } from "../engine/BlockEngine";
+import { createBlockEngine, type BlockEngine } from "../engine/BlockEngine";
 import type { EditorConfig, PollData } from "../engine/config";
 import { countdownDrawn, hostData, putHostData, sourceTurn } from "../engine/hostData";
 import type { MarArticleBlockRef, MarBlockGuard } from "../types/marBlockEditor.types";
@@ -11,9 +11,6 @@ import {
   blockTag,
   blockAttrs,
   blockClass,
-  blockGuard,
-  GUARD_INSIDE_TAGS,
-  GUARD_SKIPPED_TAGS,
   headingMeta,
   isBlockSelected,
   READONLY_LINK_TYPES,
@@ -47,6 +44,7 @@ export interface RenderTree {
   type: "tree";
   key?: string;
   ids: BlockId[];
+  engine?: BlockEngine;
 }
 
 export interface RenderBlock {
@@ -1193,6 +1191,57 @@ const renderArticle = (engine: BlockEngine, block: MarBlock): RenderElement => {
   );
 };
 
+export const guardMark = (guard: MarBlockGuard): RenderElement =>
+  el(
+    "span",
+    {
+      class: "mar-be-guard",
+      contenteditable: "false",
+      role: "img",
+      tabindex: 0,
+      title: guard.label,
+      "aria-label": guard.label,
+      "data-guard": guard.id,
+    },
+    [],
+    undefined,
+    "guard",
+  );
+
+export interface GuardedDrawn {
+  guard: MarBlockGuard;
+  engine: BlockEngine;
+}
+
+export const guardedDrawn = (engine: BlockEngine, blockId: BlockId): GuardedDrawn | null | undefined => {
+  const load = engine.config.loadGuarded;
+  return hostData<GuardedDrawn | null>(
+    engine,
+    blockId,
+    "guarded",
+    load &&
+      (() =>
+        load(blockId).then((found) => (found ? { guard: found.guard, engine: nestedEngine(engine, found.content) } : null))),
+  );
+};
+
+export const nestedEngine = (engine: BlockEngine, content: GuardedContent): BlockEngine =>
+  createBlockEngine(content, { ...engine.config, onUpdate: undefined, onCharDiff: undefined }, false);
+
+type GuardedContent = Parameters<typeof createBlockEngine>[0];
+
+const renderGuarded = (engine: BlockEngine, block: MarBlock): RenderElement => {
+  const drawn = guardedDrawn(engine, block.id);
+  const attrs = { ...blockAttrs(block, `${blockClass(engine, block.id)} mar-be-guarded`), contenteditable: "false" };
+  if (!drawn) return el("div", { ...attrs, hidden: true });
+  return el("div", attrs, [
+    el("div", { class: "mar-be-guarded-body", "data-nested-doc": "" }, [
+      { type: "tree", key: "nested", ids: drawn.engine.doc.value.root, engine: drawn.engine },
+    ]),
+    guardMark(drawn.guard),
+  ]);
+};
+
 const renderLeaf = (engine: BlockEngine, block: MarBlock, state: RenderState): RenderElement | null => {
   switch (block.kind) {
     case "break":
@@ -1234,6 +1283,8 @@ const renderLeaf = (engine: BlockEngine, block: MarBlock, state: RenderState): R
       return renderRatingInput(engine, block);
     case "meetingNotes":
       return renderMeetingNotes(engine, block);
+    case "guarded":
+      return renderGuarded(engine, block);
     default:
       return null;
   }
@@ -1318,7 +1369,7 @@ export const blockChildren = (block: MarBlock): RenderNode =>
     ? { type: "text", key: block.id, block }
     : { type: "tree", ids: childIds(block) };
 
-export const drawBlockNode = (
+export const renderBlockNode = (
   engine: BlockEngine,
   block: MarBlock,
   state: RenderState,
@@ -1485,41 +1536,6 @@ export const drawBlockNode = (
     );
   }
   return el(blockTag(block), blockAttrs(block, blockClass(engine, block.id)), [childTree]);
-};
-
-export const guardMark = (guard: MarBlockGuard): RenderElement =>
-  el(
-    "span",
-    {
-      class: "mar-be-guard",
-      contenteditable: "false",
-      role: "img",
-      title: guard.label,
-      "aria-label": guard.label,
-      "data-guard": guard.id,
-    },
-    [],
-    undefined,
-    "guard",
-  );
-
-export const renderBlockNode = (
-  engine: BlockEngine,
-  block: MarBlock,
-  state: RenderState,
-): RenderNode => {
-  const node = drawBlockNode(engine, block, state);
-  const guard = blockGuard(block, engine.config.guards);
-  if (!guard) return node;
-  if (node.type === "element" && GUARD_SKIPPED_TAGS.has(node.tag)) return node;
-  if (node.type === "element" && GUARD_INSIDE_TAGS.has(node.tag)) {
-    return {
-      ...node,
-      attrs: { ...node.attrs, class: `${node.attrs?.class ?? ""} mar-be-guarded`.trim() },
-      children: [...(node.children ?? []), guardMark(guard)],
-    };
-  }
-  return el("div", { class: "mar-be-guarded" }, [node, guardMark(guard)]);
 };
 
 export const renderBlockTree = (

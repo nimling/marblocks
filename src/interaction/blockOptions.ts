@@ -13,10 +13,14 @@ import { ancestorContentLocked, childBlocks, getBlock, insertBlock, isBlockLocke
 import { contentShapeOf, getMediaOptions, makeBlock } from "../model/schema";
 import type { MarMediaKind } from "../types/media.types";
 import { deltaText } from "../model/delta";
-import { setBlockKind } from "../ops/blocks";
+import { cutBlocks, putGuarded, setBlockKind, takeGuarded } from "../ops/blocks";
 import { setListType } from "../ops/lists";
 import type { OverlayAnchorRect } from "../engine/config";
-import { blockGuard, guardOf } from "../render/nodeProps";
+import { guardedDrawn, nestedEngine } from "../render/renderNode";
+import { putHostData } from "../engine/hostData";
+import { normalize } from "../model/normalize";
+import { marDocumentFromContent } from "../serialize/json";
+import type { MarBlockGuard } from "../types/marBlockEditor.types";
 
 export interface BlockOptionChoice {
   title: string;
@@ -335,6 +339,63 @@ const commonOptions = (
   return { values, mixed };
 };
 
+const guardOption = (engine: BlockEngine, blocks: MarBlock[]): BlockOption | null => {
+  const { guards, requestGuard, hideBlocks, showBlocks } = engine.config;
+  if (!hideBlocks || !(guards || requestGuard)) return null;
+  const ids = blocks.map((b) => b.id);
+  const guarded = blocks.length === 1 && blocks[0]?.kind === "guarded" ? blocks[0] : null;
+  const drawn = guarded ? guardedDrawn(engine, guarded.id) : null;
+  const hide = async (guard: MarBlockGuard): Promise<void> => {
+    if (guarded) {
+      if (!drawn) return;
+      const content = drawn.engine.doc.value;
+      if (!(await hideBlocks(guarded.id, guard, content))) return;
+      putHostData(engine, guarded.id, "guarded", { guard, engine: drawn.engine });
+      return;
+    }
+    const content = cutBlocks(engine.doc.value, ids);
+    const block = makeBlock("guarded");
+    if (!(await hideBlocks(block.id, guard, content))) return;
+    putHostData(engine, block.id, "guarded", { guard, engine: nestedEngine(engine, content) });
+    engine.dispatch((doc) => ({ doc: putGuarded(doc, ids, block), selection: null }));
+  };
+  const show = async (): Promise<void> => {
+    if (!guarded || !showBlocks) return;
+    const content = await showBlocks(guarded.id);
+    if (!content) return;
+    const doc = normalize(marDocumentFromContent(content, engine.config.contentType ?? "json"));
+    engine.dispatch((current) => ({ doc: takeGuarded(current, guarded.id, doc), selection: null }));
+  };
+  const current = drawn?.guard ?? null;
+  const known = (guards ?? []).some((guard) => guard.id === current?.id);
+  return {
+    title: "Hide behind",
+    icon: "lock",
+    description: current ? current.label : "Not hidden",
+    choices: [
+      ...(guarded && !showBlocks ? [] : [{ title: "Not hidden", icon: "unlock", active: !current, run: () => void show() }]),
+      ...(guards ?? []).map((guard) => ({
+        title: guard.label,
+        icon: "lock",
+        description: guard.description,
+        active: current?.id === guard.id,
+        run: () => void hide(guard),
+      })),
+      ...(current && !known ? [{ title: current.label, icon: "lock", active: true, run: () => {} }] : []),
+      ...(requestGuard
+        ? [{
+            title: "New guard",
+            icon: "plus",
+            run: () =>
+              void requestGuard().then((guard) => {
+                if (guard) void hide(guard);
+              }),
+          }]
+        : []),
+    ],
+  };
+};
+
 export const getBlockOptions = (
   engine: BlockEngine,
   blockIds: BlockId[],
@@ -344,6 +405,18 @@ export const getBlockOptions = (
     .filter((b): b is MarBlock => b !== null);
   const block = blocks[0];
   if (!block) return [];
+  if (blocks.some((b) => b.kind === "guarded")) {
+    const guard = blocks.length === 1 ? guardOption(engine, blocks) : null;
+    return [
+      ...(guard ? [guard] : []),
+      {
+        title: "Delete",
+        icon: "trash",
+        description: blocks.length > 1 ? `Remove these ${blocks.length} blocks` : "Remove this block",
+        run: () => engine.dispatch((doc) => ({ doc: blocks.reduce((next, b) => removeBlock(next, b.id), doc), selection: null })),
+      },
+    ];
+  }
   const ids = blocks.map((b) => b.id);
   const blockId = block.id;
   const many = blocks.length > 1;
@@ -534,43 +607,8 @@ export const getBlockOptions = (
       pick("Edit mode", "lock", editModes, common((b) => b.edit) ?? "", (v) => setRecord({ edit: v as EditMode }), (v) => editModeLabel[v] ?? v, EDIT_MODE_META),
     );
   }
-  const { guards, requestGuard } = engine.config;
-  if (guards || requestGuard) {
-    const current = common(guardOf);
-    const held = current ? blockGuard(block, guards) : null;
-    const known = (guards ?? []).some((guard) => guard.id === current);
-    const setGuard = (id: string): void =>
-      updateAll((b) => {
-        const { guard: _guard, ...rest } = b.options;
-        return { ...b, options: id ? { ...rest, guard: id } : rest };
-      });
-    options.push({
-      title: "Hide behind",
-      icon: "lock",
-      description: current === null ? "" : held ? held.label : "Not hidden",
-      choices: [
-        { title: "Not hidden", icon: "unlock", active: current === "", run: () => setGuard("") },
-        ...(guards ?? []).map((guard) => ({
-          title: guard.label,
-          icon: "lock",
-          description: guard.description,
-          active: current === guard.id,
-          run: () => setGuard(guard.id),
-        })),
-        ...(held && !known ? [{ title: held.label, icon: "lock", active: true, run: () => setGuard(held.id) }] : []),
-        ...(requestGuard
-          ? [{
-              title: "New guard",
-              icon: "plus",
-              run: () =>
-                void requestGuard().then((guard) => {
-                  if (guard) setGuard(guard.id);
-                }),
-            }]
-          : []),
-      ],
-    });
-  }
+  const guard = guardOption(engine, blocks);
+  if (guard) options.push(guard);
   for (const option of options) option.shared = true;
   const sharedCount = options.length;
   const trimKind = (): void => {

@@ -104,7 +104,7 @@ const toNode = (engine: BlockEngine, node: RenderChild, index: number): ReactNod
         headingNumber: node.headingNumber,
       });
     case "tree":
-      return createElement(BlockTree, { key, ids: node.ids, engine });
+      return createElement(BlockTree, { key, ids: node.ids, engine: node.engine ?? engine });
     case "block":
       return createElement(BlockNode, { key, block: node.block, engine });
     case "view": {

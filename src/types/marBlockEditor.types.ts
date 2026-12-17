@@ -1,3 +1,5 @@
+import type { MarDocument } from "../model/types";
+
 export interface MarPageBlockRef {
   assetId: string;
   label?: string;
@@ -76,4 +78,9 @@ export interface MarBlockGuard {
   id: string;
   label: string;
   description?: string;
+}
+
+export interface MarGuardedBlock {
+  guard: MarBlockGuard;
+  content: MarDocument | string;
 }

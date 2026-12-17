@@ -26,6 +26,7 @@ import MarBlockReader from "../MarBlockReader";
 import type {
   MarBlockAssetRef,
   MarBlockGuard,
+  MarGuardedBlock,
   MarBlockLinkPreview,
   MarBlockMention,
   MarBlockHeadingNumbering,
@@ -72,6 +73,9 @@ const {
   readonlyDisplay,
   guards,
   requestGuard,
+  hideBlocks,
+  showBlocks,
+  loadGuarded,
   shortcuts = true,
   clipboard = true,
   dragGhostTo = "body",
@@ -156,10 +160,16 @@ const {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
-  /** The guards a block may be hidden behind: the block menu offers them, and a guarded block draws a small mark whose hover shows its label. */
+  /** The guards a block may be hidden behind, offered by the block menu. */
   guards?: MarBlockGuard[];
   /** Asks the host for a new guard from the block menu and returns it; null when the person cancels. */
   requestGuard?: () => Promise<MarBlockGuard | null>;
+  /** Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document. */
+  hideBlocks?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
+  /** Hands back the content of a guarded block when it is no longer hidden and lets it go; null keeps it hidden. */
+  showBlocks?: (blockId: string) => Promise<MarDocument | string | null>;
+  /** Loads the content and the guard of a guarded block by its id; null leaves the block undrawn. */
+  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
   shortcuts?: boolean;
   /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -243,6 +253,9 @@ const mounted = createMountedEngine({
   readonlyDisplay,
   guards,
   requestGuard,
+  hideBlocks,
+  showBlocks,
+  loadGuarded,
   onUpdate: (value) => {
     emit("update:modelValue", value);
     emit("change", value);
@@ -294,10 +307,10 @@ watch(
 );
 
 watch(
-  () => [guards, requestGuard] as const,
-  ([nextGuards, nextRequest]) => {
+  () => [guards, requestGuard, hideBlocks, showBlocks, loadGuarded] as const,
+  ([nextGuards, nextRequest, nextHide, nextShow, nextLoad]) => {
     if (mounted.hosted) return;
-    Object.assign(engine.config, { guards: nextGuards, requestGuard: nextRequest });
+    Object.assign(engine.config, { guards: nextGuards, requestGuard: nextRequest, hideBlocks: nextHide, showBlocks: nextShow, loadGuarded: nextLoad });
   },
 );
 
