@@ -209,33 +209,6 @@
                 "block"
               ]
             },
-            "onOpenOverlay": {
-              "tsType": "(overlay: EditorOverlay) => void"
-            },
-            "onCloseOverlay": {
-              "tsType": "(id: string) => void"
-            },
-            "onNotify": {
-              "tsType": "( severity: \"success\", summary: string, detail?: string, timeoutMs?: number, ) => void"
-            },
-            "onOpenRecording": {
-              "tsType": "(recId: string) => void"
-            },
-            "onOpenMention": {
-              "tsType": "(mention: { id: string; type: string; href: string }) => void"
-            },
-            "onOpenPageBlock": {
-              "tsType": "(assetId: string) => void"
-            },
-            "onRenamePageBlock": {
-              "tsType": "(assetId: string, label: string) => void"
-            },
-            "onCreatePageBlock": {
-              "tsType": "(assetId: string) => void"
-            },
-            "onOpenArticle": {
-              "tsType": "(articleId: string) => void"
-            },
             "guards": {
               "type": "array",
               "items": {
@@ -271,6 +244,33 @@
             },
             "deleteGuarded": {
               "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
+            },
+            "onOpenOverlay": {
+              "tsType": "(overlay: EditorOverlay) => void"
+            },
+            "onCloseOverlay": {
+              "tsType": "(id: string) => void"
+            },
+            "onNotify": {
+              "tsType": "( severity: \"success\", summary: string, detail?: string, timeoutMs?: number, ) => void"
+            },
+            "onOpenRecording": {
+              "tsType": "(recId: string) => void"
+            },
+            "onOpenMention": {
+              "tsType": "(mention: { id: string; type: string; href: string }) => void"
+            },
+            "onOpenPageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onRenamePageBlock": {
+              "tsType": "(assetId: string, label: string) => void"
+            },
+            "onCreatePageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onOpenArticle": {
+              "tsType": "(articleId: string) => void"
             }
           }
         },
@@ -325,6 +325,9 @@
         "canRedo": {
           "tsType": "() => boolean"
         },
+        "rewriteHistory": {
+          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
+        },
         "attachCollab": {
           "tsType": "(binding: CollabBinding) => void"
         },
@@ -333,9 +336,6 @@
         },
         "applyRemoteDoc": {
           "tsType": "(doc: MarDocument, selection?: Selection | null) => void"
-        },
-        "rewriteHistory": {
-          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
         }
       },
       "required": [
@@ -581,26 +581,6 @@
       ],
       "mock": "mockOption"
     },
-    "shortcuts": {
-      "description": "Whether the surface handles the block shortcuts: selection, undo, redo, move and marks.",
-      "type": "boolean",
-      "mock": "mockBoolean"
-    },
-    "clipboard": {
-      "description": "Whether the surface copies as markdown and converts pasted markdown into blocks.",
-      "type": "boolean",
-      "mock": "mockBoolean"
-    },
-    "dragGhostTo": {
-      "description": "Where the drag ghost is mounted, a selector or an element.",
-      "type": "string",
-      "mock": "mockWord"
-    },
-    "overlayTo": {
-      "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
-      "type": "string",
-      "mock": "mockWord"
-    },
     "guards": {
       "description": "The guards a block may be hidden behind, offered by the block menu.",
       "type": "array",
@@ -648,6 +628,26 @@
       "description": "Lets a guarded block go and hands back its content, which returns to the document; null keeps it hidden.",
       "tsType": "(blockId: string) => Promise<MarDocument | string | null>",
       "mock": "mockEvent"
+    },
+    "shortcuts": {
+      "description": "Whether the surface handles the block shortcuts: selection, undo, redo, move and marks.",
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
+    "clipboard": {
+      "description": "Whether the surface copies as markdown and converts pasted markdown into blocks.",
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
+    "dragGhostTo": {
+      "description": "Where the drag ghost is mounted, a selector or an element.",
+      "type": "string",
+      "mock": "mockWord"
+    },
+    "overlayTo": {
+      "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
+      "type": "string",
+      "mock": "mockWord"
     }
   },
   "required": [],

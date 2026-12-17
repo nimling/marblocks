@@ -72,7 +72,7 @@ The core sets these on its own elements. A host can override them on `.mar-block
 | Property | Description |
 |---|---|
 | `--mar-block-width` | The page width of the document, set from the document's own `width`. The editor and the reader bring no inset of their own; the container they are placed in brings it |
-| `--mar-block-handle-size`, `--mar-block-handle-pad`, `--mar-block-gutter` | The width of the more button of the block handle, the padding after it, and the left gutter of the editor, their sum. The gutter is `0px` in the reader. A host that draws its own handle sets `--mar-block-gutter` to its width |
+| `--mar-block-handle-size`, `--mar-block-handle-pad`, `--mar-block-gutter` | The width of the more button of the block handle, the padding after it, and the left gutter of the document, their sum and the width of the handle. The gutter is the same in the editor, in read mode and in the reader, so the text never moves when a page switches between them. A host sets `--mar-block-gutter` on its own container: `0px` where a page is only ever read, or the width of a handle it draws itself |
 | `--mar-block-frame-padding` | Padding of the editor and reader frame. Unset, the frame has none and fills the width and height of what it is placed in |
 | `--mar-block-min-height` | Minimum height of the document column. Unset, the column fills the frame, so the whole space takes a click; in a container with no height of its own it is as tall as its content |
 | `--mar-block-pad-x`, `--mar-block-pad-y`, `--mar-block-radius` | Padding and corners of a block |

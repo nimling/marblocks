@@ -135,4 +135,4 @@ All three readers expose `goToSection(index)`, `nextSection()` and `previousSect
 
 ## Layout
 
-The reader takes the width of its container and the height of its content, with no padding and no minimum height of its own. The custom properties of [Styling](/integration/styling) set a frame where the host wants one.
+The reader takes the width of its container and the height of its content, with no inset and no minimum height of its own. It keeps the editor's left gutter, `--mar-block-gutter`, so a page reads with its text where the editor has it; a host sets the gutter to `0px` on its own container where a page is only ever read. The custom properties of [Styling](/integration/styling) set a frame where the host wants one.
