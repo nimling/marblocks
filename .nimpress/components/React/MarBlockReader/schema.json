@@ -201,33 +201,6 @@
                 "block"
               ]
             },
-            "onOpenOverlay": {
-              "tsType": "(overlay: EditorOverlay) => void"
-            },
-            "onCloseOverlay": {
-              "tsType": "(id: string) => void"
-            },
-            "onNotify": {
-              "tsType": "( severity: \"success\", summary: string, detail?: string, timeoutMs?: number, ) => void"
-            },
-            "onOpenRecording": {
-              "tsType": "(recId: string) => void"
-            },
-            "onOpenMention": {
-              "tsType": "(mention: { id: string; type: string; href: string }) => void"
-            },
-            "onOpenPageBlock": {
-              "tsType": "(assetId: string) => void"
-            },
-            "onRenamePageBlock": {
-              "tsType": "(assetId: string, label: string) => void"
-            },
-            "onCreatePageBlock": {
-              "tsType": "(assetId: string) => void"
-            },
-            "onOpenArticle": {
-              "tsType": "(articleId: string) => void"
-            },
             "guards": {
               "type": "array",
               "items": {
@@ -263,6 +236,33 @@
             },
             "deleteGuarded": {
               "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
+            },
+            "onOpenOverlay": {
+              "tsType": "(overlay: EditorOverlay) => void"
+            },
+            "onCloseOverlay": {
+              "tsType": "(id: string) => void"
+            },
+            "onNotify": {
+              "tsType": "( severity: \"success\", summary: string, detail?: string, timeoutMs?: number, ) => void"
+            },
+            "onOpenRecording": {
+              "tsType": "(recId: string) => void"
+            },
+            "onOpenMention": {
+              "tsType": "(mention: { id: string; type: string; href: string }) => void"
+            },
+            "onOpenPageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onRenamePageBlock": {
+              "tsType": "(assetId: string, label: string) => void"
+            },
+            "onCreatePageBlock": {
+              "tsType": "(assetId: string) => void"
+            },
+            "onOpenArticle": {
+              "tsType": "(articleId: string) => void"
             }
           }
         },
@@ -317,6 +317,9 @@
         "canRedo": {
           "tsType": "() => boolean"
         },
+        "rewriteHistory": {
+          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
+        },
         "attachCollab": {
           "tsType": "(binding: CollabBinding) => void"
         },
@@ -325,9 +328,6 @@
         },
         "applyRemoteDoc": {
           "tsType": "(doc: MarDocument, selection?: Selection | null) => void"
-        },
-        "rewriteHistory": {
-          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
         }
       },
       "required": [
@@ -451,6 +451,11 @@
       ],
       "mock": "mockOption"
     },
+    "resolveGuarded": {
+      "description": "The content and the guard of a guarded block; null leaves the block undrawn.",
+      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
+      "mock": "mockEvent"
+    },
     "headingNumbering": {
       "description": "Controls automatic heading numbering.",
       "type": "object",
@@ -472,11 +477,6 @@
       "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
       "type": "string",
       "mock": "mockWord"
-    },
-    "resolveGuarded": {
-      "description": "The content and the guard of a guarded block; null leaves the block undrawn.",
-      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
-      "mock": "mockEvent"
     }
   },
   "required": [],

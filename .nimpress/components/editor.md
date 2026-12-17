@@ -244,4 +244,4 @@ A click on the padding of a cell puts the caret in the cell. The column add and 
 
 ## Layout
 
-The editor takes the width of its container and the height of its content. It brings no inset and no minimum height of its own: the container it is placed in brings the inset. The one room it keeps is a gutter on the left of the document, `--mar-block-gutter`, as wide as the block handle, so the handle stays inside the editor. The host sizes the container and sets the custom properties of [Styling](/integration/styling) on `.mar-block-editor` where it wants a frame.
+The editor takes the width of its container and the height of its content. It brings no inset and no minimum height of its own: the container it is placed in brings the inset. The one room it keeps is a gutter on the left of the document, `--mar-block-gutter`, as wide as the block handle, so the handle stays inside the editor. Read mode and the reader keep the same gutter, so the text stays where it is when the mode changes. The host sizes the container and sets the custom properties of [Styling](/integration/styling) on `.mar-block-editor` where it wants a frame.

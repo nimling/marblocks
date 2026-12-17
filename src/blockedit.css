@@ -1,4 +1,7 @@
 :where(:root) {
+  --mar-block-handle-size: 1.5em;
+  --mar-block-handle-pad: 0.25em;
+  --mar-block-gutter: calc(var(--mar-block-handle-size) + var(--mar-block-handle-pad));
   --mar-font-sans: system-ui, sans-serif;
   --mar-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --mar-text-sm: 0.8125rem;
@@ -86,16 +89,15 @@
   initial-value: 0px;
 }
 
+@property --mar-block-handle-pad {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .mar-block-editor {
   position: relative;
   isolation: isolate;
-  --mar-block-handle-size: 1.5em;
-  --mar-block-handle-pad: 0.25em;
-  --mar-block-gutter: calc(var(--mar-block-handle-size) + var(--mar-block-handle-pad));
-}
-
-.mar-block-editor-readonly {
-  --mar-block-gutter: 0px;
 }
 
 .mar-block-editor-content .mar-block-surface {
@@ -194,7 +196,6 @@
 }
 
 .mar-block-editor-readonly .mar-block-edit-block {
-  margin-inline: 0;
   transition: none;
 }
 
@@ -1992,7 +1993,7 @@ button.mar-block-handle-more {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  inline-size: var(--mar-block-handle-size);
+  inline-size: max(0px, calc(var(--mar-block-gutter) - var(--mar-block-handle-pad)));
   padding: 0.25em;
   border: none;
   border-radius: var(--mar-block-radius);
