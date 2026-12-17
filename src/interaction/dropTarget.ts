@@ -3,7 +3,7 @@ import type { BlockId } from "../model/types";
 import { accepts, isLayout } from "../model/schema";
 import { acceptsAtRoot, adapt } from "../ops/blocks";
 import { getBlock, containsId, locate, childIds as childIdsOf } from "../model/tree";
-import { blockEl, isHorizontalContainer } from "./dom";
+import { blockEl, blockRect, isHorizontalContainer } from "./dom";
 
 const LIST_CONTAINERS = new Set(["bulletList", "orderedList", "taskList"]);
 const FLOW_CONTAINERS = new Set([
@@ -21,7 +21,7 @@ const FLOW_CONTAINERS = new Set([
 const EDGE = 8;
 
 const atEdge = (el: HTMLElement, y: number): boolean => {
-  const r = el.getBoundingClientRect();
+  const r = blockRect(el);
   const edge = Math.min(EDGE, r.height / 4);
   return y < r.top + edge || y > r.bottom - edge;
 };
@@ -115,11 +115,11 @@ export const computeDropTarget = (
     const last = candidates[candidates.length - 1] as { id: BlockId; el: HTMLElement };
     const coord = horizontal ? x : y;
     let chosen: { id: BlockId; el: HTMLElement } = last;
-    let refRect = last.el.getBoundingClientRect();
+    let refRect = blockRect(last.el);
     let after = true;
     for (let i = 0; i < candidates.length; i += 1) {
       const cand = candidates[i] as { id: BlockId; el: HTMLElement };
-      const r = cand.el.getBoundingClientRect();
+      const r = blockRect(cand.el);
       const start = horizontal ? r.left : r.top;
       const end = horizontal ? r.right : r.bottom;
       if (coord < start) {

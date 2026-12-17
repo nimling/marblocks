@@ -13,6 +13,14 @@ export const blockIdOf = (el: Element | null): BlockId | null => {
 export const blockEl = (root: HTMLElement, id: BlockId): HTMLElement | null =>
   root.querySelector<HTMLElement>(`[data-block-id="${id}"]`);
 
+export const blockRect = (el: Element): DOMRect => {
+  const rect = el.getBoundingClientRect();
+  if (rect.width || rect.height || getComputedStyle(el).display !== "contents") return rect;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect();
+};
+
 const ancestorBlockDepth = (el: HTMLElement, root: HTMLElement): number => {
   let depth = 0;
   let node = el.parentElement;
@@ -60,7 +68,7 @@ export const deepestBlockIdAt = (
 
   for (const el of blocks) {
     if (el.closest(NESTED_DOC)) continue;
-    const r = el.getBoundingClientRect();
+    const r = blockRect(el);
     if (x > r.right + 1) continue;
     if (x < r.left - GUTTER_REACH) continue;
     const dist = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
@@ -83,7 +91,7 @@ export const rectInRoot = (
   el: HTMLElement,
   root: HTMLElement,
 ): { top: number; left: number; width: number; height: number } => {
-  const r = el.getBoundingClientRect();
+  const r = blockRect(el);
   const rootRect = root.getBoundingClientRect();
   return {
     top: r.top - rootRect.top,

@@ -179,10 +179,11 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 | `readonlyDisplay` | `"link" \| "block"` | `"link"` | How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock. `"block"` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
 | `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } \| null>` | | The reading the weather card shows when it resolves |
 | `guards` | `MarBlockGuard[]` | | What blocks may be hidden behind, as `{ id, label, description? }`, offered by the block menu |
-| `requestGuard` | `() => Promise<MarBlockGuard \| null>` | | Asks the host for a new guard from the block menu. Resolves to `null` on cancel |
-| `hideBlocks` | `(id, guard, content) => Promise<boolean>` | | Stores the blocks being hidden under the id of the guarded block that takes their place, as [Host callbacks](/integration/config) describes |
-| `showBlocks` | `(id) => Promise<MarDocument \| string \| null>` | | Hands back the content of a guarded block that is no longer hidden |
-| `loadGuarded` | `(id) => Promise<{ guard, content } \| null>` | | The content and the guard of a guarded block. `null` leaves it undrawn |
+| `requestGuard` | `(current) => Promise<MarBlockGuard \| null>` | | Asks the host for a guard, handed the current one or `null`. Resolves to `null` on cancel |
+| `createGuarded` | `(id, guard, content) => Promise<boolean>` | | Keeps the blocks being hidden under the id of the guarded block that takes their place, as [Host callbacks](/integration/config) describes |
+| `resolveGuarded` | `(id) => Promise<{ guard, content } \| null>` | | The content and the guard of a guarded block. `null` leaves it undrawn |
+| `updateGuarded` | `(id, { guard, content }) => Promise<void>` | | Moves a guarded block behind another guard |
+| `deleteGuarded` | `(id) => Promise<MarDocument \| string \| null>` | | Lets a guarded block go and hands back its content |
 
 ## Vue events
 
@@ -211,7 +212,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onopenmention` | the reference | A mention was opened |
 | `onsectionchange` | `{ index, count }` | The current section while reading in steps |
 
-The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay`, `resolveWeather`, `guards`, `requestGuard`, `hideBlocks`, `showBlocks` and `loadGuarded` are the same as in Vue. The snippets are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay`, `resolveWeather`, `guards`, `requestGuard`, `createGuarded`, `resolveGuarded`, `updateGuarded` and `deleteGuarded` are the same as in Vue. The snippets are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## React props and events
 
@@ -227,7 +228,7 @@ The value arrives through `value`, `contentType` and `mode`, and the host callba
 | `onSectionChange` | `{ index, count }` | The current section while reading in steps |
 | `onHeadingNumberingChange` | `{ enabled, startLevel }` | The numbering after a change |
 
-The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay`, `resolveWeather`, `guards`, `requestGuard`, `hideBlocks`, `showBlocks` and `loadGuarded` are the same as in Vue. The render props are `aside`, `before`, `after`, `handle` and `steps`.
+The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay`, `resolveWeather`, `guards`, `requestGuard`, `createGuarded`, `resolveGuarded`, `updateGuarded` and `deleteGuarded` are the same as in Vue. The render props are `aside`, `before`, `after`, `handle` and `steps`.
 
 ## Exposed
 
