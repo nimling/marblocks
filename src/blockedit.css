@@ -77,9 +77,22 @@
   flex: 1 1 auto;
 }
 
+@property --mar-block-gutter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .mar-block-editor {
   position: relative;
   isolation: isolate;
+  --mar-block-handle-size: 1.5em;
+  --mar-block-handle-pad: 0.25em;
+  --mar-block-gutter: calc(var(--mar-block-handle-size) + var(--mar-block-handle-pad));
+}
+
+.mar-block-editor-readonly {
+  --mar-block-gutter: 0px;
 }
 
 .mar-block-editor-content .mar-block-surface {
@@ -87,7 +100,7 @@
   font-size: 0.875em;
   line-height: 1.6;
   color: var(--mar-text-color);
-  padding-inline: var(--mar-block-inset, 3rem);
+  padding-inline-start: var(--mar-block-gutter);
   overflow-wrap: anywhere;
 }
 
@@ -116,7 +129,7 @@
 .mar-block-editor:has(> .mar-toc-side) .mar-block-editor-content {
   --mar-toc-side-width: clamp(10rem, 22%, 16rem);
   --mar-toc-side-gutter: calc((100% - min(100%, var(--mar-block-width, 100%))) / 2);
-  --mar-toc-side-reserve: max(3rem, calc(var(--mar-toc-side-width) + 1.5rem - var(--mar-toc-side-gutter)));
+  --mar-toc-side-reserve: max(0px, calc(var(--mar-toc-side-width) + 1.5rem - var(--mar-toc-side-gutter)));
 }
 
 .mar-block-editor:has(> .mar-toc-side-right) .mar-block-editor-content .mar-block-surface {
@@ -124,7 +137,7 @@
 }
 
 .mar-block-editor:has(> .mar-toc-side-left) .mar-block-editor-content .mar-block-surface {
-  padding-inline-start: var(--mar-toc-side-reserve);
+  padding-inline-start: calc(var(--mar-toc-side-reserve) + var(--mar-block-gutter));
 }
 
 .mar-block-editor > .mar-toc-side-compact,
@@ -173,7 +186,6 @@
   content: "Page " counter(mar-page) " of " counter(mar-pages);
 }
 
-.mar-block-editor-readonly .mar-block-surface,
 .mar-block-editor-readonly .mar-block-page-number {
   padding-inline: 0;
 }
@@ -572,7 +584,7 @@
   z-index: 20;
   user-select: none;
   transform: translate(-100%, -50%);
-  padding-right: 0.25em;
+  padding-right: var(--mar-block-handle-pad);
 }
 
 .mar-block-handle {
@@ -1950,6 +1962,8 @@ button.mar-block-handle-more {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--mar-block-handle-size);
   padding: 0.25em;
   border: none;
   border-radius: var(--mar-block-radius);

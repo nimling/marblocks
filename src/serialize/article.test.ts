@@ -5,7 +5,7 @@ import type { MarBlock, MarDocument } from "../model/types";
 import { marDocumentToHtml } from "./htmlSerialize";
 import { marDocumentFromHtml } from "./htmlParse";
 import { marDocumentFromMarkdown, marDocumentToMarkdown } from "./markdown";
-import { MAR_EMAIL_WIDTH, marDocumentToEmailHtml } from "./emailSerialize";
+import { MAR_EMAIL_PADDING, MAR_EMAIL_WIDTH, marDocumentToEmailHtml } from "./emailSerialize";
 
 const docOf = (block: MarBlock): MarDocument =>
   makeDocument([block.id], { [block.id]: block });
@@ -404,60 +404,45 @@ describe("article block email links", () => {
 
 describe("document email page padding", () => {
   const article = makeBlock("article", full);
-  const docWith = (page?: Record<string, unknown>, width = ""): MarDocument => {
-    const base = docOf(article);
-    return { ...base, width, page: { ...base.page, ...page } } as MarDocument;
-  };
+  const doc = docOf(article);
   const outer = (html: string): string => /<td align="center" style="([^"]*)">/.exec(html)?.[1] ?? "";
   const inner = (html: string): string => /<td style="(padding:[^"]*font-family[^"]*)">/.exec(html)?.[1] ?? "";
   const card = (html: string): string => /<table[^>]*max-width:[^"]*"/.exec(html)?.[0] ?? "";
 
   it("makes the page edge to edge for 0", () => {
-    const html = marDocumentToEmailHtml(docWith({ padding: 0 }));
+    const html = marDocumentToEmailHtml(doc, { padding: 0 });
     expect(outer(html)).toBe("padding:0;");
     expect(inner(html).startsWith("padding:0px;")).toBe(true);
     expect(card(html)).toContain("border-radius:0;");
   });
 
   it("pads 16px inside for 16", () => {
-    const html = marDocumentToEmailHtml(docWith({ padding: 16 }));
+    const html = marDocumentToEmailHtml(doc, { padding: 16 });
     expect(inner(html).startsWith("padding:16px;")).toBe(true);
     expect(outer(html)).toBe("padding:24px 12px;");
     expect(card(html)).toContain("border-radius:8px;");
   });
 
-  it("pads 32px inside for 32", () => {
-    const html = marDocumentToEmailHtml(docWith({ padding: 32 }));
-    expect(inner(html).startsWith("padding:32px;")).toBe(true);
-    expect(outer(html)).toBe("padding:24px 12px;");
-    expect(card(html)).toContain("border-radius:8px;");
-  });
-
   it("pads 72px inside for 72", () => {
-    const html = marDocumentToEmailHtml(docWith({ padding: 72 }));
+    const html = marDocumentToEmailHtml(doc, { padding: 72 });
     expect(inner(html).startsWith("padding:72px;")).toBe(true);
     expect(outer(html)).toBe("padding:24px 12px;");
     expect(card(html)).toContain("border-radius:8px;");
   });
 
-  it("makes a new document 48", () => {
-    expect(makeDocument().page.padding).toBe(48);
+  it("exports the email padding as 48", () => {
+    expect(MAR_EMAIL_PADDING).toBe(48);
   });
 
-  it("serializes a document without page padding exactly as 48", () => {
-    const base = docOf(article);
-    const { padding: _padding, ...pageWithout } = base.page;
-    const bare = { ...base, page: pageWithout } as unknown as MarDocument;
-    const html = marDocumentToEmailHtml(bare);
-    expect(html).toBe(marDocumentToEmailHtml(docWith({ padding: 48 })));
+  it("pads an email without the option 48px inside", () => {
+    const html = marDocumentToEmailHtml(doc);
+    expect(html).toBe(marDocumentToEmailHtml(doc, { padding: 48 }));
     expect(inner(html).startsWith("padding:48px;")).toBe(true);
     expect(outer(html)).toBe("padding:24px 12px;");
   });
 
-  it("serializes a document without a page at all as 48", () => {
-    const base = docOf(article);
-    const bare = { ...base, page: undefined } as unknown as MarDocument;
-    expect(marDocumentToEmailHtml(bare)).toBe(marDocumentToEmailHtml(docWith({ padding: 48 })));
+  it("gives a new document no page padding", () => {
+    expect(makeDocument().page).not.toHaveProperty("padding");
   });
 });
 

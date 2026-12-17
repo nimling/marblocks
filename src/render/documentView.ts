@@ -4,7 +4,6 @@ import { isTextKind } from "../model/schema";
 export interface DocumentView {
   empty: boolean;
   width: string | undefined;
-  padding: string | undefined;
   numbering: NonNullable<MarDocument["page"]>["numbering"] | null;
   pageCount: number;
   pageNumber: boolean;
@@ -13,7 +12,6 @@ export interface DocumentView {
 }
 
 export const documentView = (doc: MarDocument): DocumentView => {
-  const padding = doc.page?.padding;
   const numbering = doc.page?.numbering ?? null;
   const pageCount = doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1;
   const sections = doc.root.filter((id) => doc.blocks[id]?.kind === "section");
@@ -23,7 +21,6 @@ export const documentView = (doc: MarDocument): DocumentView => {
       return !!block && isTextKind(block.kind) && !(Array.isArray(block.content) && block.content.length);
     }),
     width: doc.width || undefined,
-    padding: padding === undefined ? undefined : `${padding / 16}rem`,
     numbering,
     pageCount,
     pageNumber: !!numbering && !(numbering.skipFirst && pageCount === 1),

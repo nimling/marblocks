@@ -31,6 +31,9 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   };
 
   const surface = host.querySelector(".mar-block-surface");
+  const inset = (): string =>
+    host.querySelector<HTMLElement>(".mar-block-editor-content")?.style.getPropertyValue("--mar-block-inset") ?? "";
+  expect(inset(), "the editor brings no inset").toBe("");
   expect(surface, "surface").not.toBeNull();
   const heading = host.querySelector("h1.mar-be-text");
   expect(heading?.textContent).toBe("Title");
@@ -63,6 +66,7 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
 
   await mounted.setMode("read");
   expect(host.querySelector(".mar-block-reader"), "reader").not.toBeNull();
+  expect(inset(), "the reader brings no inset").toBe("");
   expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("false");
 
   await mounted.setMode("edit");
