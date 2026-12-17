@@ -193,7 +193,6 @@
 
   const documentWidth = $derived(doc.width || undefined);
   const pageNumbering = $derived(doc.page?.numbering ?? null);
-  const documentPadding = $derived(doc.page?.padding === undefined ? undefined : `${doc.page.padding / 16}rem`);
   const pageCount = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1);
 
   const sections = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "section"));
@@ -245,7 +244,7 @@
 
 <div class="mar-block-editor mar-block-editor-readonly mar-block-reader">
   {@render aside?.({ doc })}
-  <div class="mar-block-editor-content" style:--mar-block-width={documentWidth} style:--mar-block-inset={documentPadding}>
+  <div class="mar-block-editor-content" style:--mar-block-width={documentWidth}>
     {@render before?.({ doc })}
     <div class="mar-block-surface" role="presentation" onclick={onSurfaceClick}>
       <BlockTree ids={visibleIds} />

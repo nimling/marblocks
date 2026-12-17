@@ -379,7 +379,7 @@
 {:else}
   <div bind:this={frameEl} class="mar-block-editor">
     {@render aside?.({ engine })}
-    <div class="mar-block-editor-content" style:--mar-block-width={view.width} style:--mar-block-inset={view.padding}>
+    <div class="mar-block-editor-content" style:--mar-block-width={view.width}>
       {@render before?.({ engine })}
       <div bind:this={surfaceEl} class={["mar-block-surface", view.empty ? "mar-block-surface-empty" : ""]}>
         <BlockTree ids={engine.doc.value.root} {engine} />

@@ -111,7 +111,6 @@ export interface PageBreak {
 export interface DocumentPage {
   numbering: PageNumbering;
   break: PageBreak;
-  padding: number;
 }
 
 export interface FrontmatterEntry {

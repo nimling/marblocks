@@ -221,7 +221,7 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
       "div",
       {
         className: "mar-block-editor-content",
-        style: { "--mar-block-width": view.width, "--mar-block-inset": view.padding } as CSSProperties,
+        style: { "--mar-block-width": view.width } as CSSProperties,
       },
       props.before?.({ engine }),
       createElement(

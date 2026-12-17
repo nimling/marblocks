@@ -254,7 +254,6 @@ export const makeDocument = (
   page: {
     numbering: { from: 1, format: "n", position: "footer-center", skipFirst: true },
     break: { mode: "auto", avoidOrphans: true, beforeKinds: [] },
-    padding: 48,
   },
   root,
   blocks,

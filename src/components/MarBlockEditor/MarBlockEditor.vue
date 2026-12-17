@@ -365,7 +365,7 @@ defineExpose({
     <slot name="aside" :engine="engine" />
     <div
       class="mar-block-editor-content"
-      :style="{ '--mar-block-width': view.width, '--mar-block-inset': view.padding }"
+      :style="{ '--mar-block-width': view.width }"
     >
       <slot name="before" :engine="engine" />
       <div

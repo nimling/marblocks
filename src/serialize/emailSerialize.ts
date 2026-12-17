@@ -13,10 +13,12 @@ import { escapeAttr, escapeText } from "./htmlSerialize";
 import type { MarBlockLinkPreview } from "@/types/marBlockEditor.types";
 
 export const MAR_EMAIL_WIDTH = 600;
+export const MAR_EMAIL_PADDING = 48;
 
 export interface MarEmailOptions {
   title?: string;
   width?: number;
+  padding?: number;
   previews?: Record<string, MarBlockLinkPreview>;
 }
 
@@ -684,7 +686,7 @@ export const marDocumentToEmailHtml = (
     width: options.width ?? (documentWidth ? Number(documentWidth[1]) : MAR_EMAIL_WIDTH),
     previews: options.previews ?? {},
   };
-  const padding = doc.page?.padding ?? 48;
+  const padding = options.padding ?? MAR_EMAIL_PADDING;
   const edgeToEdge = padding === 0;
   const body = doc.root.map((id) => blockEmail(doc, id, ctx)).join("");
   const title = escapeText(options.title ?? "");

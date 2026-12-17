@@ -192,7 +192,6 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
       ? "mar-block-editor"
       : "mar-block-editor mar-block-editor-readonly mar-block-reader";
     content.style.setProperty("--mar-block-width", view.width ?? "");
-    content.style.setProperty("--mar-block-inset", view.padding ?? "");
     surfaceEl.className = editable && view.empty ? "mar-block-surface mar-block-surface-empty" : "mar-block-surface";
 
     if (cursors.parentNode) cursors.parentNode.removeChild(cursors);
