@@ -59,3 +59,9 @@ export const redo = (
   history.coalescing = false;
   return entry;
 };
+
+export const rewriteHistory = (history: HistoryState, change: (doc: MarDocument) => MarDocument): void => {
+  const rewrite = (entry: HistoryEntry): HistoryEntry => ({ ...entry, doc: change(entry.doc) });
+  history.past = history.past.map(rewrite);
+  history.future = history.future.map(rewrite);
+};

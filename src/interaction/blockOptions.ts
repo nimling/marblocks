@@ -339,6 +339,15 @@ const commonOptions = (
   return { values, mixed };
 };
 
+const deleteGuarded = async (engine: BlockEngine, blocks: MarBlock[]): Promise<void> => {
+  const { showBlocks } = engine.config;
+  const gone = blocks.map((block) => block.id);
+  for (const block of blocks) if (block.kind === "guarded") await showBlocks?.(block.id);
+  const drop = (doc: MarDocument): MarDocument => gone.reduce((next, id) => removeBlock(next, id), doc);
+  engine.dispatch((doc) => ({ doc: drop(doc), selection: null }));
+  engine.rewriteHistory(drop);
+};
+
 const guardOption = (engine: BlockEngine, blocks: MarBlock[]): BlockOption | null => {
   const { guards, requestGuard, hideBlocks, showBlocks } = engine.config;
   if (!hideBlocks || !(guards || requestGuard)) return null;
@@ -358,6 +367,7 @@ const guardOption = (engine: BlockEngine, blocks: MarBlock[]): BlockOption | nul
     if (!(await hideBlocks(block.id, guard, content))) return;
     putHostData(engine, block.id, "guarded", { guard, engine: nestedEngine(engine, content) });
     engine.dispatch((doc) => ({ doc: putGuarded(doc, ids, block), selection: null }));
+    engine.rewriteHistory((doc) => putGuarded(doc, ids, block));
   };
   const show = async (): Promise<void> => {
     if (!guarded || !showBlocks) return;
@@ -365,6 +375,7 @@ const guardOption = (engine: BlockEngine, blocks: MarBlock[]): BlockOption | nul
     if (!content) return;
     const doc = normalize(marDocumentFromContent(content, engine.config.contentType ?? "json"));
     engine.dispatch((current) => ({ doc: takeGuarded(current, guarded.id, doc), selection: null }));
+    engine.rewriteHistory((entry) => takeGuarded(entry, guarded.id, doc));
   };
   const current = drawn?.guard ?? null;
   const known = (guards ?? []).some((guard) => guard.id === current?.id);
@@ -413,7 +424,7 @@ export const getBlockOptions = (
         title: "Delete",
         icon: "trash",
         description: blocks.length > 1 ? `Remove these ${blocks.length} blocks` : "Remove this block",
-        run: () => engine.dispatch((doc) => ({ doc: blocks.reduce((next, b) => removeBlock(next, b.id), doc), selection: null })),
+        run: () => void deleteGuarded(engine, blocks),
       },
     ];
   }
