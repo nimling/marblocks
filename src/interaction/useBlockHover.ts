@@ -2,7 +2,7 @@ import { signal } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
 import { getBlock, locate } from "../model/tree";
-import { blockEl, deepestBlockIdAt, rectInRoot, GUTTER_REACH, type ElementHolder } from "./dom";
+import { blockEl, blockRect, deepestBlockIdAt, rectInRoot, GUTTER_REACH, type ElementHolder } from "./dom";
 
 const HIDE_DELAY = 240;
 const TEXT_SELECTOR = ".mar-be-text";
@@ -53,7 +53,7 @@ const resolveTarget = (
     if (cur && (cur.kind === "listItem" || cur.kind === "taskItem")) {
       const curEl = blockEl(root, currentId);
       if (curEl) {
-        const r = curEl.getBoundingClientRect();
+        const r = blockRect(curEl);
         if (y >= r.top && y <= r.bottom) return currentId;
       }
     }
@@ -66,7 +66,7 @@ const resolveTarget = (
     const parentKind = loc?.parentId ? getBlock(engine.doc.value, loc.parentId)?.kind ?? "" : "";
     if (!loc?.parentId || !NEST_TYPES.has(parentKind)) break;
     const el = blockEl(root, target);
-    if (!el || x >= el.getBoundingClientRect().left) break;
+    if (!el || x >= blockRect(el).left) break;
     target = handleTargetId(engine, loc.parentId);
   }
   const block = getBlock(engine.doc.value, target);
@@ -79,7 +79,7 @@ const resolveTarget = (
   }
   if (block && (block.kind === "listItem" || block.kind === "taskItem")) {
     const itemEl = blockEl(root, target);
-    if (itemEl && x < itemEl.getBoundingClientRect().left) {
+    if (itemEl && x < blockRect(itemEl).left) {
       return topLevelId(engine, target);
     }
   }

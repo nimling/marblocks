@@ -1191,30 +1191,13 @@ const renderArticle = (engine: BlockEngine, block: MarBlock): RenderElement => {
   );
 };
 
-export const guardMark = (guard: MarBlockGuard): RenderElement =>
-  el(
-    "span",
-    {
-      class: "mar-be-guard",
-      contenteditable: "false",
-      role: "img",
-      tabindex: 0,
-      title: guard.label,
-      "aria-label": guard.label,
-      "data-guard": guard.id,
-    },
-    [],
-    undefined,
-    "guard",
-  );
-
 export interface GuardedDrawn {
   guard: MarBlockGuard;
   engine: BlockEngine;
 }
 
 export const guardedDrawn = (engine: BlockEngine, blockId: BlockId): GuardedDrawn | null | undefined => {
-  const load = engine.config.loadGuarded;
+  const load = engine.config.resolveGuarded;
   return hostData<GuardedDrawn | null>(
     engine,
     blockId,
@@ -1234,11 +1217,10 @@ const renderGuarded = (engine: BlockEngine, block: MarBlock): RenderElement => {
   const drawn = guardedDrawn(engine, block.id);
   const attrs = { ...blockAttrs(block, `${blockClass(engine, block.id)} mar-be-guarded`), contenteditable: "false" };
   if (!drawn) return el("div", { ...attrs, hidden: true });
-  return el("div", attrs, [
+  return el("div", { ...attrs, title: drawn.guard.label, "data-guard": drawn.guard.id }, [
     el("div", { class: "mar-be-guarded-body", "data-nested-doc": "" }, [
       { type: "tree", key: "nested", ids: drawn.engine.doc.value.root, engine: drawn.engine },
     ]),
-    guardMark(drawn.guard),
   ]);
 };
 

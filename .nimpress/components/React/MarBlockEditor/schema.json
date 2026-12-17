@@ -258,16 +258,19 @@
               }
             },
             "requestGuard": {
-              "tsType": "() => Promise<MarBlockGuard | null>"
+              "tsType": "(current: MarBlockGuard | null) => Promise<MarBlockGuard | null>"
             },
-            "hideBlocks": {
+            "createGuarded": {
               "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>"
             },
-            "showBlocks": {
-              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
-            },
-            "loadGuarded": {
+            "resolveGuarded": {
               "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>"
+            },
+            "updateGuarded": {
+              "tsType": "(blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>"
+            },
+            "deleteGuarded": {
+              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
             }
           }
         },
@@ -330,6 +333,9 @@
         },
         "applyRemoteDoc": {
           "tsType": "(doc: MarDocument, selection?: Selection | null) => void"
+        },
+        "rewriteHistory": {
+          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
         }
       },
       "required": [
@@ -354,6 +360,7 @@
         "redo",
         "canUndo",
         "canRedo",
+        "rewriteHistory",
         "attachCollab",
         "detachCollab",
         "applyRemoteDoc"
@@ -618,23 +625,28 @@
       "mock": "mockArray"
     },
     "requestGuard": {
-      "description": "Asks the host for a new guard from the block menu and returns it; null when the person cancels.",
-      "tsType": "() => Promise<MarBlockGuard | null>",
+      "description": "Asks the host for a new guard, handed the current one; null when the person cancels.",
+      "tsType": "(current: MarBlockGuard | null) => Promise<MarBlockGuard | null>",
       "mock": "mockEvent"
     },
-    "hideBlocks": {
-      "description": "Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document.",
+    "createGuarded": {
+      "description": "Keeps blocks hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document.",
       "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>",
       "mock": "mockEvent"
     },
-    "showBlocks": {
-      "description": "Hands back the content of a guarded block when it is no longer hidden and lets it go; null keeps it hidden.",
-      "tsType": "(blockId: string) => Promise<MarDocument | string | null>",
+    "resolveGuarded": {
+      "description": "The content and the guard of a guarded block; null leaves the block undrawn.",
+      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
       "mock": "mockEvent"
     },
-    "loadGuarded": {
-      "description": "Loads the content and the guard of a guarded block by its id; null leaves the block undrawn.",
-      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
+    "updateGuarded": {
+      "description": "Moves a guarded block behind another guard.",
+      "tsType": "(blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>",
+      "mock": "mockEvent"
+    },
+    "deleteGuarded": {
+      "description": "Lets a guarded block go and hands back its content, which returns to the document; null keeps it hidden.",
+      "tsType": "(blockId: string) => Promise<MarDocument | string | null>",
       "mock": "mockEvent"
     }
   },

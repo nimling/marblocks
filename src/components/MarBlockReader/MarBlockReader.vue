@@ -2,7 +2,7 @@
 import { getCurrentInstance, computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { contentString } from "@/serialize/json";
 import type { BlockEngine } from "@/engine/BlockEngine";
-import { createMountedEngine, type MountedCollab } from "@/engine/editor";
+import { createMountedEngine, updateMountedEngine, type MountedCollab, type MountedEngineOptions } from "@/engine/editor";
 import type { EditorConfig, EditorOverlay } from "@/engine/config";
 import type {
   MarContentType,
@@ -40,7 +40,7 @@ const {
   resolveRecordingUrl,
   resolveWeather,
   readonlyDisplay,
-  loadGuarded,
+  resolveGuarded,
   headingNumbering,
   overlayTo,
 } = defineProps<{
@@ -78,8 +78,8 @@ const {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
-  /** Loads the content and the guard of a guarded block by its id; null leaves the block undrawn. */
-  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
+  /** The content and the guard of a guarded block; null leaves the block undrawn. */
+  resolveGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   /** Controls automatic heading numbering. */
   headingNumbering?: MarBlockHeadingNumbering;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
@@ -112,12 +112,10 @@ defineSlots<{
 
 const hostOverlays = !!getCurrentInstance()?.vnode.props?.onOpenOverlay;
 
-const mounted = createMountedEngine({
+const options = (): MountedEngineOptions => ({
   overlayTo,
   engine: hostEngine,
   collab,
-  content: modelValue,
-  editable: false,
   contentType,
   type,
   openAsset,
@@ -132,7 +130,7 @@ const mounted = createMountedEngine({
   resolveRecordingUrl,
   resolveWeather,
   readonlyDisplay,
-  loadGuarded,
+  resolveGuarded,
   onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
   onNotify: (severity, summary, detail, timeoutMs) =>
@@ -142,20 +140,14 @@ const mounted = createMountedEngine({
   onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
   onOpenArticle: (articleId) => emit("open-article", articleId),
 });
+const mounted = createMountedEngine({ ...options(), content: modelValue, editable: false });
+watch(options, (next) => updateMountedEngine(mounted, next));
 const { engine, binding } = mounted;
 
 watch(
   () => overlayTo,
   (value) => {
     mounted.overlayTo = value;
-  },
-);
-
-watch(
-  () => loadGuarded,
-  (value) => {
-    if (mounted.hosted) return;
-    engine.config.loadGuarded = value;
   },
 );
 

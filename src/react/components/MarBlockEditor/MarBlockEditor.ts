@@ -146,16 +146,18 @@ export interface MarBlockEditorProps {
   resolveWeather?: (place: { lat: number; lng: number }) => Promise<{ temperature: number; unit?: string; summary?: string; icon?: string } | null>;
   /** How audio, video, pdf, file, bookmark, link preview, embed and page blocks are read by default, as a link or as the full block; a block that sets its own read view keeps it. */
   readonlyDisplay?: "link" | "block";
-  /** The guards a block may be hidden behind, offered by the block menu. */
+  /** The guards a block may be hidden behind, offered by Hide behind in the block menu. */
   guards?: MarBlockGuard[];
-  /** Asks the host for a new guard from the block menu and returns it; null when the person cancels. */
-  requestGuard?: () => Promise<MarBlockGuard | null>;
-  /** Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document. */
-  hideBlocks?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
-  /** Hands back the content of a guarded block when it is no longer hidden and lets it go; null keeps it hidden. */
-  showBlocks?: (blockId: string) => Promise<MarDocument | string | null>;
-  /** Loads the content and the guard of a guarded block by its id; null leaves the block undrawn. */
-  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
+  /** Asks the host for a new guard, handed the current one; null when the person cancels. */
+  requestGuard?: (current: MarBlockGuard | null) => Promise<MarBlockGuard | null>;
+  /** Keeps blocks hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document. */
+  createGuarded?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
+  /** The content and the guard of a guarded block; null leaves the block undrawn. */
+  resolveGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
+  /** Moves a guarded block behind another guard. */
+  updateGuarded?: (blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>;
+  /** Lets a guarded block go and hands back its content, which returns to the document; null keeps it hidden. */
+  deleteGuarded?: (blockId: string) => Promise<MarDocument | string | null>;
   /** Whether the surface handles the block shortcuts: selection, undo, redo, move and marks. */
   shortcuts?: boolean;
   /** Whether the surface copies as markdown and converts pasted markdown into blocks. */
@@ -252,9 +254,10 @@ const editorOptions = (props: MarBlockEditorProps): MountedEngineOptions => ({
   readonlyDisplay: props.readonlyDisplay,
   guards: props.guards,
   requestGuard: props.requestGuard,
-  hideBlocks: props.hideBlocks,
-  showBlocks: props.showBlocks,
-  loadGuarded: props.loadGuarded,
+  createGuarded: props.createGuarded,
+  resolveGuarded: props.resolveGuarded,
+  updateGuarded: props.updateGuarded,
+  deleteGuarded: props.deleteGuarded,
   overlayTo: props.overlayTo,
   onUpdate: props.onChange,
   onCharDiff: props.onCharDiff,

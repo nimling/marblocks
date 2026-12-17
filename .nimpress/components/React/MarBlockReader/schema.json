@@ -250,16 +250,19 @@
               }
             },
             "requestGuard": {
-              "tsType": "() => Promise<MarBlockGuard | null>"
+              "tsType": "(current: MarBlockGuard | null) => Promise<MarBlockGuard | null>"
             },
-            "hideBlocks": {
+            "createGuarded": {
               "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>"
             },
-            "showBlocks": {
-              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
-            },
-            "loadGuarded": {
+            "resolveGuarded": {
               "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>"
+            },
+            "updateGuarded": {
+              "tsType": "(blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>"
+            },
+            "deleteGuarded": {
+              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
             }
           }
         },
@@ -322,6 +325,9 @@
         },
         "applyRemoteDoc": {
           "tsType": "(doc: MarDocument, selection?: Selection | null) => void"
+        },
+        "rewriteHistory": {
+          "tsType": "(change: (doc: MarDocument) => MarDocument) => void"
         }
       },
       "required": [
@@ -346,6 +352,7 @@
         "redo",
         "canUndo",
         "canRedo",
+        "rewriteHistory",
         "attachCollab",
         "detachCollab",
         "applyRemoteDoc"
@@ -466,8 +473,8 @@
       "type": "string",
       "mock": "mockWord"
     },
-    "loadGuarded": {
-      "description": "Loads the content and the guard of a guarded block by its id; null leaves the block undrawn.",
+    "resolveGuarded": {
+      "description": "The content and the guard of a guarded block; null leaves the block undrawn.",
       "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
       "mock": "mockEvent"
     }

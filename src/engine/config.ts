@@ -220,10 +220,11 @@ export interface EditorConfig {
   } | null>;
   readonlyDisplay?: "link" | "block";
   guards?: MarBlockGuard[];
-  requestGuard?: () => Promise<MarBlockGuard | null>;
-  hideBlocks?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
-  showBlocks?: (blockId: string) => Promise<MarDocument | string | null>;
-  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
+  requestGuard?: (current: MarBlockGuard | null) => Promise<MarBlockGuard | null>;
+  createGuarded?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
+  resolveGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
+  updateGuarded?: (blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>;
+  deleteGuarded?: (blockId: string) => Promise<MarDocument | string | null>;
   onOpenOverlay?: (overlay: EditorOverlay) => void;
   onCloseOverlay?: (id: string) => void;
   onNotify?: (

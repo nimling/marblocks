@@ -104,8 +104,8 @@
       ],
       "mock": "mockOption"
     },
-    "loadGuarded": {
-      "description": "Loads the content and the guard of a guarded block by its id; null leaves the block undrawn.",
+    "resolveGuarded": {
+      "description": "The content and the guard of a guarded block; null leaves the block undrawn.",
       "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
       "mock": "mockEvent"
     },

@@ -37,7 +37,7 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `loadGuarded`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `resolveGuarded`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
 
 ### Choose the slash commands
 
@@ -105,34 +105,32 @@ const blockOptions = {
 
 ### Hide a block behind a guard
 
-A guarded block stands in for blocks the host keeps out of the document. The document holds only the guarded block and its id; the hidden content and the guard it is hidden behind live with the host and come back through `loadGuarded`. What a guard means is the host's: marblocks keeps the id, draws what the host answers and hides nothing itself.
+Any block can be hidden behind a guard. A guarded block stands in for the blocks the host keeps out of the document, in their place, whatever kind of block holds them: the root, a list, a table row, a column or a tab. The document holds only the guarded block and its id; the hidden content and the guard it is hidden behind live with the host. What a guard means is the host's: marblocks keeps the id, draws what the host answers and hides nothing itself.
 
-`guards` lists what blocks may be hidden behind, each as `{ id, label, description? }`. With `hideBlocks` and `guards` or `requestGuard` set, the block menu offers Hide behind: Not hidden, each guard, and New guard when `requestGuard` is set.
+The callbacks are shaped like the poll's: `createGuarded`, `resolveGuarded`, `updateGuarded` and `deleteGuarded` keep the guarded block with the host under its block id, as `createPoll`, `resolvePoll` and `updatePoll` keep a poll, and `requestGuard` asks the host for a guard, as `requestMedia` and `requestDate` ask for an asset and a date. `guards` lists what blocks may be hidden behind, each as `{ id, label, description? }`.
 
-1. Choosing a guard cuts the selected blocks into a document of their own and calls `hideBlocks(id, guard, content)` with the id of the guarded block that takes their place. Resolving `true` puts the guarded block where the first of them stood.
-2. On a guarded block, another guard calls `hideBlocks` again with the same id, and Not hidden calls `showBlocks(id)`, which hands the content back and lets it go. The blocks return in its place.
-3. `loadGuarded(id)` answers `{ guard, content }`. The guarded block draws the content read only with a small mark at its end, and hovering the mark shows the guard's label. Answered `null`, the block draws nothing, in the editor and in the reader.
+With `createGuarded` and `guards` or `requestGuard` set, the block menu offers Hide behind: Not hidden, each guard, and New guard when `requestGuard` is set. It is one of the menu's own options, so `blockOptions` removes it with `exclude: ["Hide behind"]` and moves or wraps it in `extend`, as any other.
 
-Hiding and showing rewrite the undo history, and clear the undo stack of a collaboration binding, so an undo never brings hidden blocks back into the document. Delete on a guarded block calls `showBlocks` first, so the host lets go of what it hid, and then drops the block.
+1. Choosing a guard cuts the selected blocks into a document of their own and calls `createGuarded(id, guard, content)` with the id of the guarded block that takes their place. Resolving `true` puts the guarded block where the first of them stood.
+2. A guarded block is content locked, `edit: "lockContent"`: it moves, but its content is read only and its menu holds Hide behind and Delete. Another guard there calls `updateGuarded(id, { guard, content })`. Not hidden calls `deleteGuarded(id)`, which lets it go and hands the content back, and the blocks return in its place.
+3. `resolveGuarded(id)` answers `{ guard, content }`. The guarded block draws the content read only, laid out as the blocks would be in its place, with a dot past the end of its first block, and its title is the guard's label. Answered `null`, the block draws nothing, in the editor and in the reader.
+
+Hiding and showing rewrite the undo history, and clear the undo stack of a collaboration binding, so an undo never brings hidden blocks back into the document. Delete on a guarded block, or on a block that holds one, calls `deleteGuarded` first, so the host lets go of what it hid, and then drops the block.
 
 ```ts
 const hidden = new Map();
 const engine = createBlockEditor({
   guards: [{ id: "elders", label: "Elders" }],
-  requestGuard: () => createGuard(),
-  hideBlocks: async (id, guard, content) => (hidden.set(id, { guard, content }), true),
-  showBlocks: async (id) => hidden.get(id)?.content ?? null,
-  loadGuarded: async (id) => hidden.get(id) ?? null,
+  requestGuard: (current) => createGuard(current),
+  createGuarded: async (id, guard, content) => (hidden.set(id, { guard, content }), true),
+  resolveGuarded: async (id) => hidden.get(id) ?? null,
+  updateGuarded: async (id, patch) => void hidden.set(id, patch),
+  deleteGuarded: async (id) => {
+    const held = hidden.get(id);
+    hidden.delete(id);
+    return held?.content ?? null;
+  },
 });
-```
-
-### Read and watch the engine signals
-
-`engine.doc`, `engine.selection`, `engine.editable` and `engine.numbering` are signals, and the engine is framework free. `.value` reads and writes a signal, `subscribe(listener)` returns the function that unsubscribes, and `version` counts the changes.
-
-```ts
-const stop = engine.doc.subscribe(() => save(engine.doc.value));
-stop();
 ```
 
 Inside Vue and Svelte a `.value` read is tracked by the framework, so a template, a `computed` or an `$effect` that reads it runs again on change. `watch` takes a getter, so `watch(engine.doc, ...)` does not work.
@@ -165,9 +163,8 @@ A request asks the host to let the person choose something.
 | `uploadFile` | `(file, documentId?) => Promise<AssetRef>` | Stores a dropped or pasted file and resolves to its asset |
 | `createPageBlock` | `(name) => Promise<PageRef \| null>` | Creates a page when a page block is inserted |
 | `createPoll` | `(question, options) => Promise<PollRef \| null>` | Creates the poll behind a poll block |
-| `requestGuard` | `() => Promise<MarBlockGuard \| null>` | Asks the host for a new guard from the block menu. The selected blocks are hidden behind it. Resolves to `null` on cancel |
-| `hideBlocks` | `(id, guard, content) => Promise<boolean>` | Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place. `false` keeps them in the document |
-| `showBlocks` | `(id) => Promise<MarDocument \| string \| null>` | Hands back the content of a guarded block when it is no longer hidden and lets it go. `null` keeps it hidden |
+| `requestGuard` | `(current) => Promise<MarBlockGuard \| null>` | Asks the host for a guard, handed the one the block is hidden behind or `null`. The selected blocks are hidden behind it. Resolves to `null` on cancel |
+| `createGuarded` | `(id, guard, content) => Promise<boolean>` | Keeps the blocks being hidden behind a guard under the id of the guarded block that takes their place. `false` keeps them in the document |
 
 ## Searches
 
@@ -189,7 +186,9 @@ A request asks the host to let the person choose something.
 | `resolveCoordinates` | `(address) => Promise<Coordinates \| null>` | Latitude and longitude of an address, for the map block |
 | `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } \| null>` | The reading for the weather block. The weather card shows the reading when it resolves |
 | `resolveRecordingUrl` | `(recId) => string` | The audio url of a recording, for the download option of the recorder block |
-| `loadGuarded` | `(id) => Promise<{ guard, content } \| null>` | The content and the guard of a guarded block. `null` leaves the block undrawn |
+| `resolveGuarded` | `(id) => Promise<{ guard, content } \| null>` | The content and the guard of a guarded block. `null` leaves the block undrawn |
+| `updateGuarded` | `(id, { guard, content }) => Promise<void>` | Moves a guarded block behind another guard |
+| `deleteGuarded` | `(id) => Promise<MarDocument \| string \| null>` | Lets a guarded block go and hands back its content, which returns to the document. `null` keeps it hidden |
 
 ## Values
 

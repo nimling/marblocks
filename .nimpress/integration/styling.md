@@ -63,7 +63,7 @@ The defaults sit under `:where(:root)`, so any declaration of the host on `:root
 | `--mar-text-2xs`, `--mar-text-xs`, `--mar-text-sm`, `--mar-text-base` | Type sizes |
 | `--mar-font-sans`, `--mar-font-serif`, `--mar-font-mono`, `--mar-font-rounded`, `--mar-font-inter`, `--mar-font-source-serif`, `--mar-font-jetbrains-mono`, `--mar-font-nunito` | The font stacks a document can choose |
 | `--mar-field-min-height`, `--mar-field-label-width`, `--mar-field-label-gap` | Sizes of input blocks |
-| `--mar-guard-color`, `--mar-guard-size`, `--mar-guard-offset` | The mark of a guarded block: its color, its size, and how far past the end of the block it sits. Unset, a small red dot half an em past the end |
+| `--mar-guard-color`, `--mar-guard-size`, `--mar-guard-offset` | The dot a guarded block draws past the end of its first block: its color, its size, and how far past the end it sits. Unset, a small red dot half an em past the end. A host leaves that much room on the right of the editor and the reader |
 
 ## Properties the core sets
 

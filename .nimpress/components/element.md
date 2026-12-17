@@ -59,8 +59,8 @@ Both functions take a target element and one options object. The host callbacks 
 | `readonlyDisplay` | `link` or `block`. How read mode draws audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock. Omitted, `link`. `block` draws the full drawing or the registered view. A block whose own `readonlyDisplay` option is set wins, and a block with no source stays a link |
 | `resolveWeather` | `(place: { lat, lng }) => Promise<{ temperature, unit?, summary?, icon? } or null>`, the reading the weather card shows when it resolves |
 | `guards` | What blocks may be hidden behind, as `{ id, label, description? }`, offered by the block menu |
-| `requestGuard` | `() => Promise<MarBlockGuard or null>`, asks the host for a new guard from the block menu |
-| `hideBlocks`, `showBlocks`, `loadGuarded` | Store, hand back and load the content of a guarded block, as [Host callbacks](/integration/config) describes |
+| `requestGuard` | `(current) => Promise<MarBlockGuard or null>`, asks the host for a guard, handed the current one |
+| `createGuarded`, `resolveGuarded`, `updateGuarded`, `deleteGuarded` | Keep, read, move and let go of the content of a guarded block, as [Host callbacks](/integration/config) describes |
 | `headingNumbering` | Automatic heading numbers, as `{ enabled, startLevel }` |
 | `onChange` | Called with the document after each change |
 | `onSectionChange` | Called with `{ index, count }` while reading in steps |
