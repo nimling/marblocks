@@ -236,6 +236,15 @@
             "requestGuard": {
               "tsType": "() => Promise<MarBlockGuard | null>"
             },
+            "hideBlocks": {
+              "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>"
+            },
+            "showBlocks": {
+              "tsType": "(blockId: string) => Promise<MarDocument | string | null>"
+            },
+            "loadGuarded": {
+              "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>"
+            },
             "onOpenOverlay": {
               "tsType": "(overlay: EditorOverlay) => void"
             },
@@ -569,7 +578,7 @@
       "mock": "mockOption"
     },
     "guards": {
-      "description": "The guards a block may be hidden behind: the block menu offers them, and a guarded block draws a small mark whose hover shows its label.",
+      "description": "The guards a block may be hidden behind, offered by the block menu.",
       "type": "array",
       "items": {
         "type": "object",
@@ -594,6 +603,21 @@
     "requestGuard": {
       "description": "Asks the host for a new guard from the block menu and returns it; null when the person cancels.",
       "tsType": "() => Promise<MarBlockGuard | null>",
+      "mock": "mockEvent"
+    },
+    "hideBlocks": {
+      "description": "Stores the blocks being hidden behind a guard under the id of the guarded block that takes their place; false keeps them in the document.",
+      "tsType": "(blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>",
+      "mock": "mockEvent"
+    },
+    "showBlocks": {
+      "description": "Hands back the content of a guarded block when it is no longer hidden and lets it go; null keeps it hidden.",
+      "tsType": "(blockId: string) => Promise<MarDocument | string | null>",
+      "mock": "mockEvent"
+    },
+    "loadGuarded": {
+      "description": "Loads the content and the guard of a guarded block by its id; null leaves the block undrawn.",
+      "tsType": "(blockId: string) => Promise<MarGuardedBlock | null>",
       "mock": "mockEvent"
     },
     "shortcuts": {

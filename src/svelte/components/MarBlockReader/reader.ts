@@ -4,7 +4,6 @@ import type { EditorConfig } from "@/engine/config";
 import type { MarDocument } from "@/model/types";
 import type { HeadingNumbering } from "@/render/nodeProps";
 import type {
-  MarBlockGuard,
   MarBlockLinkPreview,
   MarCountdownLabels,
   MarPollData,
@@ -30,7 +29,6 @@ export interface BlockReaderContext {
   readonly createAudioSocket: (() => WebSocket) | undefined;
   readonly resolveWeather: EditorConfig["resolveWeather"];
   readonly readonlyDisplay: EditorConfig["readonlyDisplay"];
-  readonly guards: MarBlockGuard[] | undefined;
   openMention: (mention: MarBlockReaderMention) => void;
   openPageBlock: (assetId: string) => void;
   openRecording: (recId: string) => void;

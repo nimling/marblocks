@@ -1,11 +1,13 @@
 import type { BlockId, FrontmatterEntry, MarBlock, MarDocument, Selection } from "../model/types";
-import { accepts, categoryOf, defaultOptions, emptyContent, makeBlock } from "../model/schema";
+import { accepts, categoryOf, defaultOptions, emptyContent, makeBlock, makeDocument } from "../model/schema";
 import {
   childIds,
+  descendantIds,
   getBlock,
   insertBlock,
   locate,
   putBlocks,
+  removeBlock,
   unlinkBlock,
   updateBlock,
 } from "../model/tree";
@@ -103,4 +105,39 @@ export const dropBlock = (
     next = insertBlock(next, adapted.block, parentId, 0);
   }
   return { doc: next, selection: null };
+};
+
+const topIds = (doc: MarDocument, ids: BlockId[]): BlockId[] =>
+  ids.filter((id) => doc.blocks[id] && !ids.some((other) => other !== id && descendantIds(doc, other).includes(id)));
+
+export const cutBlocks = (doc: MarDocument, ids: BlockId[]): MarDocument => {
+  const top = topIds(doc, ids);
+  const blocks: Record<BlockId, MarBlock> = {};
+  for (const id of top) {
+    for (const each of [id, ...descendantIds(doc, id)]) {
+      const block = doc.blocks[each];
+      if (block) blocks[each] = block;
+    }
+  }
+  return makeDocument(top, blocks);
+};
+
+export const putGuarded = (doc: MarDocument, ids: BlockId[], guarded: MarBlock): MarDocument => {
+  const top = topIds(doc, ids);
+  const at = top[0] ? locate(doc, top[0]) : null;
+  if (!at) return doc;
+  let next = insertBlock(doc, guarded, at.parentId, at.index);
+  for (const id of top) next = removeBlock(next, id);
+  return next;
+};
+
+export const takeGuarded = (doc: MarDocument, id: BlockId, content: MarDocument): MarDocument => {
+  const at = locate(doc, id);
+  if (!at) return doc;
+  let next = putBlocks(removeBlock(doc, id), Object.values(content.blocks));
+  content.root.forEach((rootId, offset) => {
+    const block = next.blocks[rootId];
+    if (block) next = insertBlock(next, block, at.parentId, at.index + offset);
+  });
+  return next;
 };

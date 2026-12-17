@@ -70,6 +70,7 @@ const FLOW_CHILDREN = [
   "ratingInput",
   "poll",
   "template",
+  "guarded",
 ];
 
 const defs: Record<
@@ -88,14 +89,15 @@ const defs: Record<
   heading: { category: "data", contentShape: "delta", text: true, defaults: { level: 1, collapsed: false } },
   titleBlock: { category: "data", contentShape: "delta", text: true },
   blockquote: { category: "layout", contentShape: "slot", defaults: { variant: "default", size: "md" }, childKinds: FLOW_CHILDREN },
-  bulletList: { category: "layout", contentShape: "slot", childKinds: ["listItem"] },
-  orderedList: { category: "layout", contentShape: "slot", defaults: { listStyle: "decimal" }, childKinds: ["listItem"] },
+  bulletList: { category: "layout", contentShape: "slot", childKinds: ["listItem", "guarded"] },
+  orderedList: { category: "layout", contentShape: "slot", defaults: { listStyle: "decimal" }, childKinds: ["listItem", "guarded"] },
   listItem: { category: "layout", contentShape: "slot", childKinds: ["paragraph", "bulletList", "orderedList", "taskList"] },
-  taskList: { category: "layout", contentShape: "slot", childKinds: ["taskItem"] },
+  taskList: { category: "layout", contentShape: "slot", childKinds: ["taskItem", "guarded"] },
   taskItem: { category: "layout", contentShape: "slot", defaults: { checked: false }, childKinds: ["paragraph", "bulletList", "orderedList", "taskList"] },
   codeBlock: { category: "data", contentShape: "delta", defaults: { language: "plaintext", lineNumbers: true, lineWrap: false } },
   html: { category: "data", contentShape: "delta", defaults: { html: "", source: false } },
   horizontalRule: { category: "shape", contentShape: "none" },
+  guarded: { category: "data", contentShape: "none" },
   break: { category: "shape", contentShape: "none", defaults: { mode: "always" } },
   image: { category: "data", contentShape: "delta", defaults: { src: "", align: "center", fit: true, objectFit: "cover", height: null, cropX: 0, cropY: 0, cropScale: 1 } },
   table: { category: "layout", contentShape: "slot", defaults: { align: "left", fullWidth: false, textAlign: "left" }, childKinds: ["tableRow"] },

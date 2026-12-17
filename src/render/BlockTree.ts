@@ -37,7 +37,7 @@ const toVNode = (engine: BlockEngine, node: RenderChild): VNode | string | null 
         headingNumber: node.headingNumber,
       });
     case "tree":
-      return h(BlockTree, { key: node.key, ids: node.ids, engine });
+      return h(BlockTree, { key: node.key, ids: node.ids, engine: node.engine ?? engine });
     case "block":
       return h(BlockNode, { key: node.key, block: node.block, engine });
     case "view": {

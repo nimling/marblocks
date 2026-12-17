@@ -1,7 +1,7 @@
 import type { BlockEngine } from "./BlockEngine";
-import type { MarContentType, MarDocumentType } from "../model/types";
+import type { MarContentType, MarDocument, MarDocumentType } from "../model/types";
 import type { MarMediaAsset, MarMediaKind } from "../types/media.types";
-import type { MarArticleBlockRef, MarBlockGuard } from "../types/marBlockEditor.types";
+import type { MarArticleBlockRef, MarBlockGuard, MarGuardedBlock } from "../types/marBlockEditor.types";
 import type { BlockOption } from "../interaction/blockOptions";
 
 export interface OverlayAnchorRect {
@@ -221,6 +221,9 @@ export interface EditorConfig {
   readonlyDisplay?: "link" | "block";
   guards?: MarBlockGuard[];
   requestGuard?: () => Promise<MarBlockGuard | null>;
+  hideBlocks?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
+  showBlocks?: (blockId: string) => Promise<MarDocument | string | null>;
+  loadGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   onOpenOverlay?: (overlay: EditorOverlay) => void;
   onCloseOverlay?: (id: string) => void;
   onNotify?: (

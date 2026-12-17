@@ -4,8 +4,12 @@ import { makeBlock } from "@/model/schema";
 import { insertBlock } from "@/model/tree";
 import { textOp } from "@/model/delta";
 import { getBlockOptions } from "@/interaction/blockOptions";
+import type { MarDocument } from "@/model/types";
+import type { MarBlockGuard } from "@/types/marBlockEditor.types";
 
 export const SOURCE = "# Title\n\nHello **world**\n\n- [x] done\n\n::: tip Heads up\nInside\n:::";
+
+const hidden = new Map<string, { guard: MarBlockGuard; content: MarDocument }>();
 
 export const HOST = {
   readonlyDisplay: "block" as const,
@@ -13,6 +17,16 @@ export const HOST = {
   resolvePoll: async () => ({ question: "Lunch?", options: ["Soup", "Bread"], votes: [3, 1], userVoteIndex: 0, status: "open" }),
   guards: [{ id: "elders", label: "Elders" }],
   requestGuard: async () => ({ id: "elders", label: "Elders" }),
+  hideBlocks: async (id: string, guard: MarBlockGuard, content: MarDocument) => {
+    hidden.set(id, { guard, content });
+    return true;
+  },
+  showBlocks: async (id: string) => {
+    const held = hidden.get(id);
+    hidden.delete(id);
+    return held?.content ?? null;
+  },
+  loadGuarded: async (id: string) => hidden.get(id) ?? null,
 };
 
 export interface MountedEditor {
@@ -49,24 +63,30 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(host.querySelector(`[data-block-id="${added.id}"]`)?.textContent).toBe("Added");
   expect(changes.at(-1)).toContain("Added");
 
-  const guarded = makeBlock("paragraph", { guard: "elders" }, [textOp("Hidden")]);
-  engine().dispatch((doc) => ({ doc: insertBlock(doc, guarded, null, doc.root.length) }));
+  const secret = makeBlock("paragraph", {}, [textOp("Hidden")]);
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, secret, null, doc.root.length) }));
   await settle();
-  expect(host.querySelector('.mar-be-guarded > .mar-be-guard[data-guard="elders"]')?.getAttribute("title")).toBe("Elders");
   const hide = (id: string) => getBlockOptions(engine(), [id]).find((option) => option.title === "Hide behind");
-  expect(hide(guarded.id)?.description).toBe("Elders");
-  expect(hide(guarded.id)?.choices?.map((choice) => choice.title)).toEqual(["Not hidden", "Elders", "New guard"]);
-  hide(guarded.id)?.choices?.find((choice) => choice.title === "Not hidden")?.run();
-  await settle();
-  expect(host.querySelector(".mar-be-guard"), "guard cleared").toBeNull();
-  expect(engine().doc.value.blocks[guarded.id]?.options.guard).toBeUndefined();
-  hide(guarded.id)?.choices?.find((choice) => choice.title === "New guard")?.run();
+  expect(hide(secret.id)?.description).toBe("Not hidden");
+  expect(hide(secret.id)?.choices?.map((choice) => choice.title)).toEqual(["Not hidden", "Elders", "New guard"]);
+  hide(secret.id)?.choices?.find((choice) => choice.title === "Elders")?.run();
   await until(() => !!host.querySelector(".mar-be-guard"));
-  expect(engine().doc.value.blocks[guarded.id]?.options.guard).toBe("elders");
-  const task = Object.values(engine().doc.value.blocks).find((block) => block.kind === "taskItem");
-  hide(task?.id ?? "")?.choices?.find((choice) => choice.title === "Elders")?.run();
+  const guardedId = (): string => engine().doc.value.root.find((id) => engine().doc.value.blocks[id]?.kind === "guarded") ?? "";
+  expect(engine().doc.value.blocks[secret.id], "hidden blocks leave the document").toBeUndefined();
+  expect(JSON.stringify(engine().doc.value)).not.toContain("Hidden");
+  expect(host.querySelector(".mar-be-guarded .mar-be-guarded-body")?.textContent).toContain("Hidden");
+  expect(host.querySelector(".mar-be-guarded > .mar-be-guard")?.getAttribute("title")).toBe("Elders");
+  expect(hide(guardedId())?.description).toBe("Elders");
+  hide(guardedId())?.choices?.find((choice) => choice.title === "Not hidden")?.run();
+  await until(() => !host.querySelector(".mar-be-guard"));
+  expect(guardedId(), "the guarded block is gone once shown").toBe("");
+  expect(host.querySelector(`[data-block-id="${secret.id}"]`)?.textContent).toBe("Hidden");
+  hide(secret.id)?.choices?.find((choice) => choice.title === "New guard")?.run();
+  await until(() => !!host.querySelector(".mar-be-guard"));
+  const stranger = makeBlock("guarded");
+  engine().dispatch((doc) => ({ doc: insertBlock(doc, stranger, null, doc.root.length) }));
   await settle();
-  expect(host.querySelector("li.mar-be-guarded > .mar-be-guard")?.getAttribute("title")).toBe("Elders");
+  expect(host.querySelector(`[data-block-id="${stranger.id}"]`)?.hasAttribute("hidden"), "an unanswered guarded block draws nothing").toBe(true);
 
   paragraph.innerHTML = "Typed text";
   paragraph.dispatchEvent(new Event("input", { bubbles: true }));
@@ -86,8 +106,10 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   await mounted.setMode("read");
   expect(host.querySelector(".mar-block-reader"), "reader").not.toBeNull();
   expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("false");
-  expect(host.querySelector('.mar-be-guarded > .mar-be-guard[title="Elders"]'), "guarded paragraph in read mode").not.toBeNull();
-  expect(host.querySelector("li.mar-be-guarded > .mar-be-guard"), "guarded item in read mode").not.toBeNull();
+  await until(() => !!host.querySelector(".mar-be-guard"));
+  expect(host.querySelector('.mar-be-guarded > .mar-be-guard[title="Elders"]'), "guarded block in read mode").not.toBeNull();
+  expect(host.querySelector(".mar-be-guarded .mar-be-guarded-body")?.textContent).toContain("Hidden");
+  expect(host.querySelector(`[data-block-id="${stranger.id}"]`)?.textContent ?? "", "an unanswered guarded block in read mode").toBe("");
 
   await mounted.setMode("edit");
   expect(host.querySelector("h1.mar-be-text")?.getAttribute("contenteditable")).toBe("true");
