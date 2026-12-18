@@ -338,7 +338,7 @@ const renderReadonlyBlock = (block: MarBlock, mode: string): RenderElement => {
   }
   const { icon: name, label, href } = readonlyMeta(block);
   const plain = mode === "icon" || !href;
-  const inner: RenderChild[] = [icon(name, { style: "font-size:1.1429em" }), el("span", {}, [label])];
+  const inner: RenderChild[] = [icon(name, { style: "font-size:var(--mar-text-link-icon, 1.1429em)" }), el("span", {}, [label])];
   const linkEl = plain
     ? el("span", { class: "mar-be-readonly-link mar-be-readonly-plain" }, inner)
     : el("a", { class: "mar-be-readonly-link", href, target: "_blank", rel: "noopener" }, inner);
@@ -1390,7 +1390,7 @@ export const renderBlockNode = (
               ? "mar-heading-toggle mar-heading-toggle-collapsed"
               : "mar-heading-toggle",
           },
-          [icon("chevron-down", { size: "sm", style: "font-size:1.2em" })],
+          [icon("chevron-down", { size: "sm", style: "font-size:var(--mar-text-heading-icon, 1.2em)" })],
           {
             mousedown: preventDefault,
             click: () => setOption(engine, block.id, (o) => ({ ...o, collapsed: !o.collapsed })),

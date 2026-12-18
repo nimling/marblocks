@@ -60,10 +60,43 @@ The defaults sit under `:where(:root)`, so any declaration of the host on `:root
 | `--mar-red-500`, `--mar-red-600`, `--mar-green-500`, `--mar-green-600`, `--mar-yellow-500`, `--mar-yellow-600`, `--mar-amber-500` | Callout and status colors |
 | `--mar-highlight-background` | The ground of highlighted text |
 | `--mar-overlay-color`, `--mar-overlay-muted-color`, `--mar-overlay-backdrop`, `--mar-overlay-text-shadow`, `--mar-image-backdrop` | Text and scrims over images |
-| `--mar-text-2xs`, `--mar-text-xs`, `--mar-text-sm`, `--mar-text-base` | Type sizes |
 | `--mar-font-sans`, `--mar-font-serif`, `--mar-font-mono`, `--mar-font-rounded`, `--mar-font-inter`, `--mar-font-source-serif`, `--mar-font-jetbrains-mono`, `--mar-font-nunito` | The font stacks a document can choose |
 | `--mar-field-min-height`, `--mar-field-label-width`, `--mar-field-label-gap` | Sizes of input blocks |
 | `--mar-guard-color`, `--mar-guard-size`, `--mar-guard-offset` | The dot a guarded block draws past the end of its first block: its color, its size, and how far past the end it sits. Unset, a small red dot half an em past the end. A host leaves that much room on the right of the editor and the reader |
+| `--mar-text-2xs`, `--mar-text-xs`, `--mar-text-sm` | Type sizes, `0.6875em`, `0.75em` and `0.8125em`: the slider value, the block handle and tooltips, and the menus and popovers. A menu, a popover or a tooltip mounted outside the editor, through `overlayTo`, takes its em from where it is mounted, so a host that portals them sets `--mar-text-sm` and `--mar-text-xs` there, in its own size |
+
+## Text sizes
+
+Every text size is in em of the host, so the editor and the reader scale with the font size of the container they are placed in. Each size is a custom property with its default, read on the class of its element; a host restyles a size by setting the property, or the class. The defaults are relative to the element's parent: the document body is `0.875em` of the editor, and the sizes inside it are relative to the body.
+
+| Property | Class | Default |
+|---|---|---|
+| `--mar-text-body` | `.mar-block-surface` | `0.875em` |
+| `--mar-text-h1`, `--mar-text-h2`, `--mar-text-h3`, `--mar-text-h4` | the headings in `.mar-block-surface` | `2.1429em`, `1.7143em`, `1.4286em`, `1.0714em` |
+| `--mar-text-title` | `h1[data-type="title"]` | `2.8571em` |
+| `--mar-text-fs-sm`, `--mar-text-fs-lg`, `--mar-text-fs-xl` | a block's `[data-fs]` | `0.857em`, `1.143em`, `1.286em` |
+| `--mar-text-code`, `--mar-text-inline-code`, `--mar-text-code-language`, `--mar-text-code-tab` | `pre`, `code`, `.mar-be-code-language`, `.mar-be-tabs-code .mar-be-tabs-tab` | `0.8571em`, `1em`, `0.75em`, `0.75em` |
+| `--mar-text-table`, `--mar-text-table-edge` | `table`, `.mar-table-edge-btn` | `0.8571em`, `1.0833em` |
+| `--mar-text-quote-sm`, `--mar-text-quote-md`, `--mar-text-quote-lg` | `blockquote[data-size] .mar-be-text` | `0.8571em`, `1.0714em`, `1.3571em` |
+| `--mar-text-callout-title`, `--mar-text-callout-icon` | `.mar-callout-title`, `.mar-callout-icon .mar-icon` | `0.6875em`, `1.1429em` |
+| `--mar-text-details-marker`, `--mar-text-toggle-summary`, `--mar-text-section-heading` | the details marker, `.mar-be-toggle-summary-text`, `.mar-be-section-heading` | `0.6em`, `0.9375em`, `1.125em` |
+| `--mar-text-tab`, `--mar-text-action` | `.mar-be-tabs-tab`, `.mar-be-action` | `0.8125em`, `0.9375em` |
+| `--mar-text-feature-icon`, `--mar-text-feature-title`, `--mar-text-feature-body` | `.mar-be-feature-icon-text`, `.mar-be-feature-title`, `.mar-be-feature-body` | `2.2857em`, `1em`, `0.875em` |
+| `--mar-text-component-label`, `--mar-text-component-kind` | `.mar-be-component-label`, `.mar-be-component-kind` | `0.85em`, `0.75em` |
+| `--mar-text-template`, `--mar-text-template-ref`, `--mar-text-source` | `.mar-be-template`, `.mar-be-template-ref`, `.mar-be-source` | `1em`, `0.875em`, `0.875em` |
+| `--mar-text-card-title`, `--mar-text-card-description`, `--mar-text-card-meta`, `--mar-text-card-thumb`, `--mar-text-card-thumb-inline`, `--mar-text-article-title` | the `.mar-be-card-*` parts and `.mar-be-article .mar-be-card-title` | `0.9375em`, `0.8125em`, `0.75em`, `1.125em`, `1em`, `1.125em` |
+| `--mar-text-audio-title`, `--mar-text-audio-description`, `--mar-text-rec-title`, `--mar-text-rec-text` | `.mar-be-audio-title`, `.mar-be-audio-description`, `.mar-be-rec-readonly-title`, `.mar-be-rec-readonly-text` | `0.9375em`, `0.8125em`, `0.9375em`, `0.8125em` |
+| `--mar-text-grid-title-sm`, `--mar-text-grid-title-md`, `--mar-text-grid-title-lg`, `--mar-text-grid-title-xl` | `.mar-be-image-grid-title-*` | `0.875em`, `1.125em`, `1.5em`, `2em` |
+| `--mar-text-countdown-title`, `--mar-text-countdown-value`, `--mar-text-countdown-label` | `.mar-be-countdown-title`, `.mar-be-countdown-value`, `.mar-be-countdown-label` | `2em`, `2.25em`, `0.6875em` |
+| `--mar-text-poll-question`, `--mar-text-poll-option`, `--mar-text-poll-pct`, `--mar-text-poll-total` | `.mar-be-poll-question`, `.mar-be-poll-option`, `.mar-be-poll-option-pct`, `.mar-be-poll-total` | `0.9375em`, `0.875em`, `0.8571em`, `0.75em` |
+| `--mar-text-input-label`, `--mar-text-input-control`, `--mar-text-input-choice` | `.mar-be-input-label`, `.mar-be-input-control`, `.mar-be-input-choice` | `0.9375em`, `0.875em`, `0.875em` |
+| `--mar-text-empty-title`, `--mar-text-empty-hint`, `--mar-text-empty-art`, `--mar-text-empty-viewport`, `--mar-text-empty-thumb` | the `.mar-be-empty-*` parts | `0.9375em`, `0.8125em`, `1.75em`, `1.75em`, `1.125em` |
+| `--mar-text-toc`, `--mar-text-toc-title`, `--mar-text-toc-item`, `--mar-text-toc-empty` | `.mar-toc`, times `--mar-toc-scale`, `.mar-toc-title`, `.mar-toc-item`, `.mar-toc-empty` | `0.8125em`, `0.846em`, `1em`, `1em` |
+| `--mar-text-readonly-link`, `--mar-text-link-icon`, `--mar-text-heading-icon` | `.mar-be-readonly-link`, its icon, the heading fold chevron | `1em`, `1.1429em`, `1.2em` |
+| `--mar-text-page-number`, `--mar-text-cursor-label` | `.mar-block-page-number`, `.mar-remote-cursor-label` | `0.75em`, `0.7143em` |
+| `--mar-text-drag-ghost`, `--mar-text-drag-chip`, `--mar-text-drag-chip-icon` | `.mar-block-drag-ghost` and its chip | `0.875em`, `0.8571em`, `0.9167em` |
+| `--mar-text-overlay-note`, `--mar-text-overlay-icon` | `.mar-overlay-row-note` and `.mar-overlay-card-note`, `.mar-overlay-row-icon` | `0.85em`, `0.85em` |
+
 
 ## Properties the core sets
 
