@@ -118,10 +118,10 @@
 
 <style>
   :global(.mar-block-reader-link-icon) {
-    font-size: 1.1429em;
+    font-size: var(--mar-text-link-icon, 1.1429em);
   }
 
   :global(.mar-block-reader-heading-icon) {
-    font-size: 1.2em;
+    font-size: var(--mar-text-heading-icon, 1.2em);
   }
 </style>
