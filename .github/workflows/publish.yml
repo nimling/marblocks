@@ -31,12 +31,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm exec vitest run
-      - run: pnpm build:lib
-      - run: pnpm build:core
-      - run: pnpm build:svelte
-      - run: pnpm build:react
-      - run: pnpm build:element
-      - run: pnpm build:collab
+      - uses: extractions/setup-just@v2
+      - run: just build
+      - run: bash scripts/check-pack.sh
       - name: Publish
         run: |
           if [[ "${{ github.event_name }}" == "push" ]]; then

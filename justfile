@@ -27,6 +27,7 @@ build:
 
 test:
     pnpm exec vitest run
+    bash scripts/check-pack.sh
 
 docs-build:
     pnpm exec nimpress build
