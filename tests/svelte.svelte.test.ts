@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { describe, it } from "vitest";
+import { beforeAll, describe, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { MarBlockEditor } from "@/svelte";
 import type { BlockEngine } from "@/engine/BlockEngine";
 import { editorContract, HOST, SOURCE } from "./editorContract";
+import { loadAllSvelteViews } from "./svelteViews";
 
 describe("the Svelte editor", () => {
+  beforeAll(loadAllSvelteViews);
+
   it("draws, edits, reads and takes a new value", async () => {
     const host = document.body.appendChild(document.createElement("div"));
     const changes: string[] = [];

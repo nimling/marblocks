@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import allBlockPlugins from "@/plugins/all";
 
 const root = path.resolve(__dirname, "..");
 const src = path.join(root, "src");
@@ -86,7 +87,35 @@ const walk = (entry: string): Map<string, string> => {
   return seen;
 };
 
+/** The plugin modules a reader may reach: the registry, the types and the standard blocks. Every other block kind is a plugin loaded by the host. */
+const CORE_PLUGIN_FILES = new Set(["plugins/index.ts", "plugins/types.ts", "plugins/standard.ts", "plugins/attrs.ts"]);
+
+const relOf = (file: string): string => path.relative(src, file).split(path.sep).join("/");
+
+const kindNames = allBlockPlugins.flatMap((plugin) => Object.keys(plugin.blocks));
+
+/** A kind name used as a kind: compared with, switched on, made, or given as the kind of something. */
+const asKind = new RegExp(`(?:kind\\s*[!=]==\\s*|case\\s+|makeBlock\\(\\s*|kind:\\s*|Kind\\s*[!=]==\\s*)["'](${kindNames.join("|")})["']`, "g");
+
 describe("the reader entries", () => {
+  for (const [name, entry] of Object.entries(ENTRIES)) {
+    it(`${name} reaches no block plugin, which a host loads`, () => {
+      const found = [...walk(entry).keys()].map(relOf).filter((rel) => rel.startsWith("plugins/") && !CORE_PLUGIN_FILES.has(rel));
+      expect(found).toEqual([]);
+    });
+  }
+
+  for (const [name, entry] of Object.entries(ENTRIES)) {
+    it(`${name} names no block kind a plugin adds`, () => {
+      const found: string[] = [];
+      for (const file of walk(entry).keys()) {
+        if (file.endsWith(".css")) continue;
+        for (const match of readFileSync(file, "utf8").matchAll(asKind)) found.push(`${relOf(file)}:${match[1]}`);
+      }
+      expect([...new Set(found)]).toEqual([]);
+    });
+  }
+
   for (const [name, entry] of Object.entries(ENTRIES)) {
     it(`${name} reaches no editor module`, () => {
       const graph = walk(entry);

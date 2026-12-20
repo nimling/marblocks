@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { describe, it } from "vitest";
+import { beforeAll, describe, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { MarBlockReader } from "@/svelte/reader";
 import { readerContract, readerDocument, type MountedReader } from "./readerContract";
+import { loadAllSvelteViews } from "./svelteViews";
 
 describe("the Svelte reader", () => {
+  beforeAll(loadAllSvelteViews);
+
   it("draws a document read only", async () => {
     const host = document.body.appendChild(document.createElement("div"));
     const opened: MountedReader["opened"] = [];
