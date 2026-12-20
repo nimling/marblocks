@@ -227,6 +227,27 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(host.querySelector('[data-type="vertical-split"] [data-type="horizontal-split"] [data-type="split-pane"]'), "read mode draws the splits").not.toBeNull();
   await mounted.setMode("edit");
 
+  await mounted.setValue("Styled paragraph\n\n:::verticalSplit\n:::splitPane\nSide\n:::\n:::");
+  const styledDoc = engine().doc.value;
+  const styledIds = Object.values(styledDoc.blocks).filter((block) => block.kind === "paragraph" || block.kind === "verticalSplit");
+  engine().setContent({
+    ...styledDoc,
+    blocks: Object.fromEntries(
+      Object.entries(styledDoc.blocks).map(([id, block]) => [
+        id,
+        styledIds.includes(block) ? { ...block, attr: { class: "host-block  host-wide", variables: { "--host-tone": "teal", color: "red" } } } : block,
+      ]),
+    ),
+  });
+  await settle();
+  for (const block of styledIds) {
+    const drawn = host.querySelector<HTMLElement>(`[data-block-id="${block.id}"]`);
+    expect(drawn?.classList.contains("host-block"), `a block class on a ${block.kind}`).toBe(true);
+    expect(drawn?.classList.contains("host-wide"), `a second block class on a ${block.kind}`).toBe(true);
+    expect(drawn?.style.getPropertyValue("--host-tone"), `a block variable on a ${block.kind}`).toBe("teal");
+    expect(drawn?.style.getPropertyValue("color"), `only custom properties are taken on a ${block.kind}`).toBe("");
+  }
+
   const weather = makeBlock("weather", { label: "Oslo" });
   const poll = makeBlock("poll", { pollId: "p1", question: "Lunch?", options: ["Soup", "Bread"] });
   const video = makeBlock("video", { src: "https://example.com/clip.mp4" });

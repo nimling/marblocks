@@ -11,6 +11,7 @@ import {
   blockTag,
   blockAttrs,
   blockClass,
+  blockHook,
   headingMeta,
   isBlockSelected,
   READONLY_LINK_TYPES,
@@ -186,7 +187,8 @@ export const viewProps = (
   block: MarBlock,
 ): Record<string, unknown> => ({
   "data-block-id": block.id,
-  class: blockClass(engine, block.id),
+  class: [blockClass(engine, block.id), blockHook(block).class].filter(Boolean).join(" "),
+  style: blockHook(block).style || undefined,
   node: {
     id: block.id,
     type: { name: block.kind },

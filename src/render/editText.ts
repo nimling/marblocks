@@ -2,7 +2,7 @@ import type { Delta, DeltaOp, MarBlock, MarDocument, MarkType } from "../model/t
 import type { BlockEngine } from "../engine/BlockEngine";
 import { afterRender } from "../engine/signal";
 import type { RenderAttrs } from "./renderNode";
-import { blockAttrs, blockClass } from "./nodeProps";
+import { blockAttrs, blockClass, blockHook } from "./nodeProps";
 import { serializeInline } from "../serialize/htmlSerialize";
 import { inlineOf } from "../serialize/htmlParse";
 import { caretAtEdge, caretOffset, textBeforeCaret } from "../selection/domMap";
@@ -100,7 +100,7 @@ export const blockEditTextAttrs = (
     (isContentLocked(block) || ancestorContentLocked(engine.doc.value, block.id));
   return {
     ...blockAttrs(block, blockClass(engine, block.id)),
-    class: `mar-be-text ${blockClass(engine, block.id)}`,
+    class: `mar-be-text ${blockClass(engine, block.id)}${blockHook(block).class ? ` ${blockHook(block).class}` : ""}`,
     "data-heading-number": headingNumber,
     "data-placeholder": placeholderOf(block, engine),
     contenteditable: engine.editable.value && !contentLocked ? "true" : "false",

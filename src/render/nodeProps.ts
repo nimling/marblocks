@@ -20,15 +20,33 @@ export const blockClass = (engine: BlockEngine, id: BlockId): string =>
     ? "mar-block-edit-block mar-block-selected"
     : "mar-block-edit-block";
 
+/** The css classes and custom properties a block carries in `attr.class` and `attr.variables`, for a host to style that block with. */
+export const blockHook = (block: MarBlock): { class: string; style: string } => {
+  const classes = typeof block.attr?.class === "string" ? block.attr.class.trim() : "";
+  const variables = block.attr?.variables;
+  const style =
+    variables && typeof variables === "object"
+      ? Object.entries(variables as Record<string, unknown>)
+          .filter(([name, value]) => name.startsWith("--") && typeof value === "string")
+          .map(([name, value]) => `${name}:${value}`)
+          .join(";")
+      : "";
+  return { class: classes, style };
+};
+
+const joinClass = (...names: string[]): string => names.filter(Boolean).join(" ");
+
 export const blockAttrs = (
   block: MarBlock,
   className: string,
 ): Record<string, string> => {
   const spec = specByType.get(block.kind);
+  const hook = blockHook(block);
   const out: Record<string, string> = {
     "data-block-id": block.id,
-    class: className,
+    class: joinClass(className, hook.class),
   };
+  if (hook.style) out.style = hook.style;
   if (!block.inherits) {
     out["data-ff"] = block.fontFamily;
     out["data-fs"] = block.fontSize;

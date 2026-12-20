@@ -139,3 +139,14 @@ A click on the padding of a cell puts the caret in the cell. The column add and 
 | `mar-table-cell` | A cell |
 | `mar-table-col-edge`, `mar-table-row-edge` | The column and row boundaries that carry the add and remove pair |
 | `mar-table-edge-ctl`, `mar-table-edge-btn` | The pair and its buttons |
+
+## Styling a document and a block from its JSON
+
+A host that renders a given document styles marblocks through the document and not through marblocks itself. In every entry:
+
+1. `doc.options.css.class` and `doc.options.css.variables` are set on the document column `.mar-block-editor-content`.
+2. `block.attr.class`, a string of class names, is added to the element of that block. `block.attr.variables`, a record of `--` custom properties, is set as its inline style. Names that do not start with `--` are ignored.
+
+```json
+{ "kind": "callout", "attr": { "class": "host-notice", "variables": { "--host-tone": "teal" } } }
+```
