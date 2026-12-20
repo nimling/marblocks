@@ -8,3 +8,4 @@ dist/
 .nimon/pr/
 .nimon/history/
 .nimon/test-results/
+.nimonstrate/
