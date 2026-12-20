@@ -7,7 +7,7 @@ export interface MarInputAnswers {
 }
 
 export const MAR_INPUT_ANSWERS: InjectionKey<MarInputAnswers> =
-  Symbol("marInputAnswers");
+  Symbol.for("marblocks.inputAnswers");
 
 export const useMarInputAnswers = (): MarInputAnswers | null =>
   inject(MAR_INPUT_ANSWERS, null);

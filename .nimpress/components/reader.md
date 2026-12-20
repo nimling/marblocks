@@ -86,7 +86,7 @@ The handle has `engine`, `update`, the section calls and `destroy`. [Plain DOM](
 
 ### Draw a block with a Vue view
 
-The Vue reader entry exports `registerBlockView`, `NodeViewWrapper` and `NodeViewContent`, so a view draws in a host that loads only the reader. `NodeViewContent` places the child blocks of the block the view draws.
+The Vue reader entry exports `registerBlockView`, `NodeViewWrapper` and `NodeViewContent`, so a view draws in a host that loads only the reader. `NodeViewContent` places the child blocks of the block the view draws. The reader entry also exports `useMarInputAnswers`, `marInputKey` and `MAR_INPUT_ANSWERS`, and a view reads the same answers and children under the editor entry and under the reader entry.
 
 ```ts
 import { defineComponent, h } from "vue";

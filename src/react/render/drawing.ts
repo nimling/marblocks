@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, type Context, createElement, useContext, useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { BlockId, MarBlock } from "@/model/types";
 import type { ReaderEngine } from "@/reader/engine";
@@ -51,7 +51,9 @@ export const mountIcon = (host: HTMLElement, icon: string): (() => void) => {
   return () => queueMicrotask(() => root.unmount());
 };
 
-const BlockChildrenContext = createContext<ReactNode>(null);
+const BLOCK_CHILDREN_CONTEXT = Symbol.for("marblocks.blockChildrenContext");
+const shared = globalThis as unknown as Record<symbol, Context<ReactNode> | undefined>;
+const BlockChildrenContext = (shared[BLOCK_CHILDREN_CONTEXT] ??= createContext<ReactNode>(null));
 
 export const useBlockChildren = (): ReactNode => useContext(BlockChildrenContext);
 

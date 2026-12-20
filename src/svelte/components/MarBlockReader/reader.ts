@@ -35,7 +35,7 @@ export interface BlockReaderContext {
   update: (id: string, patch: Record<string, unknown>) => void;
 }
 
-const KEY = Symbol("marBlockReader");
+const KEY = Symbol.for("marblocks.blockReader");
 
 export const setReaderContext = (context: BlockReaderContext): void => {
   setContext(KEY, context);

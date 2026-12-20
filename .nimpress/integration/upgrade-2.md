@@ -175,6 +175,11 @@ What is not a plugin hook: the media kinds a host is asked for through `requestM
 | `createReaderEngine`, `ReaderEngine`, `ReaderConfig`, `ReaderOverlay`, `createMountedReader`, `createReaderSurface`, `createReaderOverlays`, `drawBlockNode`, `drawBlockTree`, `readerTextAttrs`, `createReaderText` | Every reader entry |
 | The format registry: `registerFormat`, `loadFormats`, `getFormat`, `hasFormat`, `formatNames`, `requireFormat`, `MarFormat`, `MarFormatSource` | `core`, the Vue entry through `core`, the Svelte entry, every reader entry |
 | `engine.getContent(contentType, options)` | `BlockEngine` |
+| `useMarInputAnswers`, `marInputKey`, `MAR_INPUT_ANSWERS`, `MarInputAnswers` | The Vue entry and the Vue reader entry |
 | `EditorConfig.clipboardFormat` | Editor entries |
 | The block plugins and their settings | The tables above |
 | `@nimling/marblocks/formats/markdown`, `yaml`, `html`, `email` | Subpaths |
+
+## One view in both entries
+
+The injection keys a view reads are shared across bundles with `Symbol.for`, so one view component draws under the editor entry and under the reader entry whichever one it imports from. `BLOCK_CHILDREN` is `Symbol.for("marblocks.blockChildren")`, `MAR_INPUT_ANSWERS` is `Symbol.for("marblocks.inputAnswers")`, the Svelte reader context is `Symbol.for("marblocks.blockReader")`, and the React `useBlockChildren` context is one object kept under `Symbol.for("marblocks.blockChildrenContext")`. The block view, block part and format registries stay one per entry on purpose. Register a view on the entry that draws it.

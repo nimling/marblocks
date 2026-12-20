@@ -1,7 +1,7 @@
 import { defineComponent, h, inject, type InjectionKey, type VNode } from "vue";
 
 export const BLOCK_CHILDREN: InjectionKey<() => VNode | VNode[] | null> =
-  Symbol("blockChildren");
+  Symbol.for("marblocks.blockChildren");
 
 export const NodeViewWrapper = defineComponent({
   name: "NodeViewWrapper",
