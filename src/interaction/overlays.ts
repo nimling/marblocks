@@ -1,37 +1,8 @@
-import type {
-  BlockMenuOverlay,
-  EditorOverlay,
-  MentionCardOverlay,
-  OverlayAnchor,
-  OverlayAnchorRect,
-  SlashMenuOverlay,
-} from "../engine/config";
-import { overlayAnchor } from "./dom";
+import type { BlockMenuOverlay, EditorOverlay, SlashMenuOverlay } from "../engine/config";
+import { mentionCardBody } from "../reader/overlays";
+import { createOverlayHost, make, type OverlayBody, type OverlayTarget, type Overlays } from "../render/overlayHost";
 
-export type OverlayTarget = string | HTMLElement | null | undefined;
-
-export interface Overlays {
-  open: (overlay: EditorOverlay) => void;
-  close: (id: string) => void;
-  destroy: () => void;
-}
-
-interface Held {
-  el: HTMLElement;
-  stop: () => void;
-}
-
-const make = (tag: string, className: string, text?: string): HTMLElement => {
-  const el = document.createElement(tag);
-  el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-};
-
-const rectOf = (anchor: OverlayAnchor): OverlayAnchorRect | null => {
-  if (anchor instanceof HTMLElement) return anchor.getBoundingClientRect();
-  return typeof anchor === "function" ? anchor() : anchor;
-};
+export type { OverlayTarget };
 
 const GLYPHS: Record<string, string> = {
   "align-center": "≡",
@@ -246,147 +217,13 @@ const blockMenu = (overlay: BlockMenuOverlay, el: HTMLElement): (() => void) => 
   return () => document.removeEventListener("pointerdown", outside, true);
 };
 
-const mentionCard = (overlay: MentionCardOverlay, el: HTMLElement): (() => void) => {
-  const { props } = overlay;
-  if (props.image) {
-    const image = make("img", "mar-overlay-card-image") as HTMLImageElement;
-    image.src = props.image;
-    image.alt = "";
-    el.appendChild(image);
-  }
-  const body = make("div", "mar-overlay-card-body");
-  if (props.type) body.appendChild(make("span", "mar-overlay-card-type", props.type));
-  body.appendChild(make("span", "mar-overlay-card-title", props.title));
-  if (props.description) body.appendChild(make("span", "mar-overlay-card-note", props.description));
-  el.appendChild(body);
-  const tools = make("div", "mar-overlay-card-tools");
-  if (props.onDragStart) {
-    const grip = make("button", "mar-overlay-card-btn", "⠿");
-    grip.setAttribute("type", "button");
-    grip.title = "Drag to move";
-    grip.addEventListener("pointerdown", props.onDragStart);
-    tools.appendChild(grip);
-  }
-  const more = make("button", "mar-overlay-card-btn", "⋮");
-  more.setAttribute("type", "button");
-  more.title = "Options";
-  more.addEventListener("click", (e) => {
-    e.stopPropagation();
-    props.onMore(more);
-  });
-  tools.appendChild(more);
-  el.appendChild(tools);
-  if (props.clickable) {
-    el.classList.add("mar-overlay-card-clickable");
-    body.addEventListener("click", props.onNavigate);
-  }
-  el.addEventListener("mouseenter", props.onEnter);
-  el.addEventListener("mouseleave", props.onLeave);
-  return () => {};
-};
-
-export const createOverlays = (target: () => OverlayTarget): Overlays => {
-  const held = new Map<string, Held>();
-
-  const close = (id: string): void => {
-    const found = held.get(id);
-    if (!found) return;
-    held.delete(id);
-    found.stop();
-    found.el.remove();
-  };
-
-  const targetEl = (): HTMLElement | null => {
-    const to = target();
-    if (!to) return null;
-    return typeof to === "string" ? document.querySelector<HTMLElement>(to) : to;
-  };
-
-  const open = (overlay: EditorOverlay): void => {
-    close(overlay.id);
-    if (typeof document === "undefined") return;
-    const { side, align = "center", offset = 4 } = overlay.placement;
-    const el = make("div", `mar-overlay mar-overlay-${overlay.type}`);
-    el.setAttribute("contenteditable", "false");
-    el.setAttribute("data-overlay", overlay.id);
-    el.setAttribute("data-side", side);
-    el.setAttribute("data-align", align);
-    el.style.setProperty("--mar-overlay-offset", `${offset}px`);
-
-    const to = targetEl();
-    const source = overlay.anchor;
-    const inside = !to && source instanceof HTMLElement;
-    let stopPlace = (): void => {};
-    if (inside) {
-      const anchor = source.classList.contains("mar-block-overlay-anchor")
-        ? source
-        : overlayAnchor(source, overlay.id, source.getBoundingClientRect());
-      const rect = anchor.getBoundingClientRect();
-      const below = window.innerHeight - rect.bottom;
-      if (side === "bottom" && below < 192 && rect.top > below) el.setAttribute("data-side", "top");
-      if (side === "top" && rect.top < 192 && below > rect.top) el.setAttribute("data-side", "bottom");
-      anchor.appendChild(el);
-      if (anchor !== source) {
-        const owned = anchor;
-        stopPlace = () => owned.remove();
-      }
-    } else {
-      el.classList.add("mar-overlay-fixed");
-      const place = (): void => {
-        const rect = rectOf(source);
-        if (!rect) return;
-        const box = el.getBoundingClientRect();
-        const below = window.innerHeight - rect.bottom;
-        const up = side === "top" ? rect.top > box.height + offset || rect.top > below : below < box.height + offset && rect.top > below;
-        const left =
-          side === "left"
-            ? rect.left - box.width - offset
-            : side === "right"
-              ? rect.right + offset
-              : align === "start"
-                ? rect.left
-                : align === "end"
-                  ? rect.right - box.width
-                  : rect.left + rect.width / 2 - box.width / 2;
-        const top =
-          side === "left" || side === "right"
-            ? rect.top + rect.height / 2 - box.height / 2
-            : up
-              ? rect.top - box.height - offset
-              : rect.bottom + offset;
-        el.style.left = `${Math.max(4, Math.min(left, window.innerWidth - box.width - 4))}px`;
-        el.style.top = `${Math.max(4, top)}px`;
-      };
-      (to ?? document.body).appendChild(el);
-      window.addEventListener("scroll", place, true);
-      window.addEventListener("resize", place);
-      queueMicrotask(place);
-      stopPlace = () => {
-        window.removeEventListener("scroll", place, true);
-        window.removeEventListener("resize", place);
-      };
-    }
-
-    let stopBody = (): void => {};
-    if (overlay.type === "tooltip") el.textContent = overlay.props.text;
-    else if (overlay.type === "slashMenu") stopBody = slashMenu(overlay, el);
-    else if (overlay.type === "blockMenu") stopBody = blockMenu(overlay, el);
-    else stopBody = mentionCard(overlay, el);
-
-    held.set(overlay.id, {
-      el,
-      stop: () => {
-        stopBody();
-        stopPlace();
-      },
-    });
-  };
-
-  return {
-    open,
-    close,
-    destroy: () => {
-      for (const id of Array.from(held.keys())) close(id);
+export const createOverlays = (target: () => OverlayTarget): Overlays<EditorOverlay> =>
+  createOverlayHost<EditorOverlay>(
+    target,
+    {
+      slashMenu: slashMenu as OverlayBody<EditorOverlay>,
+      blockMenu: blockMenu as OverlayBody<EditorOverlay>,
+      mentionCard: mentionCardBody as OverlayBody<EditorOverlay>,
     },
-  };
-};
+    (overlay) => (overlay.type === "tooltip" ? overlay.props.text : null),
+  );

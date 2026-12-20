@@ -376,9 +376,9 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
       engine,
       showFrontmatter: props.showFrontmatter,
       onSectionChange: props.onSectionChange,
-      aside: props.aside,
-      before: props.before,
-      after: props.after,
+      aside: props.aside && (() => props.aside?.({ engine })),
+      before: props.before && (() => props.before?.({ engine })),
+      after: props.after && (() => props.after?.({ engine })),
       steps: props.steps,
     });
   }

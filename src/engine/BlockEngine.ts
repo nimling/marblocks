@@ -2,7 +2,7 @@ import { batch, signal, type Signal } from "./signal";
 import type { BlockId, MarDocument, Selection } from "../model/types";
 import { marDocumentToHtml } from "../serialize/htmlSerialize";
 import { marDocumentToMarkdown } from "../serialize/markdown";
-import { marDocumentFromContent } from "../serialize/json";
+import { marDocumentFromContent, marDocumentToContent } from "../serialize/json";
 import { marDocumentToYaml } from "../serialize/yaml";
 import { normalize } from "../model/normalize";
 import { deltaText } from "../model/delta";
@@ -90,12 +90,7 @@ export const createBlockEngine = (
   const settle = (doc: MarDocument): MarDocument =>
     normalize(config.type ? { ...doc, type: config.type } : doc);
   const parse = (value: MarDocument | string): MarDocument => settle(marDocumentFromContent(value, contentType));
-  const serialize = (d: MarDocument): string => {
-    if (contentType === "markdown") return marDocumentToMarkdown(d);
-    if (contentType === "html") return marDocumentToHtml(d);
-    if (contentType === "yaml") return marDocumentToYaml(d);
-    return JSON.stringify(d);
-  };
+  const serialize = (d: MarDocument): string => marDocumentToContent(d, contentType);
 
   const doc = signal<MarDocument>(parse(initialValue));
   const selection = signal<Selection | null>(null);

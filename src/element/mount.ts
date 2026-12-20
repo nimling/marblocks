@@ -4,7 +4,8 @@ import { createMountedEngine, updateMountedEngine, type MountedEngineOptions } f
 import type { MarDocument, MarDocumentMode } from "../model/types";
 import type { MarBlockHeadingNumbering } from "../types/marBlockEditor.types";
 import { documentView, shownFrontmatter, visibleRoot } from "../render/documentView";
-import { createEditorSurface, createReaderSurface } from "../interaction/editorSurface";
+import { createEditorSurface } from "../interaction/editorSurface";
+import { createReaderSurface } from "../reader/surface";
 import type { RemotePeer } from "../collab/peers";
 import { drawFrontmatter } from "./frontmatter";
 import { createTreeRenderer } from "./render";
@@ -355,8 +356,3 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     },
   };
 };
-
-export const mountBlockReader = (
-  target: HTMLElement,
-  options: Omit<BlockEditorOptions, "mode" | "shortcuts" | "clipboard" | "dragGhostTo" | "onChange"> = {},
-): BlockEditorHandle => mountBlockEditor(target, { ...options, mode: "read" });

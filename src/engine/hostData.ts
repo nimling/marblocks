@@ -1,4 +1,8 @@
-import type { BlockEngine } from "./BlockEngine";
+import type { Signal } from "./signal";
+
+interface HostHolder {
+  redraw: Signal<number>;
+}
 import type { BlockId } from "../model/types";
 
 interface HostStore {
@@ -8,9 +12,9 @@ interface HostStore {
   counting: boolean;
 }
 
-const stores = new WeakMap<BlockEngine, HostStore>();
+const stores = new WeakMap<HostHolder, HostStore>();
 
-const storeOf = (engine: BlockEngine): HostStore => {
+const storeOf = (engine: HostHolder): HostStore => {
   let store = stores.get(engine);
   if (!store) {
     store = { values: new Map(), sources: new Map(), timer: undefined, counting: false };
@@ -20,7 +24,7 @@ const storeOf = (engine: BlockEngine): HostStore => {
 };
 
 export const hostData = <T>(
-  engine: BlockEngine,
+  engine: HostHolder,
   blockId: BlockId,
   input: string,
   resolve?: () => Promise<T>,
@@ -44,12 +48,12 @@ export const hostData = <T>(
   return store.values.get(key) as T | undefined;
 };
 
-export const putHostData = (engine: BlockEngine, blockId: BlockId, input: string, value: unknown): void => {
+export const putHostData = (engine: HostHolder, blockId: BlockId, input: string, value: unknown): void => {
   storeOf(engine).values.set(`${blockId}|${input}`, value);
   engine.redraw.trigger();
 };
 
-export const countdownDrawn = (engine: BlockEngine): void => {
+export const countdownDrawn = (engine: HostHolder): void => {
   void engine.redraw.value;
   const store = storeOf(engine);
   store.counting = true;
@@ -65,7 +69,7 @@ export const countdownDrawn = (engine: BlockEngine): void => {
   }, 1000);
 };
 
-export const sourceTurn = (engine: BlockEngine, blockId: BlockId, text: string): { text: string; turn: number } => {
+export const sourceTurn = (engine: HostHolder, blockId: BlockId, text: string): { text: string; turn: number } => {
   const { sources } = storeOf(engine);
   let held = sources.get(blockId);
   if (!held) {
@@ -78,7 +82,7 @@ export const sourceTurn = (engine: BlockEngine, blockId: BlockId, text: string):
   return held;
 };
 
-export const stopHostData = (engine: BlockEngine): void => {
+export const stopHostData = (engine: HostHolder): void => {
   const store = stores.get(engine);
   if (!store || store.timer === undefined) return;
   clearInterval(store.timer);

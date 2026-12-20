@@ -20,21 +20,21 @@ export default defineConfig({
       framework: 'vue',
       source: './src/components',
       package: '@nimling/marblocks',
-      css: ['./src/blockedit.css']
+      css: ['./src/styles/reader.css', './src/styles/editor.css']
     },
     {
       name: 'marblocks-svelte',
       framework: 'svelte',
       source: './src/svelte/components',
       package: '@nimling/marblocks/svelte',
-      css: ['./src/blockedit.css']
+      css: ['./src/styles/reader.css', './src/styles/editor.css']
     },
     {
       name: 'marblocks-react',
       framework: 'react',
       source: './src/react/components',
       package: '@nimling/marblocks/react',
-      css: ['./src/blockedit.css']
+      css: ['./src/styles/reader.css', './src/styles/editor.css']
     }
   ]
 })

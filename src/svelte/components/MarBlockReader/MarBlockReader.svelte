@@ -1,9 +1,9 @@
 <script lang="ts">
-  import "@/blockedit.css";
+  import "@/styles/reader.css";
   import "../../utils/signals";
   import { onDestroy, untrack, type Snippet } from "svelte";
-  import { createBlockEngine } from "@/engine/BlockEngine";
-  import type { EditorConfig } from "@/engine/config";
+  import { createReaderEngine } from "@/reader/engine";
+  import type { ReaderConfig } from "@/reader/config";
   import { stopHostData } from "@/engine/hostData";
   import type { MarContentType, MarDocument, MarDocumentType } from "@/model/types";
   import { normalize } from "@/model/normalize";
@@ -135,16 +135,16 @@
     startId: null,
   });
 
-  const config = (): EditorConfig => ({
+  const config = (): ReaderConfig => ({
     openAsset,
-    resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+    resolveLinkPreview: resolveLinkPreview as ReaderConfig["resolveLinkPreview"],
     resolveWeather,
     readonlyDisplay,
     resolveGuarded,
     onOpenPageBlock: onopenpageblock,
   });
 
-  const engine = createBlockEngine("", untrack(config), false);
+  const engine = createReaderEngine("", untrack(config));
 
   $effect.pre(() => {
     Object.assign(engine.config, config());

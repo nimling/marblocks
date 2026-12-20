@@ -18,18 +18,35 @@
       "import": "./dist/marblocks.es.js",
       "require": "./dist/marblocks.umd.js"
     },
+    "./reader": {
+      "types": "./dist/reader/index.d.ts",
+      "import": "./dist/reader/marblocks-reader.es.js"
+    },
     "./svelte": {
       "types": "./dist/svelte/index.d.ts",
       "svelte": "./dist/svelte/marblocks-svelte.es.js",
       "import": "./dist/svelte/marblocks-svelte.es.js"
     },
+    "./svelte/reader": {
+      "types": "./dist/svelte/reader.d.ts",
+      "svelte": "./dist/reader/svelte/marblocks-svelte-reader.es.js",
+      "import": "./dist/reader/svelte/marblocks-svelte-reader.es.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/marblocks-react.es.js"
     },
+    "./react/reader": {
+      "types": "./dist/react/reader.d.ts",
+      "import": "./dist/reader/react/marblocks-react-reader.es.js"
+    },
     "./element": {
       "types": "./dist/element/index.d.ts",
       "import": "./dist/element/marblocks-element.es.js"
+    },
+    "./element/reader": {
+      "types": "./dist/element/reader.d.ts",
+      "import": "./dist/reader/element/marblocks-element-reader.es.js"
     },
     "./core": {
       "types": "./dist/core/index.d.ts",
@@ -46,7 +63,11 @@
     "./dist/style.css": "./dist/style.css",
     "./dist/svelte/style.css": "./dist/svelte/style.css",
     "./dist/react/style.css": "./dist/react/style.css",
-    "./dist/element/style.css": "./dist/element/style.css"
+    "./dist/element/style.css": "./dist/element/style.css",
+    "./dist/reader/style.css": "./dist/reader/style.css",
+    "./dist/reader/svelte/style.css": "./dist/reader/svelte/style.css",
+    "./dist/reader/react/style.css": "./dist/reader/react/style.css",
+    "./dist/reader/element/style.css": "./dist/reader/element/style.css"
   },
   "files": [
     "dist",
@@ -63,7 +84,11 @@
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
     "docs:lint": "nimpress lint",
-    "type-check": "vue-tsc --build --force"
+    "type-check": "vue-tsc --build --force",
+    "build:reader": "vite build --mode reader-library",
+    "build:reader:svelte": "vite build --mode svelte-reader-library",
+    "build:reader:react": "vite build --mode react-reader-library",
+    "build:reader:element": "vite build --mode element-reader-library"
   },
   "publishConfig": {
     "access": "public",

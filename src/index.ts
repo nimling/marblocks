@@ -1,5 +1,6 @@
 import "./render/signals";
-import "./blockedit.css";
+import "./styles/reader.css";
+import "./styles/editor.css";
 
 export * from "./engine/editor";
 export * from "./engine/signal";

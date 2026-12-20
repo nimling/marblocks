@@ -4,12 +4,12 @@
   import { contentShapeOf, isTextKind } from "@/model/schema";
   import { childIds } from "@/model/tree";
   import { blockAttrs, blockTag, READONLY_LINK_TYPES, readonlyDisplayOf, readonlyMeta } from "@/render/nodeProps";
-  import { renderBlockNode } from "@/render/renderNode";
+  import { drawBlockNode } from "@/reader/draw";
   import type { IconType } from "@/types/icon.types";
   import BlockIcon from "./BlockIcon.svelte";
   import BlockText from "./BlockText.svelte";
   import BlockTree from "./BlockTree.svelte";
-  import RenderNode from "../MarBlockEditor/RenderNode.svelte";
+  import ReaderNode from "./ReaderNode.svelte";
   import { readerContext } from "./reader";
   import { hasBlockView, loadBlockView, loadedBlockView, resolveBlockPart } from "./views";
 
@@ -27,7 +27,7 @@
   const link = $derived(readonlyMeta(block));
   const drawn = $derived(
     leaf && (READONLY_LINK_TYPES.has(block.kind) || block.kind === "guarded" || (block.kind === "weather" && !!ctx.resolveWeather))
-      ? renderBlockNode(ctx.engine, block, { active: 0, setActive: () => {}, hasView: () => false })
+      ? drawBlockNode(ctx.engine, block, { active: 0, setActive: () => {}, hasView: () => false })
       : null,
   );
   const attrs = $derived(blockAttrs(block, "mar-block-edit-block"));
@@ -85,7 +85,7 @@
 {:else if hasBlockView(block.kind)}
   <div data-block-id={block.id} class="mar-block-edit-block"></div>
 {:else if drawn}
-  <RenderNode node={drawn} engine={ctx.engine} />
+  <ReaderNode node={drawn} />
 {:else if leaf}
   <svelte:element this={blockTag(block)} {...attrs} contenteditable="false"></svelte:element>
 {:else if block.kind === "heading"}

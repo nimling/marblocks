@@ -1,5 +1,6 @@
 <script lang="ts">
-  import "@/blockedit.css";
+  import "@/styles/reader.css";
+  import "@/styles/editor.css";
   import "../../utils/signals";
   import { onDestroy, untrack, type Snippet } from "svelte";
     import { contentString } from "@/serialize/json";

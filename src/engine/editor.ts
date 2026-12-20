@@ -5,7 +5,9 @@ import { resolveSlashCommands } from "../commands/slashCommands";
 import type { RemotePeer } from "../collab/peers";
 import type { Signal } from "./signal";
 import { mentionDeclared } from "../serialize/htmlSerialize";
-import { createOverlays, type OverlayTarget, type Overlays } from "../interaction/overlays";
+import { createOverlays, type OverlayTarget } from "../interaction/overlays";
+import type { Overlays } from "../render/overlayHost";
+import type { EditorOverlay } from "./config";
 
 export interface CreateBlockEditorOptions extends Omit<EditorConfig, "slashCommands"> {
   slashCommands?: SlashMenu;
@@ -33,12 +35,12 @@ export interface MountedEngine {
   engine: BlockEngine;
   binding: MountedCollab | null;
   hosted: boolean;
-  overlays: Overlays | null;
+  overlays: Overlays<EditorOverlay> | null;
   overlayTo: OverlayTarget;
   destroy: () => void;
 }
 
-const mountedConfig = (opts: MountedEngineOptions, overlays: Overlays | null): EditorConfig => {
+const mountedConfig = (opts: MountedEngineOptions, overlays: Overlays<EditorOverlay> | null): EditorConfig => {
   const { engine: _engine, collab: _collab, content: _content, editable: _editable, overlayTo: _overlayTo, ...config } = opts;
   const { searchMentions, mentionTypes, onOpenMention } = config;
   return {

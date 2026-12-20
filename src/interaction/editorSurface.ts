@@ -340,17 +340,4 @@ export const createEditorSurface = (engine: BlockEngine, options: EditorSurfaceO
   };
 };
 
-export const createReaderSurface = (engine: BlockEngine) => {
-  const surfaceEl: { value: HTMLElement | null } = { value: null };
-  const mention = useMention(engine, surfaceEl);
-  return {
-    bind: (surface: HTMLElement | null): void => {
-      surfaceEl.value = surface;
-      mention.bind();
-    },
-    destroy: (): void => {
-      mention.destroy();
-      stopHostData(engine);
-    },
-  };
-};
+export { createReaderSurface } from "../reader/surface";

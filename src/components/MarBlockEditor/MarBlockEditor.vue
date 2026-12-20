@@ -380,14 +380,14 @@ defineExpose({
     :show-frontmatter="showFrontmatter"
     @section-change="emit('section-change', $event)"
   >
-    <template v-if="$slots.aside" #aside="scope">
-      <slot name="aside" v-bind="scope" />
+    <template v-if="$slots.aside" #aside>
+      <slot name="aside" :engine="engine" />
     </template>
-    <template v-if="$slots.before" #before="scope">
-      <slot name="before" v-bind="scope" />
+    <template v-if="$slots.before" #before>
+      <slot name="before" :engine="engine" />
     </template>
-    <template v-if="$slots.after" #after="scope">
-      <slot name="after" v-bind="scope" />
+    <template v-if="$slots.after" #after>
+      <slot name="after" :engine="engine" />
     </template>
     <template v-if="$slots.steps" #steps="scope">
       <slot name="steps" v-bind="scope" />

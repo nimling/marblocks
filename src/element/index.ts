@@ -1,4 +1,5 @@
-import "../blockedit.css";
+import "../styles/reader.css";
+import "../styles/editor.css";
 
 export * from "../core";
 export * from "../engine/BlockEngine";
@@ -22,5 +23,6 @@ export * from "../render/documentView";
 export * from "../render/editText";
 export * from "../render/renderNode";
 export * from "./mount";
+export * from "./mountReader";
 export * from "./registry";
 export * from "./render";

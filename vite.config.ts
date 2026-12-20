@@ -108,6 +108,34 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  const readerModes: Record<string, { entry: string; outDir: string; file: string; externals: string[]; plugins?: unknown[] }> = {
+    "reader-library": { entry: "src/reader/index.ts", outDir: "dist/reader", file: "marblocks-reader.es.js", externals: ["vue", "js-yaml"] },
+    "svelte-reader-library": { entry: "src/svelte/reader.ts", outDir: "dist/reader/svelte", file: "marblocks-svelte-reader.es.js", externals: ["svelte", "js-yaml"] },
+    "react-reader-library": { entry: "src/react/reader.ts", outDir: "dist/reader/react", file: "marblocks-react-reader.es.js", externals: ["react", "react-dom", "js-yaml"] },
+    "element-reader-library": { entry: "src/element/reader.ts", outDir: "dist/reader/element", file: "marblocks-element-reader.es.js", externals: ["js-yaml"] },
+  };
+  const reader = readerModes[mode];
+  if (reader) {
+    return {
+      plugins: [mode === "reader-library" ? vue() : mode === "svelte-reader-library" ? svelte() : null],
+      build: {
+        outDir: path.resolve(dirname, reader.outDir),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, reader.entry),
+          formats: ["es"],
+          fileName: () => reader.file,
+          cssFileName: "style",
+        },
+        rollupOptions: {
+          external: (id: string) => reader.externals.some((name) => id === name || id.startsWith(`${name}/`)),
+        },
+        cssCodeSplit: false,
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode === "collab-library") {
     return {
       build: {

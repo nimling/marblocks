@@ -1,4 +1,5 @@
-import "../blockedit.css";
+import "../styles/reader.css";
+import "../styles/editor.css";
 
 export * from "../core";
 export * from "../engine/BlockEngine";

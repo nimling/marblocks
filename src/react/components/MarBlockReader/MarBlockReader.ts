@@ -10,22 +10,21 @@ import {
   type ReactNode,
 } from "react";
 import { contentString } from "@/serialize/json";
-import type { BlockEngine } from "@/engine/BlockEngine";
+import type { ReaderEngine } from "@/reader/engine";
 import {
-  createMountedEngine,
-  updateMountedEngine,
-  type MountedCollab,
-  type MountedEngine,
-  type MountedEngineOptions,
-} from "@/engine/editor";
-import type { EditorConfig, EditorOverlay } from "@/engine/config";
+  createMountedReader,
+  updateMountedReader,
+  type MountedReader,
+  type MountedReaderOptions,
+} from "@/reader/mount";
+import type { ReaderConfig, ReaderOverlay } from "@/reader/config";
+import { createReaderSurface } from "@/reader/surface";
 import type {
   MarContentType,
   MarDocument,
   MarDocumentType,
 } from "@/model/types";
 import { documentView, shownFrontmatter, visibleRoot } from "@/render/documentView";
-import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
   MarGuardedBlock,
@@ -34,7 +33,7 @@ import type {
   MarPollData,
   MarCountdownLabels,
 } from "@/types/marBlockEditor.types";
-import { BlockTree } from "../../render/BlockTree";
+import { BlockTree } from "../../reader/BlockTree";
 import { resolveBlockPart } from "../../render/registry";
 import { useDestroy, useSignals } from "../../render/signals";
 import { Frontmatter } from "../../render/Frontmatter";
@@ -54,10 +53,8 @@ export interface MarBlockReaderProps {
   contentType?: MarContentType;
   /** Document type; a template sets the edit modes and a document enforces them. */
   type?: MarDocumentType;
-  /** Renders an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine. */
-  engine?: BlockEngine | null;
-  /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
-  collab?: (engine: BlockEngine) => MountedCollab;
+  /** Renders an engine the host created instead of creating one, a `createReaderEngine` or an editor engine; every other content and callback prop is then left to that engine. */
+  engine?: ReaderEngine | null;
   /** Opens an asset when a block requests it. */
   openAsset?: (assetId: string) => void;
   /** Mention types the host opens; a mention of any other type reads as inert text. Left empty, every type is accepted. */
@@ -97,27 +94,25 @@ export interface MarBlockReaderProps {
   /** The visible section of a stepped document changed. */
   onSectionChange?: (state: { index: number; count: number }) => void;
   /** The engine asks the host to open an overlay. */
-  onOpenOverlay?: (overlay: EditorOverlay) => void;
+  onOpenOverlay?: (overlay: ReaderOverlay) => void;
   /** The engine asks the host to close an overlay. */
   onCloseOverlay?: (id: string) => void;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
   /** Draws the document front matter as a table above the blocks. Hidden by default. */
   showFrontmatter?: boolean;
-  /** The engine asks the host to show a notice. */
-  onNotify?: (severity: "success", summary: string, detail?: string, timeoutMs?: number) => void;
   /** Drawn beside the document column. */
-  aside?: (props: { engine: BlockEngine }) => ReactNode;
+  aside?: (props: { engine: ReaderEngine }) => ReactNode;
   /** Drawn above the document. */
-  before?: (props: { engine: BlockEngine }) => ReactNode;
+  before?: (props: { engine: ReaderEngine }) => ReactNode;
   /** Drawn below the document. */
-  after?: (props: { engine: BlockEngine }) => ReactNode;
+  after?: (props: { engine: ReaderEngine }) => ReactNode;
   /** Replaces the step control of a stepped document. */
   steps?: (props: MarBlockReaderSteps) => ReactNode;
 }
 
 export interface MarBlockReaderHandle {
-  engine: BlockEngine;
+  engine: ReaderEngine;
   sectionIndex: number;
   sectionCount: number;
   goToSection: (index: number) => void;
@@ -125,19 +120,17 @@ export interface MarBlockReaderHandle {
   previousSection: () => void;
 }
 
-const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
+const readerOptions = (props: MarBlockReaderProps): MountedReaderOptions => ({
   engine: props.engine,
-  collab: props.collab,
   content: props.value ?? "",
-  editable: false,
   contentType: props.contentType ?? "json",
   type: props.type,
   openAsset: props.openAsset,
   mentionTypes: props.mentionTypes,
-  resolveLinkPreview: props.resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+  resolveLinkPreview: props.resolveLinkPreview as ReaderConfig["resolveLinkPreview"],
   resolveArticle: props.resolveArticle,
-  resolvePoll: props.resolvePoll as EditorConfig["resolvePoll"],
-  votePoll: props.votePoll as EditorConfig["votePoll"],
+  resolvePoll: props.resolvePoll as ReaderConfig["resolvePoll"],
+  votePoll: props.votePoll as ReaderConfig["votePoll"],
   countdownLabels: props.countdownLabels,
   audioSocketUrl: props.audioSocketUrl,
   createAudioSocket: props.createAudioSocket,
@@ -148,7 +141,6 @@ const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
   overlayTo: props.overlayTo,
   onOpenOverlay: props.onOpenOverlay,
   onCloseOverlay: props.onCloseOverlay,
-  onNotify: props.onNotify,
   onOpenRecording: props.onOpenRecording,
   onOpenMention: props.onOpenMention,
   onOpenPageBlock: props.onOpenPageBlock,
@@ -156,16 +148,16 @@ const readerOptions = (props: MarBlockReaderProps): MountedEngineOptions => ({
 });
 
 export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderProps>((props, ref) => {
-  const [mounted] = useState<MountedEngine>(() => createMountedEngine(readerOptions(props)));
-  const { engine, binding } = mounted;
+  const [mounted] = useState<MountedReader>(() => createMountedReader(readerOptions(props)));
+  const { engine } = mounted;
   const [surface] = useState(() => createReaderSurface(engine));
   const surfaceEl = useRef<HTMLDivElement | null>(null);
   const [sectionIndex, setSectionIndex] = useState(0);
 
-  useSignals(engine.doc, engine.selection, engine.editable, engine.numbering, engine.redraw);
+  useSignals(engine.doc, engine.numbering, engine.redraw);
 
   useEffect(() => {
-    updateMountedEngine(mounted, readerOptions(props));
+    updateMountedReader(mounted, readerOptions(props));
   });
 
   useDestroy(() => {
@@ -174,7 +166,7 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
   });
 
   useEffect(() => {
-    if (mounted.hosted || binding) return;
+    if (mounted.hosted) return;
     if (contentString(props.value) !== engine.getValue()) engine.setContent(props.value ?? "");
   }, [props.value]);
 

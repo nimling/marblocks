@@ -1,60 +1,27 @@
 import type { BlockEngine } from "./BlockEngine";
-import type { MarContentType, MarDocument, MarDocumentType } from "../model/types";
+import type { MarDocument } from "../model/types";
 import type { MarMediaAsset, MarMediaKind } from "../types/media.types";
-import type { MarArticleBlockRef, MarBlockGuard, MarGuardedBlock } from "../types/marBlockEditor.types";
+import type { MarArticleBlockRef, MarBlockGuard } from "../types/marBlockEditor.types";
 import type { BlockOption } from "../interaction/blockOptions";
+import type {
+  MentionCardOverlay,
+  OverlayAnchorRect,
+  OverlayBase,
+  ReaderConfig,
+  TooltipOverlay,
+} from "../reader/config";
 
-export interface OverlayAnchorRect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-export type OverlayAnchor =
-  | HTMLElement
-  | OverlayAnchorRect
-  | (() => DOMRect | OverlayAnchorRect | null);
-
-export interface OverlayPlacement {
-  side: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
-  offset?: number;
-}
-
-export interface OverlayBase {
-  id: string;
-  anchor: OverlayAnchor;
-  placement: OverlayPlacement;
-  backdrop?: "none" | "invisible";
-  dismissOnEscape?: boolean;
-}
-
-export interface TooltipOverlay extends OverlayBase {
-  type: "tooltip";
-  props: { text: string };
-}
-
-export interface MentionCardProps {
-  image: string;
-  title: string;
-  description: string;
-  type: string;
-  icon: string;
-  clickable: boolean;
-  onEnter: () => void;
-  onLeave: () => void;
-  onNavigate: () => void;
-  onMore: (anchor: HTMLElement) => void;
-  onDragStart?: (ev: PointerEvent) => void;
-}
-
-export interface MentionCardOverlay extends OverlayBase {
-  type: "mentionCard";
-  props: MentionCardProps;
-}
+export type {
+  CountdownLabels,
+  MentionCardOverlay,
+  MentionCardProps,
+  OverlayAnchor,
+  OverlayAnchorRect,
+  OverlayBase,
+  OverlayPlacement,
+  PollData,
+  TooltipOverlay,
+} from "../reader/config";
 
 export interface BlockMenuOverlay extends OverlayBase {
   type: "blockMenu";
@@ -160,69 +127,34 @@ export interface PollRef {
   id: string;
 }
 
-export interface PollData {
-  question: string;
-  options: string[];
-  votes: number[];
-  userVoteIndex: number | null;
-  status: string;
-}
-
-export interface CountdownLabels {
-  days: string;
-  hours: string;
-  minutes: string;
-  seconds: string;
-}
-
-export interface EditorConfig {
-  contentType?: MarContentType;
-  type?: MarDocumentType;
+export interface EditorConfig extends ReaderConfig {
   placeholder?: string;
   onUpdate?: (value: string) => void;
   onCharDiff?: (delta: number) => void;
   slashCommands?: SlashCommand[];
   blockOptions?: BlockOptionsSpec;
   searchMentions?: (query: string) => Promise<MentionItem[]>;
-  mentionTypes?: string[];
   searchPages?: (query: string) => Promise<PageRef[]>;
   createPageBlock?: (name: string) => Promise<PageRef | null>;
   searchArticles?: (query: string) => Promise<MarArticleBlockRef[]>;
-  resolveArticle?: (articleId: string) => Promise<MarArticleBlockRef>;
   requestMedia?: (
     kind: MarMediaKind,
     current?: string,
   ) => Promise<MarMediaAsset | null>;
   uploadFile?: (file: File, documentId?: string) => Promise<AssetRef>;
-  openAsset?: (assetId: string) => void;
-  resolveLinkPreview?: (url: string) => Promise<Record<string, unknown>>;
-  audioSocketUrl?: string;
-  createAudioSocket?: () => WebSocket;
   createPoll?: (question: string, options: string[]) => Promise<PollRef | null>;
-  resolvePoll?: (pollId: string) => Promise<PollData>;
-  votePoll?: (pollId: string, optionIndex: number) => Promise<PollData>;
   updatePoll?: (
     pollId: string,
     patch: { question?: string; options?: string[] },
   ) => Promise<void>;
-  countdownLabels?: CountdownLabels;
   requestDate?: (
     current: Date | null,
     anchor?: OverlayAnchorRect,
   ) => Promise<Date | null | undefined>;
   resolveCoordinates?: (address: string) => Promise<Coordinates | null>;
-  resolveRecordingUrl?: (recId: string) => string;
-  resolveWeather?: (place: { lat: number; lng: number }) => Promise<{
-    temperature: number;
-    unit?: string;
-    summary?: string;
-    icon?: string;
-  } | null>;
-  readonlyDisplay?: "link" | "block";
   guards?: MarBlockGuard[];
   requestGuard?: (current: MarBlockGuard | null) => Promise<MarBlockGuard | null>;
   createGuarded?: (blockId: string, guard: MarBlockGuard, content: MarDocument) => Promise<boolean>;
-  resolveGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
   updateGuarded?: (blockId: string, patch: { guard: MarBlockGuard; content: MarDocument }) => Promise<void>;
   deleteGuarded?: (blockId: string) => Promise<MarDocument | string | null>;
   onOpenOverlay?: (overlay: EditorOverlay) => void;
@@ -233,10 +165,6 @@ export interface EditorConfig {
     detail?: string,
     timeoutMs?: number,
   ) => void;
-  onOpenRecording?: (recId: string) => void;
-  onOpenMention?: (mention: { id: string; type: string; href: string }) => void;
-  onOpenPageBlock?: (assetId: string) => void;
   onRenamePageBlock?: (assetId: string, label: string) => void;
   onCreatePageBlock?: (assetId: string) => void;
-  onOpenArticle?: (articleId: string) => void;
 }

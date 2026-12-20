@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import { getCurrentInstance, computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { contentString } from "@/serialize/json";
-import type { BlockEngine } from "@/engine/BlockEngine";
-import { createMountedEngine, updateMountedEngine, type MountedCollab, type MountedEngineOptions } from "@/engine/editor";
-import type { EditorConfig, EditorOverlay } from "@/engine/config";
+import type { ReaderEngine } from "@/reader/engine";
+import { createMountedReader, updateMountedReader, type MountedReaderOptions } from "@/reader/mount";
+import { createReaderSurface } from "@/reader/surface";
+import type { ReaderConfig, ReaderOverlay } from "@/reader/config";
 import type {
   MarContentType,
   MarDocument,
   MarDocumentType,
 } from "@/model/types";
-import { BlockTree } from "@/render/BlockTree";
-import { documentView, visibleRoot } from "@/render/documentView";
+import { BlockTree } from "./BlockTree";
+import { documentView, visibleRoot, shownFrontmatter } from "@/render/documentView";
 import { frontmatterRows } from "@/render/frontmatterView";
-import { shownFrontmatter } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
-import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
   MarGuardedBlock,
@@ -29,7 +28,6 @@ const {
   contentType = "json",
   type,
   engine: hostEngine,
-  collab,
   openAsset,
   mentionTypes,
   resolveLinkPreview,
@@ -53,10 +51,8 @@ const {
   contentType?: MarContentType;
   /** Document type; a template sets the edit modes and a document enforces them. */
   type?: MarDocumentType;
-  /** Renders an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine. */
-  engine?: BlockEngine | null;
-  /** Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry. */
-  collab?: (engine: BlockEngine) => MountedCollab;
+  /** Renders an engine the host created instead of creating one, a `createReaderEngine` or an editor engine; every other content and callback prop is then left to that engine. */
+  engine?: ReaderEngine | null;
   /** Opens an asset when a block requests it. */
   openAsset?: (assetId: string) => void;
   /** Mention types the host opens; a mention of any other type reads as inert text. Left empty, every type is accepted. */
@@ -97,15 +93,14 @@ const emit = defineEmits<{
   "open-mention": [mention: { id: string; type: string; href: string }];
   "open-recording": [recId: string];
   "section-change": [state: { index: number; count: number }];
-  "open-overlay": [overlay: EditorOverlay];
+  "open-overlay": [overlay: ReaderOverlay];
   "close-overlay": [id: string];
-  notify: [severity: "success", summary: string, detail?: string, timeoutMs?: number];
 }>();
 
 defineSlots<{
-  aside?: (props: { engine: BlockEngine }) => unknown;
-  before?: (props: { engine: BlockEngine }) => unknown;
-  after?: (props: { engine: BlockEngine }) => unknown;
+  aside?: (props: { engine: ReaderEngine }) => unknown;
+  before?: (props: { engine: ReaderEngine }) => unknown;
+  after?: (props: { engine: ReaderEngine }) => unknown;
   steps?: (props: {
     index: number;
     count: number;
@@ -117,18 +112,17 @@ defineSlots<{
 
 const hostOverlays = !!getCurrentInstance()?.vnode.props?.onOpenOverlay;
 
-const options = (): MountedEngineOptions => ({
+const options = (): MountedReaderOptions => ({
   overlayTo,
   engine: hostEngine,
-  collab,
   contentType,
   type,
   openAsset,
   mentionTypes,
-  resolveLinkPreview: resolveLinkPreview as EditorConfig["resolveLinkPreview"],
+  resolveLinkPreview: resolveLinkPreview as ReaderConfig["resolveLinkPreview"],
   resolveArticle,
-  resolvePoll: resolvePoll as EditorConfig["resolvePoll"],
-  votePoll: votePoll as EditorConfig["votePoll"],
+  resolvePoll: resolvePoll as ReaderConfig["resolvePoll"],
+  votePoll: votePoll as ReaderConfig["votePoll"],
   countdownLabels,
   audioSocketUrl,
   createAudioSocket,
@@ -138,16 +132,14 @@ const options = (): MountedEngineOptions => ({
   resolveGuarded,
   onOpenOverlay: hostOverlays ? (overlay) => emit("open-overlay", overlay) : undefined,
   onCloseOverlay: (id) => emit("close-overlay", id),
-  onNotify: (severity, summary, detail, timeoutMs) =>
-    emit("notify", severity, summary, detail, timeoutMs),
   onOpenRecording: (recId) => emit("open-recording", recId),
   onOpenMention: (mention) => emit("open-mention", mention),
   onOpenPageBlock: (assetId) => emit("open-page-block", assetId),
   onOpenArticle: (articleId) => emit("open-article", articleId),
 });
-const mounted = createMountedEngine({ ...options(), content: modelValue, editable: false });
-watch(options, (next) => updateMountedEngine(mounted, next));
-const { engine, binding } = mounted;
+const mounted = createMountedReader({ ...options(), content: modelValue });
+watch(options, (next) => updateMountedReader(mounted, next));
+const { engine } = mounted;
 
 watch(
   () => overlayTo,
@@ -166,7 +158,8 @@ onBeforeUnmount(() => {
 watch(
   () => modelValue,
   (value) => {
-    if (mounted.hosted || binding) return;
+    if (mounted.hosted) return;
+    updateMountedReader(mounted, options());
     if (contentString(value) !== engine.getValue()) engine.setContent(value ?? "");
   },
 );
