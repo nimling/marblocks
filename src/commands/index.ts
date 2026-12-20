@@ -124,17 +124,6 @@ export const layoutBlock = (
   return { block: makeBlock(kind, options, [inner.id]), created: [inner] };
 };
 
-export const columnsBlock = (): { block: MarBlock; created: MarBlock[] } => {
-  const first = para();
-  const second = para();
-  const left = makeBlock("column", {}, [first.id]);
-  const right = makeBlock("column", {}, [second.id]);
-  return {
-    block: makeBlock("columnList", {}, [left.id, right.id]),
-    created: [first, second, left, right],
-  };
-};
-
 export const tableBlock = (
   rows = 3,
   cols = 3,

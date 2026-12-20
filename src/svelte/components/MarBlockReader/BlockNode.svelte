@@ -3,7 +3,11 @@
   import type { MarBlock } from "@/model/types";
   import { contentShapeOf, isTextKind } from "@/model/schema";
   import { childIds } from "@/model/tree";
-  import { blockAttrs, blockTag, readsAsLink, readonlyDisplayOf, readonlyMeta } from "@/render/nodeProps";
+  import { deltaText } from "@/model/delta";
+  import { portal } from "../../utils/portal";
+  import type { BlockViewKit } from "./kit";
+  import { blockAttrs, blockTag, readsAsLink, readonlyDisplayOf } from "@/render/nodeProps";
+  import { blockReadAs, readerDrawsKind } from "@/plugins";
   import { drawBlockNode } from "@/reader/draw";
   import type { IconType } from "@/types/icon.types";
   import BlockIcon from "./BlockIcon.svelte";
@@ -19,14 +23,16 @@
 
   const Checkbox = resolveBlockPart("checkbox")?.component;
 
+  const kit: BlockViewKit = { ctx, BlockIcon, BlockTree, portal, childIds, deltaText, contentShapeOf };
+
   const shape = $derived(contentShapeOf(block));
   const text = $derived(isTextKind(block.kind));
   const leaf = $derived(shape === "none" || (shape === "delta" && !text));
   const linkDisplay = $derived(readonlyDisplayOf(block, ctx.readonlyDisplay));
   const readonlyLink = $derived(leaf && readsAsLink(block.kind) && linkDisplay !== "block");
-  const link = $derived(readonlyMeta(block));
+  const link = $derived(blockReadAs(block.kind)?.meta(block) ?? { icon: "file", label: "", href: "" });
   const drawn = $derived(
-    leaf && (readsAsLink(block.kind) || block.kind === "guarded" || (block.kind === "weather" && !!ctx.resolveWeather))
+    leaf && (readsAsLink(block.kind) || block.kind === "guarded" || readerDrawsKind(block.kind, ctx.engine.config))
       ? drawBlockNode(ctx.engine, block, { active: 0, setActive: () => {}, hasView: () => false })
       : null,
   );
@@ -81,7 +87,7 @@
     </div>
   {/if}
 {:else if View}
-  <View {block} children={leaf ? undefined : content} />
+  <View {block} {kit} children={leaf ? undefined : content} />
 {:else if hasBlockView(block.kind)}
   <div data-block-id={block.id} class="mar-block-edit-block"></div>
 {:else if drawn}

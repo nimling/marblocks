@@ -26,14 +26,6 @@ const serializeCodeBlock = (block: MarBlock): string => {
   return `<pre${lineNumbers}${lineWrap}${title}><code class="language-${escapeAttr(lang)}">${text}</code></pre>`;
 };
 
-const serializeComponent = (doc: MarDocument, block: MarBlock): string => {
-  const embed = Object.keys(block.options).length
-    ? ` data-embed="${escapeAttr(JSON.stringify(block.options))}"`
-    : "";
-  const inner = childIds(block).map((id) => serializeBlock(doc, id)).join("");
-  return `<div data-type="component"${embed}>${inner}</div>`;
-};
-
 const serializeTaskItem = (doc: MarDocument, block: MarBlock): string => {
   const checked = block.options.checked === true;
   const label = `<label><input type="checkbox"${checked ? " checked" : ""}><span></span></label>`;
@@ -53,7 +45,6 @@ export const serializeBlock = (doc: MarDocument, id: string): string => {
   if (block.kind === "codeBlock") return serializeCodeBlock(block);
   if (block.kind === "html") return serializeHtmlBlock(block);
   if (block.kind === "taskItem") return serializeTaskItem(doc, block);
-  if (block.kind === "component") return serializeComponent(doc, block);
 
   const spec = specByType.get(block.kind);
   if (!spec) return "";
@@ -74,7 +65,11 @@ export const serializeBlock = (doc: MarDocument, id: string): string => {
   if (spec.tag === "hr") return "<hr>";
 
   const dataType = spec.dataType ? ` data-type="${spec.dataType}"` : "";
-  const attrs = renderAttrs(block.options, spec.attrs);
+  const whole =
+    spec.optionsAttr && Object.keys(block.options).length
+      ? ` ${spec.optionsAttr}="${escapeAttr(JSON.stringify(block.options))}"`
+      : "";
+  const attrs = renderAttrs(block.options, spec.attrs) + whole;
   const shape = contentShapeOf(block);
 
   if (shape === "none" || (shape === "delta" && !isTextKind(block.kind))) {

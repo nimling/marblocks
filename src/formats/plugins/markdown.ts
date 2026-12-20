@@ -6,6 +6,7 @@ import {
   marBlocksFromMarkdown,
   marDocumentFromMarkdown,
   marDocumentToMarkdown,
+  registerMarkdownHooks,
   type MarkdownReadOptions,
   type MarkdownWriteOptions,
 } from "../markdown";
@@ -24,6 +25,7 @@ export const markdownFormat: MarFormat<MarkdownReadOptions & MarkdownWriteOption
   blockPlugin: (plugin) => {
     registerBlockPlugin(plugin);
     for (const kind of plugin.fenced ?? []) MARKDOWN_FENCED_BLOCKS.add(kind);
+    if (plugin.markdown) registerMarkdownHooks(plugin.markdown);
   },
 };
 

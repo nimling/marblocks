@@ -5,7 +5,7 @@ import { withChildIds } from "../model/tree";
 import type { MarBlock, MarDocument } from "../model/types";
 import { marBlockEditorDefaultCommands, resolveSlashCommands } from "./slashCommands";
 
-const article = marBlockEditorDefaultCommands.find((c) => c.title === "Article")!;
+const article = resolveSlashCommands(undefined).find((c) => c.title === "Article")!;
 
 const styled = (extra: Record<string, unknown> = {}): MarBlock =>
   makeBlock("article", {
@@ -118,7 +118,13 @@ describe("Article slash command", () => {
 
 describe("the slash menu from json", () => {
   it("keeps the defaults when nothing is given", () => {
-    expect(resolveSlashCommands(undefined)).toBe(marBlockEditorDefaultCommands);
+    const titles = resolveSlashCommands(undefined).map((c) => c.title);
+    expect(titles.slice(0, marBlockEditorDefaultCommands.length)).toEqual(marBlockEditorDefaultCommands.map((c) => c.title));
+    expect(titles).toContain("Article");
+  });
+
+  it("offers the standard commands alone before a block plugin is loaded", () => {
+    expect(marBlockEditorDefaultCommands.map((c) => c.title)).not.toContain("Article");
   });
 
   it("names defaults by title and drops unknown titles", () => {
@@ -146,7 +152,7 @@ describe("the slash menu from json", () => {
 
 describe("the bindings a slash command requires", () => {
   const required = (title: string): unknown =>
-    marBlockEditorDefaultCommands.find((c) => c.title === title)?.requires;
+    resolveSlashCommands(undefined).find((c) => c.title === title)?.requires;
 
   it("names the binding on the default commands that cannot work without one", () => {
     expect(required("Poll")).toEqual(["createPoll"]);

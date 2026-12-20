@@ -1,6 +1,6 @@
 import type { MarFormat } from "../index";
 import { registerBlockPlugin } from "../../plugins";
-import { marDocumentToEmailHtml, type MarEmailOptions } from "../emailSerialize";
+import { marDocumentToEmailHtml, registerEmailWriters, type MarEmailOptions } from "../emailSerialize";
 
 export * from "../emailSerialize";
 
@@ -10,7 +10,10 @@ export const emailFormat: MarFormat<MarEmailOptions> = {
   extension: "html",
   mime: "text/html",
   write: (doc, options) => marDocumentToEmailHtml(doc, options),
-  blockPlugin: registerBlockPlugin,
+  blockPlugin: (plugin) => {
+    registerBlockPlugin(plugin);
+    registerEmailWriters(plugin);
+  },
 };
 
 export default emailFormat;

@@ -1,5 +1,9 @@
 import { stylingSettings, type MarBlockPlugin } from "./types";
 import { optionalAttr, omitBoolAttr, numberAttr, inputGating } from "./attrs";
+import { drawInputs } from "./inputs/draw";
+import { inputsMenu } from "./inputs/menu";
+import { inputsSlash } from "./inputs/slash";
+import { emailInputs } from "./inputs/email";
 
 export const inputsPlugin: MarBlockPlugin = {
   name: "inputs",
@@ -59,6 +63,10 @@ export const inputsPlugin: MarBlockPlugin = {
       ],
     },
   ],
+  draw: drawInputs,
+  menu: inputsMenu,
+  slash: inputsSlash,
+  email: emailInputs,
   fenced: ["textInput","choiceInput","ratingInput"],
 };
 

@@ -1,23 +1,11 @@
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
-import { accepts, isLayout } from "../model/schema";
+import { accepts, isLayout, schema } from "../model/schema";
 import { acceptsAtRoot, adapt } from "../ops/blocks";
 import { getBlock, containsId, locate, childIds as childIdsOf } from "../model/tree";
 import { blockEl, blockRect, isHorizontalContainer } from "./dom";
 
 const LIST_CONTAINERS = new Set(["bulletList", "orderedList", "taskList"]);
-const FLOW_CONTAINERS = new Set([
-  "columnList",
-  "column",
-  "section",
-  "blockquote",
-  "callout",
-  "toggle",
-  "tab",
-  "feature",
-  "cards",
-  "component",
-]);
 const EDGE = 8;
 
 const atEdge = (el: HTMLElement, y: number): boolean => {
@@ -175,9 +163,10 @@ export const computeDropTarget = (
     const block = getBlock(engine.doc.value, container.id);
     if (!block) continue;
     const list = LIST_CONTAINERS.has(block.kind) && drag?.kind === "paragraph";
-    if (!list && !FLOW_CONTAINERS.has(block.kind)) continue;
+    if (!list && !schema[block.kind]?.role) continue;
     if (dragId && (container.id === dragId || containsId(engine.doc.value, dragId, container.id))) continue;
-    if (block.kind !== "columnList" && block.kind !== "column" && atEdge(container.el, y)) continue;
+    const role = schema[block.kind]?.role;
+    if (role !== "columns" && role !== "column" && atEdge(container.el, y)) continue;
     const result = tryContainer(container.id, container.el, childIdsOf(block));
     if (result) return result;
   }

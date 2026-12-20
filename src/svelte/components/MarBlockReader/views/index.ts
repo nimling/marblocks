@@ -16,24 +16,8 @@ export interface BlockPartDef {
 }
 
 const loaders: Record<string, () => Promise<ViewModule>> = {
-  callout: () => import("./CalloutView.svelte"),
-  toggle: () => import("./ToggleView.svelte"),
-  section: () => import("./SectionView.svelte"),
-  feature: () => import("./FeatureView.svelte"),
-  actions: () => import("./ActionsView.svelte"),
-  tabs: () => import("./TabsView.svelte"),
-  codeGroup: () => import("./CodeGroupView.svelte"),
-  component: () => import("./ComponentView.svelte"),
-  break: () => import("./BreakView.svelte"),
-  template: () => import("./TemplateView.svelte"),
   html: () => import("./HtmlView.svelte"),
   image: () => import("./ImageView.svelte"),
-  imageGrid: () => import("./ImageGridView.svelte"),
-  tableOfContents: () => import("./TableOfContentsView.svelte"),
-  ratingInput: () => import("./RatingInputView.svelte"),
-  poll: () => import("./PollView.svelte"),
-  countdown: () => import("./CountdownView.svelte"),
-  meetingNotes: () => import("./RecorderView.svelte"),
 };
 
 const loaded = new Map<string, Component<any>>();
@@ -45,6 +29,23 @@ export const registerBlockView = (def: BlockViewDef): void => {
   const { component, loader } = def;
   if (loader) loaders[def.type] = loader;
   else if (component) loaders[def.type] = async () => ({ default: component });
+};
+
+/** The Svelte views a block plugin ships, by kind. */
+export interface BlockViewsSource {
+  name: string;
+  views: Record<string, () => Promise<{ default: unknown }>>;
+}
+
+/** Registers the views of a block plugin. The standard views are built in, every other kind's view comes from its plugin. */
+export const registerBlockViews = (source: BlockViewsSource): void => {
+  for (const [type, loader] of Object.entries(source.views)) registerBlockView({ type, loader: loader as () => Promise<ViewModule> });
+};
+
+/** Registers views given as modules or as lazy imports, such as `() => import("@nimling/marblocks/plugins/containers/svelte")`. */
+export const loadBlockViews = async (sources: (BlockViewsSource | (() => Promise<{ default: BlockViewsSource }>))[]): Promise<void> => {
+  const loaded = await Promise.all(sources.map(async (source) => (typeof source === "function" ? (await source()).default : source)));
+  for (const source of loaded) registerBlockViews(source);
 };
 
 export const hasBlockView = (kind: string): boolean => kind in loaders;

@@ -1,5 +1,5 @@
 import type { BlockEngine } from "./BlockEngine";
-import type { MarDocument } from "../model/types";
+import type { EditMode, MarDocument } from "../model/types";
 import type { MarMediaAsset, MarMediaKind } from "../types/media.types";
 import type { MarArticleBlockRef, MarBlockGuard } from "../types/marBlockEditor.types";
 import type { BlockOption } from "../interaction/blockOptions";
@@ -75,10 +75,22 @@ export interface SlashCommand {
   run: (ctx: SlashCommandCtx) => void;
 }
 
+/** What a slash command that builds its options when it runs is handed besides the engine. */
+export interface SlashKit {
+  descendantIds: (doc: MarDocument, id: string) => string[];
+}
+
 export interface SlashCommandSpec {
   title: string;
   kind: string;
-  options?: Record<string, unknown>;
+  /** The options of the new block, or a function of where it goes. */
+  options?: Record<string, unknown> | ((ctx: SlashCommandCtx, kit: SlashKit) => Record<string, unknown>);
+  /** The edit mode the new block starts in. */
+  edit?: EditMode;
+  /** Put the block in with an empty paragraph inside it, as a layout block is. */
+  layout?: boolean;
+  /** Ask the host for a media asset first, as `requestMedia`, and put the block in with it. */
+  media?: boolean;
   icon?: string;
   description?: string;
   keywords?: string[];

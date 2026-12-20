@@ -1,5 +1,11 @@
 import { stylingSettings, type MarBlockPlugin, readonlyDisplaySetting } from "./types";
 import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, roAttr, mediaSrc, urlAttr, displayAttr, sizeAttrs } from "./attrs";
+import { drawMedia } from "./media/draw";
+import { mediaAssetOptions, mediaReadAs, mediaViewOptions } from "./media/hooks";
+import { mediaMarkdown } from "./media/markdown";
+import { mediaMenu } from "./media/menu";
+import { mediaSlash } from "./media/slash";
+import { emailMedia } from "./media/email";
 
 export const mediaPlugin: MarBlockPlugin = {
   name: "media",
@@ -143,6 +149,14 @@ export const mediaPlugin: MarBlockPlugin = {
       ],
     },
   ],
+  draw: drawMedia,
+  markdown: mediaMarkdown,
+  menu: mediaMenu,
+  slash: mediaSlash,
+  readAs: mediaReadAs,
+  viewOptions: mediaViewOptions,
+  mediaOptions: mediaAssetOptions,
+  email: emailMedia,
   fenced: ["video","audio","pdf","file","embed","bookmark","linkPreview","map","imageGrid","meetingNotes"],
 };
 

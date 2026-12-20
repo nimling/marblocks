@@ -9,6 +9,9 @@ export { default as MarBlockReader } from "./components/MarBlockReader";
 export {
   readerContext,
   registerBlockView,
+  registerBlockViews,
+  loadBlockViews,
+  type BlockViewsSource,
   registerBlockPart,
   resolveBlockPart,
   hasBlockView,

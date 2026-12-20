@@ -2,6 +2,7 @@ import type { BlockId, MarBlock } from "../model/types";
 import type { ReaderEngine } from "../reader/engine";
 import { createBlockEngine, type BlockEngine } from "../engine/BlockEngine";
 import { sourceTurn } from "../engine/hostData";
+import { blockViewOptions } from "../plugins";
 import { contentShapeOf, isTextKind } from "../model/schema";
 import { childIds, updateBlock, removeBlock, locate } from "../model/tree";
 import { deltaText, textOp } from "../model/delta";
@@ -83,55 +84,8 @@ const tip = (engine: BlockEngine, text: string): RenderEvents => {
   };
 };
 
-const viewOptions = (
-  engine: BlockEngine,
-  kind: string,
-): Record<string, unknown> => {
-  const c = engine.config;
-  switch (kind) {
-    case "file":
-      return { onOpen: (id: string) => c.openAsset?.(id), requestMedia: c.requestMedia };
-    case "pageBlock":
-      return {
-        onOpen: (id: string) => c.onOpenPageBlock?.(id),
-        onRename: (id: string, label: string) => c.onRenamePageBlock?.(id, label),
-        searchPages: c.searchPages,
-        createPageBlock: c.createPageBlock,
-      };
-    case "article":
-      return {
-        onOpen: (id: string) => c.onOpenArticle?.(id),
-        searchArticles: c.searchArticles,
-        resolveArticle: c.resolveArticle,
-      };
-    case "bookmark":
-    case "linkPreview":
-      return { resolve: c.resolveLinkPreview };
-    case "meetingNotes":
-      return {
-        socketUrl: c.audioSocketUrl,
-        createSocket: c.createAudioSocket,
-        onOpenRecording: c.onOpenRecording,
-      };
-    case "poll":
-      return {
-        create: c.createPoll,
-        resolve: c.resolvePoll,
-        vote: c.votePoll,
-        update: c.updatePoll,
-      };
-    case "countdown":
-      return { labels: c.countdownLabels };
-    case "image":
-    case "video":
-    case "audio":
-    case "pdf":
-    case "imageGrid":
-      return { requestMedia: c.requestMedia };
-    default:
-      return {};
-  }
-};
+const viewOptions = (engine: BlockEngine, kind: string): Record<string, unknown> =>
+  blockViewOptions(kind)?.(engine.config) ?? {};
 
 export const viewProps = (
   engine: BlockEngine,

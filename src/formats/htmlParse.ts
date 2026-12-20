@@ -18,6 +18,15 @@ import { inlineOf, parseInlineNode, readAttrs } from "../render/inlineParse";
 
 type Blocks = Record<BlockId, MarBlock>;
 
+/** The options held as JSON in one attribute. */
+const optionsOf = (el: HTMLElement, attr: string): Record<string, unknown> => {
+  try {
+    return JSON.parse(el.getAttribute(attr) || "{}") as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+};
+
 const resolveKind = (el: HTMLElement): string | null => {
   const tag = el.tagName.toLowerCase();
   const dataType = el.getAttribute("data-type");
@@ -153,19 +162,9 @@ const parseBlock = (el: HTMLElement, blocks: Blocks): BlockId | null => {
     );
   }
 
-  if (kind === "component") {
-    let options: Record<string, unknown> = {};
-    try {
-      options = JSON.parse(el.getAttribute("data-embed") || "{}") as Record<string, unknown>;
-    } catch {
-      options = {};
-    }
-    return put(blocks, withShared(makeBlock(kind, options, childIdsOf(el, blocks)), el));
-  }
-
   const spec = specByType.get(kind);
   if (!spec) return null;
-  const options = readAttrs(el, spec.attrs);
+  const options = { ...readAttrs(el, spec.attrs), ...(spec.optionsAttr ? optionsOf(el, spec.optionsAttr) : {}) };
 
   const shape = contentShapeOf(kind);
   if (shape === "none") {

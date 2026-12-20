@@ -20,6 +20,8 @@ import type { RenderNode, RenderState, RenderTree, RenderView } from "../render/
 import { blockAttrs, blockTag } from "../render/nodeProps";
 import { createReaderEngine, type ReaderEngine } from "./engine";
 import type { ReaderConfig } from "./config";
+import type { EditorConfig } from "../engine/config";
+import { blockViewOptions } from "../plugins";
 
 export { renderBlockTree as drawBlockTree };
 
@@ -32,32 +34,9 @@ export const readerEnv = (engine: ReaderEngine): DrawEnv => ({
     createReaderEngine(content, { ...engine.config, contentType: undefined }),
 });
 
-/** What a registered view receives from the host for a kind, from the reader's config. */
-export const viewOptions = (config: ReaderConfig, kind: string): Record<string, unknown> => {
-  switch (kind) {
-    case "file":
-      return { onOpen: (id: string) => config.openAsset?.(id) };
-    case "pageBlock":
-      return { onOpen: (id: string) => config.onOpenPageBlock?.(id) };
-    case "article":
-      return { onOpen: (id: string) => config.onOpenArticle?.(id), resolveArticle: config.resolveArticle };
-    case "bookmark":
-    case "linkPreview":
-      return { resolve: config.resolveLinkPreview };
-    case "meetingNotes":
-      return {
-        socketUrl: config.audioSocketUrl,
-        createSocket: config.createAudioSocket,
-        onOpenRecording: config.onOpenRecording,
-      };
-    case "poll":
-      return { resolve: config.resolvePoll, vote: config.votePoll };
-    case "countdown":
-      return { labels: config.countdownLabels };
-    default:
-      return {};
-  }
-};
+/** What a registered view receives from the host for a kind, from the reader's config. A plugin declares it. */
+export const viewOptions = (config: ReaderConfig, kind: string): Record<string, unknown> =>
+  blockViewOptions(kind)?.(config as EditorConfig) ?? {};
 
 const noop = (): void => {};
 

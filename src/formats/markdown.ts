@@ -15,6 +15,7 @@ import { deltaText, hasMark, isRefOp, isTextOp, linkOf, sliceDelta, textOp, refO
 import { childIds } from "../model/tree";
 import { isTextKind, makeBlock, makeDocument } from "../model/schema";
 import { fitBlocks } from "../model/normalize";
+import type { MarkdownHooks, MarkdownKindWriter, MarkdownReadKit, MarkdownWriteKit } from "./markdownHooks";
 
 type Blocks = Record<BlockId, MarBlock>;
 
@@ -73,22 +74,6 @@ const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out):
 /** The kinds written as a fence. The standard blocks carry two, and each block plugin that is registered adds its `fenced` kinds. */
 export const MARKDOWN_FENCED_BLOCKS = new Set<string>(["titleBlock", "guarded"]);
 
-const CALLOUT_TYPES = new Set([
-  "tip",
-  "note",
-  "warning",
-  "info",
-  "check",
-  "abstract",
-  "success",
-  "question",
-  "failure",
-  "danger",
-  "bug",
-  "example",
-  "quote",
-]);
-
 const fenceRun = (runs: string[] | null, mark: string): string => {
   let longest = 0;
   for (const run of runs ?? []) longest = Math.max(longest, run.trim().length);
@@ -102,107 +87,56 @@ const fenceWrap = (name: string, info: string, body: string, fence: Fence): stri
   return body ? `${head}\n${body}\n${ticks}` : `${head}\n${ticks}`;
 };
 
-const tabsMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string =>
-  childIds(block)
-    .map((tabId) => {
-      const tab = doc.blocks[tabId];
-      if (!tab) return "";
-      const label = option(tab, "label");
-      return [label ? `::tab ${label}` : "", childrenMd(doc, tab, depth, out)]
-        .filter(Boolean)
-        .join("\n\n");
-    })
-    .filter(Boolean)
-    .join("\n\n");
-
-const calloutInfo = (block: MarBlock): string => {
-  const title = block.options.title;
-  const inline = option(block, "inline");
-  const flags = {
-    ...(block.options.collapsible === true ? { collapsible: true } : {}),
-    ...(block.options.open === true ? { open: true } : {}),
-    ...(inline ? { inline } : {}),
-  };
-  return [title === "" ? '""' : String(title ?? ""), Object.keys(flags).length ? JSON.stringify(flags) : ""]
-    .filter(Boolean)
-    .join(" ");
-};
-
-const componentInfo = (block: MarBlock): string => {
-  const keys = Object.keys(block.options);
-  const name = block.options.component;
-  if (keys.length === 1 && typeof name === "string" && name && !name.startsWith("{")) return name;
-  return keys.length ? JSON.stringify(block.options) : "";
-};
-
-const actionsMd = (block: MarBlock): string =>
-  (Array.isArray(block.options.items) ? (block.options.items as Record<string, unknown>[]) : [])
-    .map(({ text, link, ...attrs }) => {
-      const json = Object.keys(attrs).length ? JSON.stringify(attrs) : "";
-      return `[${String(text ?? "")}](${String(link ?? "")})${json}`;
-    })
-    .join("\n");
-
 const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
-  const actions = block.kind === "actions";
-  const body = actions
-    ? actionsMd(block)
-    : isTextKind(block.kind)
-      ? inlineToMd(deltaOf(block))
-      : childrenMd(doc, block, depth, out);
-  const options = actions
-    ? Object.fromEntries(Object.entries(block.options).filter(([key]) => key !== "items"))
-    : block.options;
-  const keys = Object.keys(options);
-  return fenceWrap(
-    block.kind === "codeGroup" ? "code-group" : block.kind,
-    keys.length ? JSON.stringify(options) : "",
-    body,
-    out.fence,
-  );
+  const body = isTextKind(block.kind) ? inlineToMd(deltaOf(block)) : childrenMd(doc, block, depth, out);
+  const keys = Object.keys(block.options);
+  return fenceWrap(block.kind, keys.length ? JSON.stringify(block.options) : "", body, out.fence);
 };
 
-const LINK_SOURCE: Record<string, readonly string[]> = {
-  video: ["src"],
-  audio: ["src"],
-  pdf: ["src"],
-  file: ["url"],
-  bookmark: ["url"],
-  linkPreview: ["url"],
-  embed: ["url", "src"],
+const writers = new Map<string, MarkdownKindWriter>();
+const fenceReaders: NonNullable<MarkdownHooks["fence"]>[] = [];
+const alertReaders: NonNullable<MarkdownHooks["alert"]>[] = [];
+
+const taken = new WeakSet<MarkdownHooks>();
+
+/** Takes in the Markdown hooks of a block plugin: how its kinds are written and which fences and quotes it reads. */
+export const registerMarkdownHooks = (hooks: MarkdownHooks): void => {
+  if (taken.has(hooks)) return;
+  taken.add(hooks);
+  for (const [kind, writer] of Object.entries(hooks.write ?? {})) writers.set(kind, writer);
+  if (hooks.fence) fenceReaders.push(hooks.fence);
+  if (hooks.alert) alertReaders.push(hooks.alert);
 };
 
-const linkMd = (block: MarBlock): string | null => {
-  const key = (LINK_SOURCE[block.kind] ?? []).find((name) => option(block, name));
-  if (!key) return null;
-  const href = option(block, key);
-  return `[${option(block, "name") || option(block, "title") || href}](${href})`;
-};
+const writeKit = (doc: MarDocument, depth: number, out: Out): MarkdownWriteKit => ({
+  doc,
+  fence: out.fence,
+  depth,
+  option,
+  childIds,
+  children: (block, at = depth) => childrenMd(doc, block, at, out),
+  inline: (block) => inlineToMd(deltaOf(block)),
+  wrap: (name, info, body) => fenceWrap(name, info, body, out.fence),
+  fenced: (block) => fenceMd(doc, block, depth, out),
+});
+
+const written = (
+  form: keyof MarkdownKindWriter,
+  doc: MarDocument,
+  block: MarBlock,
+  depth: number,
+  out: Out,
+): string | null => writers.get(block.kind)?.[form]?.(block, writeKit(doc, depth, out)) ?? null;
 
 const standardMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
-  switch (block.kind) {
-    case "callout": {
-      const variant = option(block, "variant") || "info";
-      const inner = childrenMd(doc, block, 0, out);
-      return [`> [!${variant.toUpperCase()}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
-    }
-    case "toggle":
-      return `<details>\n<summary>${option(block, "summary")}</summary>\n\n${childrenMd(doc, block, 0, out)}\n\n</details>`;
-    case "break":
-      return "";
-    default: {
-      if (!MARKDOWN_FENCED_BLOCKS.has(block.kind)) return naturalMd(doc, block.id, depth, out);
-      const link = linkMd(block);
-      if (link) return link;
-      return isTextKind(block.kind) ? inlineToMd(deltaOf(block)) : childrenMd(doc, block, depth, out);
-    }
-  }
+  const hooked = written("standard", doc, block, depth, out);
+  if (hooked !== null) return hooked;
+  if (!MARKDOWN_FENCED_BLOCKS.has(block.kind)) return naturalMd(doc, block.id, depth, out);
+  return isTextKind(block.kind) ? inlineToMd(deltaOf(block)) : childrenMd(doc, block, depth, out);
 };
 
 const customMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string =>
-  block.kind === "callout"
-    ? fenceWrap(option(block, "variant") || "info", calloutInfo(block), childrenMd(doc, block, depth, out), out.fence)
-    : naturalMd(doc, block.id, depth, out);
+  written("custom", doc, block, depth, out) ?? naturalMd(doc, block.id, depth, out);
 
 const codeMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
   const source = customMd(doc, block, depth, out);
@@ -228,6 +162,8 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): stri
 const naturalMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): string => {
   const block = doc.blocks[id];
   if (!block) return "";
+  const hooked = written("natural", doc, block, depth, out);
+  if (hooked !== null) return hooked;
   const pad = "  ".repeat(depth);
   switch (block.kind) {
     case "paragraph":
@@ -305,27 +241,6 @@ const naturalMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): stri
       return `![${option(block, "alt")}](${option(block, "src")}${option(block, "title") ? ` "${option(block, "title")}"` : ""})`;
     case "html":
       return option(block, "html");
-    case "callout": {
-      const variant = option(block, "variant") || "info";
-      if (out.fence === "colon" || block.options.title != null || block.options.collapsible === true || option(block, "inline")) {
-        return fenceWrap(variant, calloutInfo(block), childrenMd(doc, block, depth, out), out.fence);
-      }
-      const inner = childrenMd(doc, block, 0, out);
-      return [`> [!${variant.toUpperCase()}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
-    }
-    case "toggle":
-      return out.fence === "colon"
-        ? fenceWrap("details", option(block, "summary"), childrenMd(doc, block, depth, out), out.fence)
-        : fenceMd(doc, block, depth, out);
-    case "tabs":
-      return fenceWrap(
-        "tabs",
-        Object.keys(block.options).length ? JSON.stringify(block.options) : "",
-        tabsMd(doc, block, depth, out),
-        out.fence,
-      );
-    case "component":
-      return fenceWrap("component", componentInfo(block), childrenMd(doc, block, depth, out), out.fence);
     default:
       return MARKDOWN_FENCED_BLOCKS.has(block.kind)
         ? fenceMd(doc, block, depth, out)
@@ -728,14 +643,6 @@ const jsonObject = (text: string): Record<string, unknown> => {
   }
 };
 
-const ACTION_LINE = /^\[([^\]]*)\]\(([^)\s]*)\)[ \t]*(\{.*\})?$/;
-
-const actionsFromMd = (text: string): Record<string, unknown>[] =>
-  text.split("\n").flatMap((line) => {
-    const m = ACTION_LINE.exec(line.trim());
-    return m ? [{ ...jsonObject(m[3] ?? ""), text: m[1] ?? "", link: m[2] ?? "" }] : [];
-  });
-
 const put = (blocks: Blocks, block: MarBlock): BlockId => {
   blocks[block.id] = block;
   return block.id;
@@ -759,48 +666,14 @@ const fenceOf = (
   };
 };
 
-const TAB_MARKER = /^::tab[ \t]+(.+?)[ \t]*$/;
-
-const tabsFromMd = (inner: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
-  const panels: { label: string; lines: string[] }[] = [];
-  let closing: RegExp | null = null;
-  for (const line of inner.split("\n")) {
-    const marker = closing ? null : TAB_MARKER.exec(line);
-    if (marker) {
-      panels.push({ label: marker[1] ?? "", lines: [] });
-      continue;
-    }
-    if (closing) {
-      if (closing.test(line)) closing = null;
-    } else {
-      closing = fenceOf(line)?.closing ?? null;
-    }
-    if (!panels.length) panels.push({ label: "", lines: [] });
-    panels[panels.length - 1]?.lines.push(line);
-  }
-  return panels
-    .filter((panel) => panel.label || panel.lines.some((line) => line.trim()))
-    .map((panel) => {
-      const text = panel.lines.join("\n").trim();
-      return put(
-        blocks,
-        makeBlock("tab", panel.label ? { label: panel.label } : {}, text ? parseInto(text, blocks, ctx) : []),
-      );
-    });
-};
-
-const calloutFromInfo = (variant: string, info: string): Record<string, unknown> => {
-  const at = info.indexOf("{");
-  const flags = at >= 0 ? jsonObject(info.slice(at)) : {};
-  const title = (at >= 0 ? info.slice(0, at) : info).trim();
-  return {
-    variant,
-    ...(title ? { title: title === '""' ? "" : title } : {}),
-    ...(flags.collapsible === true ? { collapsible: true } : {}),
-    ...(flags.open === true ? { open: true } : {}),
-    ...(flags.inline === "start" || flags.inline === "end" ? { inline: flags.inline } : {}),
-  };
-};
+const readKit = (blocks: Blocks, ctx: ReadContext): MarkdownReadKit => ({
+  parse: (md) => parseInto(md, blocks, ctx),
+  inline: (md) => inlineFromMd(md, ctx),
+  json: jsonObject,
+  put: (block) => put(blocks, block),
+  fenceClosing: (line) => fenceOf(line)?.closing ?? null,
+  makeBlock,
+});
 
 const fencedBlock = (
   name: string,
@@ -810,21 +683,16 @@ const fencedBlock = (
   blocks: Blocks,
   ctx: ReadContext,
 ): MarBlock | null => {
-  const children = (): BlockId[] => (inner ? parseInto(inner, blocks, ctx) : []);
-  if (CALLOUT_TYPES.has(name)) return makeBlock("callout", calloutFromInfo(name, info), children());
-  if (name === "details" && mark === ":") return makeBlock("toggle", { summary: info }, children());
-  if (name === "tabs") return makeBlock(name, jsonObject(info), inner ? tabsFromMd(inner, blocks, ctx) : []);
-  if (name === "component") {
-    const options = info.startsWith("{") ? jsonObject(info) : info ? { component: info } : {};
-    return makeBlock(name, options, children());
+  const kit = readKit(blocks, ctx);
+  for (const read of fenceReaders) {
+    const block = read({ name, info, mark, inner }, kit);
+    if (block) return block;
   }
-  const kind = name === "code-group" ? "codeGroup" : name;
-  if (!MARKDOWN_FENCED_BLOCKS.has(kind)) return null;
+  if (!MARKDOWN_FENCED_BLOCKS.has(name)) return null;
   const options = jsonObject(info);
-  if (kind === "actions") return makeBlock(kind, { ...options, items: actionsFromMd(inner) });
-  return isTextKind(kind)
-    ? makeBlock(kind, options, inner ? inlineFromMd(inner, ctx) : [])
-    : makeBlock(kind, options, children());
+  return isTextKind(name)
+    ? makeBlock(name, options, inner ? inlineFromMd(inner, ctx) : [])
+    : makeBlock(name, options, inner ? parseInto(inner, blocks, ctx) : []);
 };
 
 const ANCHOR = /^(.*?)[ \t]*\{#([\w:.-]+)\}$/;
@@ -1022,15 +890,16 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
         quoteLines.push(q[1] ?? "");
         i += 1;
       }
-      const callout = /^\[!(\w+)\]\s*$/.exec(quoteLines[0] ?? "");
-      const children = parseInto(quoteLines.slice(callout ? 1 : 0).join("\n"), blocks, ctx);
+      const opening = /^\[!(\w+)\]\s*$/.exec(quoteLines[0] ?? "");
+      const alert = opening
+        ? alertReaders.map((read) => read((opening[1] ?? "info").toLowerCase())).find((found) => found)
+        : undefined;
+      const children = parseInto(quoteLines.slice(alert ? 1 : 0).join("\n"), blocks, ctx);
       if (!children.length) children.push(put(blocks, makeBlock("paragraph", {}, [])));
       root.push(
         put(
           blocks,
-          callout
-            ? makeBlock("callout", { variant: (callout[1] ?? "info").toLowerCase() }, children)
-            : makeBlock("blockquote", {}, children),
+          alert ? makeBlock(alert.kind, alert.options, children) : makeBlock("blockquote", {}, children),
         ),
       );
       continue;

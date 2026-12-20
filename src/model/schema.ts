@@ -29,7 +29,14 @@ export interface SchemaSpec {
   read: ReadMode;
   childKinds: string[] | "*" | "flow";
   scaffold: string[];
+  role?: BlockRole;
+  dropWhenEmpty: boolean;
+  wrapWith?: string;
+  templateRoot: boolean;
 }
+
+/** What a kind is for the editor and the reader beyond its shape: a block that holds flow blocks (`nest`), the columns of a column list, one column, a section the reader can step through, or a page break. */
+export type BlockRole = "nest" | "columns" | "column" | "section" | "pageBreak";
 
 const ANY = "*" as const;
 
@@ -47,6 +54,13 @@ export type BlockDef = {
   /** The kinds the block holds: a list, any (`*`), or the flow blocks (`flow`). */
   childKinds?: string[] | "*" | "flow";
   scaffold?: string[];
+  role?: BlockRole;
+  /** A block of the kind with no blocks left in it is removed when the document is fitted. */
+  dropWhenEmpty?: boolean;
+  /** A block dropped into this kind that it does not accept is wrapped in a block of this kind. */
+  wrapWith?: string;
+  /** The kind a template document is made of at its root. */
+  templateRoot?: boolean;
 };
 
 const storedInOptions = (setting: BlockSettingDef): boolean => (setting.store ?? "options") === "options";
@@ -73,12 +87,19 @@ const define = (kind: string, def: BlockDef, plugin: string): void => {
     read: def.read ?? "document",
     childKinds: def.childKinds ?? ANY,
     scaffold: def.scaffold ?? [],
+    role: def.role,
+    dropWhenEmpty: def.dropWhenEmpty === true,
+    wrapWith: def.wrapWith,
+    templateRoot: def.templateRoot === true,
   };
 };
 
 /** Adds the block kinds of a plugin to the schema, with the settings every block of the plugin carries. A `flow` kind is allowed wherever the flow blocks are. */
+const mediaOptionsOf = new Map<string, NonNullable<MarBlockPlugin["mediaOptions"]>[string]>();
+
 export const registerPluginKinds = (plugin: MarBlockPlugin): void => {
   shared.set(plugin.name, plugin.shared ?? []);
+  for (const [kind, options] of Object.entries(plugin.mediaOptions ?? {})) mediaOptionsOf.set(kind, options);
   for (const [kind, def] of Object.entries(plugin.blocks)) {
     define(kind, def, plugin.name);
     if (def.flow && !FLOW_CHILDREN.includes(kind)) FLOW_CHILDREN.push(kind);
@@ -175,10 +196,7 @@ export const getMediaOptions = (
   kind: MarMediaKind,
   asset: MarMediaAsset,
 ): Record<string, unknown> => {
-  if (kind === "file")
-    return { assetId: asset.id, url: asset.url, name: asset.name, mimeType: asset.mimeType };
-  if (kind === "pdf") return { src: asset.url, name: asset.name };
-  return { src: asset.url };
+  return mediaOptionsOf.get(kind)?.(asset) ?? { src: asset.url };
 };
 
 export const makeDocument = (

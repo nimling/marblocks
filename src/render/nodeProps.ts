@@ -2,6 +2,7 @@ import type { BlockId, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { specByType } from "../serialize/domSpec";
 import { blockSettings, findSetting } from "../model/schema";
+import { blockReadAs } from "../plugins";
 
 export const blockTag = (block: MarBlock): string => {
   if (block.kind === "heading") return `h${Number(block.options.level) || 1}`;
@@ -110,50 +111,7 @@ export const headingMeta = (
 /** Whether a block of the kind can be read as a link, which its plugin declares with a `readonlyDisplay` setting. */
 export const readsAsLink = (kind: string): boolean => blockSettings(kind).some((setting) => setting.name === "readonlyDisplay");
 
-export const readonlyMeta = (
-  block: MarBlock,
-): { icon: string; label: string; href: string } => {
-  const s = (k: string): string => String(block.options[k] ?? "");
-  switch (block.kind) {
-    case "audio":
-      return { icon: "music", label: s("name") || "Audio", href: s("src") };
-    case "video":
-      return { icon: "video", label: s("name") || "Video", href: s("src") };
-    case "pdf":
-      return { icon: "file", label: s("name") || "PDF", href: s("src") };
-    case "file":
-      return { icon: "file", label: s("name") || "File", href: s("url") };
-    case "bookmark":
-    case "linkPreview":
-      return { icon: "globe", label: s("url") || "Link", href: s("url") };
-    case "embed":
-      return { icon: "code", label: s("url") || "Embed", href: s("url") };
-    case "pageBlock":
-      return { icon: s("icon") || "file", label: s("label") || "Page", href: "" };
-    default:
-      return { icon: "file", label: "", href: "" };
-  }
-};
-
-const readonlySource = (block: MarBlock): boolean => {
-  const s = (k: string): boolean => !!block.options[k];
-  switch (block.kind) {
-    case "audio":
-    case "video":
-    case "pdf":
-      return s("src");
-    case "file":
-      return s("assetId") || s("url");
-    case "bookmark":
-    case "linkPreview":
-    case "embed":
-      return s("url");
-    default:
-      return true;
-  }
-};
-
 export const readonlyDisplayOf = (block: MarBlock, configured: string | undefined): string => {
   const mode = String(block.options.readonlyDisplay ?? configured ?? "link");
-  return mode === "block" && !readonlySource(block) ? "link" : mode;
+  return mode === "block" && !(blockReadAs(block.kind)?.hasSource(block) ?? true) ? "link" : mode;
 };

@@ -1,5 +1,5 @@
 import type { BlockId, FrontmatterEntry, MarBlock, MarDocument, Selection } from "../model/types";
-import { accepts, categoryOf, defaultOptions, emptyContent, makeBlock, makeDocument } from "../model/schema";
+import { accepts, categoryOf, defaultOptions, emptyContent, makeBlock, makeDocument, schema } from "../model/schema";
 import {
   childIds,
   descendantIds,
@@ -37,6 +37,9 @@ export const setFrontmatter = (
   frontmatter: FrontmatterEntry[],
 ): { doc: MarDocument } => ({ doc: { ...doc, frontmatter } });
 
+/** Whether a plugin declares blocks of the kind to wrap what is dropped into another kind. */
+const isWrapperKind = (kind: string): boolean => Object.values(schema).some((spec) => spec.wrapWith === kind);
+
 const wrap = (kind: string, childId: BlockId): MarBlock => makeBlock(kind, {}, [childId]);
 
 export const adapt = (
@@ -51,23 +54,17 @@ export const adapt = (
       ? wrap("listItem", block.id)
       : destParentKind === "taskList"
         ? wrap("taskItem", block.id)
-        : destParentKind === "columnList"
-          ? wrap("column", block.id)
-          : destParentKind === "features"
-            ? wrap("feature", block.id)
-            : destParentKind === "tabs"
-              ? wrap("tab", block.id)
-              : destParentKind === "tableRow"
-                ? wrap("tableCell", block.id)
-                : null;
+        : destParentKind === "tableRow"
+          ? wrap("tableCell", block.id)
+          : schema[destParentKind ?? ""]?.wrapWith
+            ? wrap(schema[destParentKind ?? ""]?.wrapWith ?? "", block.id)
+            : null;
   if (wrapper) return { doc: putBlocks(doc, [wrapper]), block: wrapper };
 
   if (
     block.kind === "listItem" ||
     block.kind === "taskItem" ||
-    block.kind === "column" ||
-    block.kind === "feature" ||
-    block.kind === "tab"
+    isWrapperKind(block.kind)
   ) {
     const first = getBlock(doc, childIds(block)[0] ?? "");
     if (first) return { doc, block: first };
@@ -75,10 +72,8 @@ export const adapt = (
   return { doc, block };
 };
 
-const TEMPLATE_ROOT_KINDS = new Set(["section"]);
-
 export const acceptsAtRoot = (doc: MarDocument, kind: string): boolean =>
-  doc.type === "template" ? TEMPLATE_ROOT_KINDS.has(kind) : accepts(null, kind);
+  doc.type === "template" ? schema[kind]?.templateRoot === true : accepts(null, kind);
 
 export const dropBlock = (
   doc: MarDocument,

@@ -1,12 +1,11 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { Snippet } from "svelte";
   import type { MarBlock } from "@/model/types";
   import type { MarCountdownLabels } from "@/types/marBlockEditor.types";
-  import { readerContext } from "../reader";
 
-  const { block, children }: { block: MarBlock; children?: Snippet } = $props();
-
-  const ctx = readerContext();
+  const { block, children, kit }: { block: MarBlock; children?: Snippet; kit: BlockViewKit } = $props();
+  const ctx = $derived(kit.ctx);
 
   const defaultLabels: MarCountdownLabels = {
     days: "Days",

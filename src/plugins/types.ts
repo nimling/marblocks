@@ -1,6 +1,13 @@
 import type { BlockDef } from "../model/schema";
+import type { MarBlock } from "../model/types";
 import type { BlockSpec } from "../serialize/domSpec";
-import type { SlashCommandSpec } from "../engine/config";
+import type { EditorConfig, SlashCommand, SlashCommandSpec } from "../engine/config";
+import type { ReaderConfig } from "../reader/config";
+import type { DrawEnv, DrawKit } from "../render/blocks";
+import type { RenderNode, RenderState, RenderTree } from "../render/renderTypes";
+import type { BlockMenuHook } from "../interaction/blockOptions";
+import type { MarkdownHooks } from "../formats/markdownHooks";
+import type { EmailKit, EmailWriter } from "../formats/emailHooks";
 
 export type BlockSettingType = "text" | "number" | "boolean" | "choice" | "list" | "url" | "json";
 
@@ -44,8 +51,24 @@ export interface MarBlockPlugin {
   html?: BlockSpec[];
   /** Kinds a text format writes as a fence named after the kind. */
   fenced?: string[];
-  /** Slash menu entries of the kinds, offered by the editor. */
-  slash?: SlashCommandSpec[];
+  /** Slash menu entries of the kinds, offered by the editor. An entry with a `run` brings its own action, one with a `kind` is put in as that kind. `group` names the section of the menu it sits in. */
+  slash?: ((SlashCommandSpec | SlashCommand) & { group?: string })[];
+  /** The drawing of each kind, which every drawing entry calls. The plugin imports no shared render code: the entry hands its own helpers to this function, so one copy of them and of the host data they read is used whichever bundle loaded the plugin. */
+  draw?: (kit: DrawKit) => Record<string, BlockDraw>;
+  /** Kinds that can be read as a link, and how. */
+  readAs?: Record<string, BlockReadAs>;
+  /** Kinds that no registered view draws, which the reader draws with the shared drawing when its config allows it, such as weather when a resolver is set. */
+  readerDraws?: Record<string, (config: ReaderConfig) => boolean>;
+  /** What a registered view of a kind is given from the host's config. */
+  viewOptions?: Record<string, BlockViewOptions>;
+  /** How the kinds are written in an email, which the email format picks up when it learns the plugin. */
+  email?: (kit: EmailKit) => Record<string, EmailWriter>;
+  /** How the kinds are read from and written to Markdown, which the Markdown format picks up when it learns the plugin. */
+  markdown?: MarkdownHooks;
+  /** The block menu of the kinds. */
+  menu?: BlockMenuHook[];
+  /** The options a media asset sets on a kind that is not the default `src`. */
+  mediaOptions?: Record<string, (asset: { id: string; url: string; name: string; mimeType?: string }) => Record<string, unknown>>;
 }
 
 export const classSetting: BlockSettingDef = {
@@ -78,3 +101,28 @@ export const readonlyDisplaySetting: BlockSettingDef = {
   label: "Read as",
   description: "How the block is drawn when it is read: as a link or as the full block",
 };
+
+/** What a plugin draws one block with. `children` is the tree of the block's own blocks for a kind that holds blocks, and null for one that does not. A null result lets the base draw the bare element of the kind. */
+export interface BlockDrawArgs {
+  env: DrawEnv;
+  block: MarBlock;
+  state: RenderState;
+  children: RenderTree | null;
+}
+
+export type BlockDraw = (args: BlockDrawArgs) => RenderNode | null;
+
+/** How a kind reads as a link when `readonlyDisplay` is not `block`: its icon, label and link, and whether it has a source to show as a block. */
+export interface BlockReadAs {
+  meta: (block: MarBlock) => { icon: string; label: string; href: string };
+  hasSource: (block: MarBlock) => boolean;
+}
+
+/** The options a registered view of a kind is handed from the host's config. */
+export type BlockViewOptions = (config: EditorConfig) => Record<string, unknown>;
+
+/** The plugin's Svelte views, which the Svelte entries register through `loadBlockViews`. */
+export interface MarBlockSvelteViews {
+  name: string;
+  views: Record<string, () => Promise<{ default: unknown }>>;
+}

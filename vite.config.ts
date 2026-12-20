@@ -173,6 +173,26 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode.startsWith("plugin-svelte-")) {
+    const name = mode.slice("plugin-svelte-".length);
+    return {
+      plugins: [svelte()],
+      build: {
+        outDir: path.resolve(dirname, "dist/plugins/svelte"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, `src/plugins/${name}/svelteViews.ts`),
+          formats: ["es"],
+          fileName: () => `${name}.es.js`,
+        },
+        rollupOptions: {
+          external: (id: string) => id === "svelte" || id.startsWith("svelte/"),
+        },
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode.startsWith("plugin-")) {
     const name = mode.slice("plugin-".length);
     return {

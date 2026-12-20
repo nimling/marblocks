@@ -19,13 +19,11 @@ const DROP_WHEN_EMPTY = new Set([
   "bulletList",
   "orderedList",
   "taskList",
-  "columnList",
-  "features",
-  "codeGroup",
-  "tabs",
   "table",
   "tableRow",
 ]);
+
+const dropsWhenEmpty = (kind: string): boolean => DROP_WHEN_EMPTY.has(kind) || schema[kind]?.dropWhenEmpty === true;
 
 const LIST_KINDS = new Set(["bulletList", "orderedList", "taskList"]);
 
@@ -122,7 +120,7 @@ export const normalize = (doc: MarDocument): MarDocument => {
     if (shape === "delta") return { ...base, content: sanitizeDelta(deltaOf(source)) };
     const ids = normalizeIds(childIds(source));
     if (!ids.length) {
-      if (DROP_WHEN_EMPTY.has(kind)) return null;
+      if (dropsWhenEmpty(kind)) return null;
       const paragraph = makeBlock("paragraph");
       blocks[paragraph.id] = paragraph;
       ids.push(paragraph.id);
@@ -165,10 +163,15 @@ export const normalize = (doc: MarDocument): MarDocument => {
   if (doc.type === "template") {
     if (!root.length) {
       const paragraph = makeBlock("paragraph");
-      const section = { ...makeBlock("section", {}, [paragraph.id]), edit: "open" as EditMode };
+      const rootKind = Object.values(schema).find((spec) => spec.templateRoot)?.kind;
       blocks[paragraph.id] = paragraph;
-      blocks[section.id] = section;
-      root.push(section.id);
+      if (rootKind) {
+        const section = { ...makeBlock(rootKind, {}, [paragraph.id]), edit: "open" as EditMode };
+        blocks[section.id] = section;
+        root.push(section.id);
+      } else {
+        root.push(paragraph.id);
+      }
     }
   } else {
     if (!root.length) {

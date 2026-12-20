@@ -1,5 +1,10 @@
 import { stylingSettings, type MarBlockPlugin, readonlyDisplaySetting } from "./types";
 import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, roAttr } from "./attrs";
+import { drawData } from "./data/draw";
+import { dataReadAs, dataViewOptions } from "./data/hooks";
+import { dataMenu } from "./data/menu";
+import { dataSlash } from "./data/slash";
+import { emailData } from "./data/email";
 
 export const dataPlugin: MarBlockPlugin = {
   name: "data",
@@ -123,6 +128,13 @@ export const dataPlugin: MarBlockPlugin = {
       ],
     },
   ],
+  draw: drawData,
+  menu: dataMenu,
+  slash: dataSlash,
+  readAs: dataReadAs,
+  readerDraws: { weather: (config) => !!config.resolveWeather },
+  viewOptions: dataViewOptions,
+  email: emailData,
   fenced: ["tableOfContents","pageBlock","article","weather","countdown","poll"],
 };
 

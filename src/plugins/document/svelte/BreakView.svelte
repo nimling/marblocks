@@ -1,10 +1,9 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { MarBlock, PageBreakMode } from "@/model/types";
-  import { readerContext } from "../reader";
 
-  const { block }: { block: MarBlock } = $props();
-
-  const ctx = readerContext();
+  const { block, kit }: { block: MarBlock; kit: BlockViewKit } = $props();
+  const ctx = $derived(kit.ctx);
 
   const mode = $derived((block.options.mode ?? "always") as PageBreakMode);
   const effective = $derived<PageBreakMode>(mode === "auto" ? ctx.doc.page.break.mode : mode);

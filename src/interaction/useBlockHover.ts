@@ -1,6 +1,7 @@
 import { signal } from "../engine/signal";
 import type { BlockEngine } from "../engine/BlockEngine";
 import type { BlockId } from "../model/types";
+import { schema } from "../model/schema";
 import { getBlock, locate } from "../model/tree";
 import { blockEl, blockRect, deepestBlockIdAt, rectInRoot, GUTTER_REACH, type ElementHolder } from "./dom";
 
@@ -8,7 +9,11 @@ const HIDE_DELAY = 240;
 const TEXT_SELECTOR = ".mar-be-text";
 const ALIGN_SELECTOR = "[data-handle-align]";
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
-const NEST_TYPES = new Set(["blockquote", "callout", "toggle", "tab", "feature", "cards", "component"]);
+
+const holdsFlow = (kind: string | null): boolean => {
+  const role = schema[kind ?? ""]?.role;
+  return role === "nest" || role === "column" || role === "section";
+};
 
 const handleTargetId = (engine: BlockEngine, id: BlockId): BlockId => {
   let current = id;
@@ -20,9 +25,7 @@ const handleTargetId = (engine: BlockEngine, id: BlockId): BlockId => {
       : null;
     if (
       loc.parentId === null ||
-      parentKind === "column" ||
-      parentKind === "section" ||
-      NEST_TYPES.has(parentKind ?? "") ||
+      holdsFlow(parentKind) ||
       LIST_TYPES.has(parentKind ?? "")
     )
       return current;
@@ -64,7 +67,7 @@ const resolveTarget = (
   for (let i = 0; i < 32; i += 1) {
     const loc = locate(engine.doc.value, target);
     const parentKind = loc?.parentId ? getBlock(engine.doc.value, loc.parentId)?.kind ?? "" : "";
-    if (!loc?.parentId || !NEST_TYPES.has(parentKind)) break;
+    if (!loc?.parentId || schema[parentKind]?.role !== "nest") break;
     const el = blockEl(root, target);
     if (!el || x >= blockRect(el).left) break;
     target = handleTargetId(engine, loc.parentId);
@@ -75,7 +78,7 @@ const resolveTarget = (
     const parentKind = loc?.parentId
       ? getBlock(engine.doc.value, loc.parentId)?.kind ?? null
       : null;
-    if (parentKind === "section") return null;
+    if (schema[parentKind ?? ""]?.role === "section") return null;
   }
   if (block && (block.kind === "listItem" || block.kind === "taskItem")) {
     const itemEl = blockEl(root, target);
@@ -152,7 +155,7 @@ export const useBlockHover = (
     let cur = locate(engine.doc.value, hoveredId.value);
     while (cur?.parentId) {
       const parent = getBlock(engine.doc.value, cur.parentId);
-      if (parent?.kind === "section") {
+      if (schema[parent?.kind ?? ""]?.role === "section") {
         const sectionEl = blockEl(root, cur.parentId);
         if (sectionEl) anchorLeft = rectInRoot(sectionEl, frame).left;
         break;

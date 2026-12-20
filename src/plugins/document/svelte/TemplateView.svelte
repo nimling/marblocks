@@ -1,9 +1,10 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { Snippet } from "svelte";
   import type { MarBlock } from "@/model/types";
-  import { contentShapeOf } from "@/model/schema";
 
-  const { block, children }: { block: MarBlock; children?: Snippet } = $props();
+  const { block, children, kit }: { block: MarBlock; children?: Snippet; kit: BlockViewKit } = $props();
+  const contentShapeOf = $derived(kit.contentShapeOf);
 
   const field = $derived(String(block.options.field ?? ""));
   const repeats = $derived(contentShapeOf(block) === "slot");

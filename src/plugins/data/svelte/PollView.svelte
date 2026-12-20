@@ -1,11 +1,10 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { MarBlock } from "@/model/types";
   import type { MarPollData } from "@/types/marBlockEditor.types";
-  import { readerContext } from "../reader";
 
-  const { block }: { block: MarBlock } = $props();
-
-  const ctx = readerContext();
+  const { block, kit }: { block: MarBlock; kit: BlockViewKit } = $props();
+  const ctx = $derived(kit.ctx);
 
   const pollId = $derived(String(block.options.pollId ?? ""));
   const question = $derived(String(block.options.question ?? ""));

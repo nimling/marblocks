@@ -64,21 +64,41 @@
       "types": "./dist/plugins/containers.d.ts",
       "import": "./dist/plugins/containers.es.js"
     },
+    "./plugins/containers/svelte": {
+      "types": "./dist/plugins/containers/svelteViews.d.ts",
+      "import": "./dist/plugins/svelte/containers.es.js"
+    },
     "./plugins/media": {
       "types": "./dist/plugins/media.d.ts",
       "import": "./dist/plugins/media.es.js"
+    },
+    "./plugins/media/svelte": {
+      "types": "./dist/plugins/media/svelteViews.d.ts",
+      "import": "./dist/plugins/svelte/media.es.js"
     },
     "./plugins/data": {
       "types": "./dist/plugins/data.d.ts",
       "import": "./dist/plugins/data.es.js"
     },
+    "./plugins/data/svelte": {
+      "types": "./dist/plugins/data/svelteViews.d.ts",
+      "import": "./dist/plugins/svelte/data.es.js"
+    },
     "./plugins/inputs": {
       "types": "./dist/plugins/inputs.d.ts",
       "import": "./dist/plugins/inputs.es.js"
     },
+    "./plugins/inputs/svelte": {
+      "types": "./dist/plugins/inputs/svelteViews.d.ts",
+      "import": "./dist/plugins/svelte/inputs.es.js"
+    },
     "./plugins/document": {
       "types": "./dist/plugins/document.d.ts",
       "import": "./dist/plugins/document.es.js"
+    },
+    "./plugins/document/svelte": {
+      "types": "./dist/plugins/document/svelteViews.d.ts",
+      "import": "./dist/plugins/svelte/document.es.js"
     },
     "./plugins/all": {
       "types": "./dist/plugins/all.d.ts",
@@ -120,7 +140,7 @@
     "build:react": "vite build --mode react-library",
     "build:element": "vite build --mode element-library",
     "build:collab": "vite build --mode collab-library",
-    "build:plugins": "vite build --mode plugin-layout && vite build --mode plugin-containers && vite build --mode plugin-media && vite build --mode plugin-data && vite build --mode plugin-inputs && vite build --mode plugin-document && vite build --mode plugin-all",
+    "build:plugins": "vite build --mode plugin-layout && vite build --mode plugin-containers && vite build --mode plugin-media && vite build --mode plugin-data && vite build --mode plugin-inputs && vite build --mode plugin-document && vite build --mode plugin-all && vite build --mode plugin-svelte-containers && vite build --mode plugin-svelte-media && vite build --mode plugin-svelte-data && vite build --mode plugin-svelte-inputs && vite build --mode plugin-svelte-document",
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
     "docs:lint": "nimpress lint",

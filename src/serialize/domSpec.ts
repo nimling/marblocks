@@ -12,6 +12,8 @@ export interface BlockSpec {
   tag: string;
   dataType?: string;
   attrs: AttrSpec[];
+  /** The attribute that holds every option of the block as JSON, for a kind whose options are open ended. */
+  optionsAttr?: string;
 }
 
 export const blockSpecs: BlockSpec[] = [...(standardPlugin.html ?? [])];

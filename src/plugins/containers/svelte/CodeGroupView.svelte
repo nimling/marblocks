@@ -1,12 +1,11 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { MarBlock } from "@/model/types";
-  import { childIds } from "@/model/tree";
-  import BlockTree from "../BlockTree.svelte";
-  import { readerContext } from "../reader";
 
-  const { block }: { block: MarBlock } = $props();
-
-  const ctx = readerContext();
+  const { block, kit }: { block: MarBlock; kit: BlockViewKit } = $props();
+  const ctx = $derived(kit.ctx);
+  const BlockTree = $derived(kit.BlockTree);
+  const childIds = $derived(kit.childIds);
 
   const codes = $derived(
     childIds(block)

@@ -1,10 +1,11 @@
 <script lang="ts">
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { Snippet } from "svelte";
   import type { MarBlock } from "@/model/types";
   import type { IconType } from "@/types/icon.types";
-  import BlockIcon from "../BlockIcon.svelte";
 
-  const { block, children }: { block: MarBlock; children?: Snippet } = $props();
+  const { block, children, kit }: { block: MarBlock; children?: Snippet; kit: BlockViewKit } = $props();
+  const BlockIcon = $derived(kit.BlockIcon);
 
   const variant = $derived(String(block.options.variant ?? "info"));
   const icon = $derived((block.options.icon ?? "info") as IconType);

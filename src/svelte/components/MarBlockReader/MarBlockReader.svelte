@@ -7,6 +7,7 @@
   import { stopHostData } from "@/engine/hostData";
   import type { MarContentType, MarDocument, MarDocumentType } from "@/model/types";
   import { normalize } from "@/model/normalize";
+  import { schema } from "@/model/schema";
   import { updateBlock } from "@/model/tree";
   import { marDocumentFromContent } from "@/serialize/json";
   import { mentionDeclared } from "@/render/inline";
@@ -207,9 +208,9 @@
     [...(view.width ? [`--mar-block-width:${view.width}`] : []), ...Object.entries(view.cssVars).map(([name, value]) => `${name}:${value}`)].join(";"),
   );
   const pageNumbering = $derived(doc.page?.numbering ?? null);
-  const pageCount = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1);
+  const pageCount = $derived(doc.root.filter((id) => schema[doc.blocks[id]?.kind ?? ""]?.role === "pageBreak").length + 1);
 
-  const sections = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "section"));
+  const sections = $derived(doc.root.filter((id) => schema[doc.blocks[id]?.kind ?? ""]?.role === "section"));
   const stepped = $derived(sections.some((id) => doc.blocks[id]?.read === "section"));
 
   let current = $state(0);

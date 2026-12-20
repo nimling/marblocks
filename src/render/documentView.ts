@@ -1,5 +1,5 @@
 import type { BlockId, FrontmatterEntry, MarDocument } from "../model/types";
-import { isTextKind } from "../model/schema";
+import { isTextKind, schema } from "../model/schema";
 
 export interface DocumentView {
   empty: boolean;
@@ -17,8 +17,8 @@ export interface DocumentView {
 
 export const documentView = (doc: MarDocument): DocumentView => {
   const numbering = doc.page?.numbering ?? null;
-  const pageCount = doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1;
-  const sections = doc.root.filter((id) => doc.blocks[id]?.kind === "section");
+  const pageCount = doc.root.filter((id) => schema[doc.blocks[id]?.kind ?? ""]?.role === "pageBreak").length + 1;
+  const sections = doc.root.filter((id) => schema[doc.blocks[id]?.kind ?? ""]?.role === "section");
   return {
     empty: doc.root.every((id) => {
       const block = doc.blocks[id];

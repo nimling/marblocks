@@ -23,7 +23,7 @@ export const standardPlugin: MarBlockPlugin = {
     paragraph: { category: "data", contentShape: "delta", text: true, settings: [{ name: "align", type: "choice", default: "left", choices: ["left","center","right","justify"] }, { name: "width", type: "choice", default: "full", choices: ["full","narrow"] }, { name: "wrap", type: "choice", default: "wrap", choices: ["wrap","balance","nowrap"] }, { name: "padTop", type: "choice", default: "none", choices: ["none","sm","md","lg"] }], flow: true },
     heading: { category: "data", contentShape: "delta", text: true, settings: [{ name: "level", type: "number", default: 1 }, { name: "collapsed", type: "boolean", default: false }], flow: true },
     titleBlock: { category: "data", contentShape: "delta", text: true, flow: true },
-    blockquote: { category: "layout", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "default", choices: ["default","primary","muted"] }, { name: "size", type: "choice", default: "md", choices: ["sm","md","lg"] }], childKinds: FLOW, flow: true },
+    blockquote: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "default", choices: ["default","primary","muted"] }, { name: "size", type: "choice", default: "md", choices: ["sm","md","lg"] }], childKinds: FLOW, flow: true },
     bulletList: { category: "layout", contentShape: "slot", childKinds: ["listItem"], flow: true },
     orderedList: { category: "layout", contentShape: "slot", settings: [{ name: "listStyle", type: "choice", default: "decimal", choices: ["decimal","lower-alpha","lower-roman"] }], childKinds: ["listItem"], flow: true },
     listItem: { category: "layout", contentShape: "slot", childKinds: ["paragraph","bulletList","orderedList","taskList"] },
@@ -140,6 +140,7 @@ export const standardPlugin: MarBlockPlugin = {
     },
   ],
   fenced: ["titleBlock", "guarded"],
+  viewOptions: { image: (c) => ({ requestMedia: c.requestMedia }) },
 };
 
 export default standardPlugin;

@@ -1,5 +1,10 @@
 import { stylingSettings, type MarBlockPlugin } from "./types";
 import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr } from "./attrs";
+import { drawContainers } from "./containers/draw";
+import { containersMarkdown } from "./containers/markdown";
+import { containersMenu } from "./containers/menu";
+import { containersSlash } from "./containers/slash";
+import { emailContainers } from "./containers/email";
 
 const FLOW = "flow" as const;
 
@@ -7,19 +12,19 @@ export const containersPlugin: MarBlockPlugin = {
   name: "containers",
   shared: [...stylingSettings],
   blocks: {
-    callout: { category: "layout", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "info", choices: ["info","success","warn","danger","neutral","tip","note","warning","check","abstract","question","failure","bug","example","quote"] }, { name: "icon", type: "text", default: "info" }], childKinds: FLOW, flow: true },
-    toggle: { category: "layout", contentShape: "slot", settings: [{ name: "open", type: "boolean", default: true }, { name: "summary", type: "text", default: "" }, { name: "background", type: "boolean", default: true }], childKinds: FLOW, flow: true },
-    section: { category: "layout", contentShape: "slot", settings: [{ name: "heading", type: "text", default: "" }, { name: "key", type: "text", default: "" }], edit: "lockBlock", read: "document", childKinds: FLOW, flow: true },
-    columnList: { category: "layout", contentShape: "slot", childKinds: ["column"], flow: true },
-    column: { category: "layout", contentShape: "slot", settings: [{ name: "span", type: "number", default: 1 }], childKinds: FLOW },
-    features: { category: "layout", contentShape: "slot", childKinds: ["feature"], flow: true },
-    feature: { category: "layout", contentShape: "slot", childKinds: FLOW },
+    callout: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "info", choices: ["info","success","warn","danger","neutral","tip","note","warning","check","abstract","question","failure","bug","example","quote"] }, { name: "icon", type: "text", default: "info" }], childKinds: FLOW, flow: true },
+    toggle: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "open", type: "boolean", default: true }, { name: "summary", type: "text", default: "" }, { name: "background", type: "boolean", default: true }], childKinds: FLOW, flow: true },
+    section: { category: "layout", role: "section", templateRoot: true, contentShape: "slot", settings: [{ name: "heading", type: "text", default: "" }, { name: "key", type: "text", default: "" }], edit: "lockBlock", read: "document", childKinds: FLOW, flow: true },
+    columnList: { category: "layout", role: "columns", dropWhenEmpty: true, wrapWith: "column", contentShape: "slot", childKinds: ["column"], scaffold: ["column", "column"], flow: true },
+    column: { category: "layout", role: "column", contentShape: "slot", settings: [{ name: "span", type: "number", default: 1 }], childKinds: FLOW },
+    features: { category: "layout", dropWhenEmpty: true, wrapWith: "feature", contentShape: "slot", childKinds: ["feature"], flow: true },
+    feature: { category: "layout", role: "nest", contentShape: "slot", childKinds: FLOW },
     actions: { category: "data", contentShape: "delta", settings: [{ name: "items", type: "list", default: [] }], flow: true },
-    cards: { category: "layout", contentShape: "slot", childKinds: FLOW, flow: true },
-    codeGroup: { category: "layout", contentShape: "slot", childKinds: ["codeBlock"], flow: true },
-    tabs: { category: "layout", contentShape: "slot", childKinds: ["tab"], flow: true },
-    tab: { category: "layout", contentShape: "slot", childKinds: FLOW },
-    component: { category: "layout", contentShape: "slot", childKinds: FLOW, flow: true },
+    cards: { category: "layout", role: "nest", contentShape: "slot", childKinds: FLOW, flow: true },
+    codeGroup: { category: "layout", dropWhenEmpty: true, contentShape: "slot", childKinds: ["codeBlock"], flow: true },
+    tabs: { category: "layout", dropWhenEmpty: true, wrapWith: "tab", contentShape: "slot", childKinds: ["tab"], flow: true },
+    tab: { category: "layout", role: "nest", contentShape: "slot", childKinds: FLOW },
+    component: { category: "layout", role: "nest", contentShape: "slot", childKinds: FLOW, flow: true },
   },
   html: [
     {
@@ -144,8 +149,14 @@ export const containersPlugin: MarBlockPlugin = {
       tag: "div",
       dataType: "component",
       attrs: [],
+      optionsAttr: "data-embed",
     },
   ],
+  draw: drawContainers,
+  markdown: containersMarkdown,
+  menu: containersMenu,
+  slash: containersSlash,
+  email: emailContainers,
   fenced: ["toggle","section","columnList","column","features","feature","actions","cards","codeGroup","tabs","component"],
 };
 

@@ -11,6 +11,8 @@ import { childIds, sharedText } from "../model/tree";
 import { ARTICLE_TEASER_LIMIT, contentShapeOf } from "../model/schema";
 import { escapeAttr, escapeText } from "./htmlSerialize";
 import type { MarBlockLinkPreview } from "@/types/marBlockEditor.types";
+import type { MarBlockPlugin } from "../plugins/types";
+import type { EmailContext, EmailKit, EmailWriter } from "./emailHooks";
 
 export const MAR_EMAIL_WIDTH = 600;
 export const MAR_EMAIL_PADDING = 48;
@@ -22,10 +24,7 @@ export interface MarEmailOptions {
   previews?: Record<string, MarBlockLinkPreview>;
 }
 
-interface EmailContext {
-  width: number;
-  previews: Record<string, MarBlockLinkPreview>;
-}
+export type { EmailContext };
 
 const TEXT = "#2a2720";
 const MUTED = "#8a8578";
@@ -48,24 +47,6 @@ const fontStacks: Record<FontFamily, string> = {
   "source-serif": "'Source Serif 4',Georgia,'Times New Roman',serif",
   "jetbrains-mono": MONO,
   nunito: `Nunito,${FONT}`,
-};
-
-const calloutTones: Record<string, { bg: string; fg: string; border: string }> = {
-  info: { bg: "#eff6ff", fg: "#1d4ed8", border: "#bfdbfe" },
-  success: { bg: "#ecfdf5", fg: "#047857", border: "#a7f3d0" },
-  warn: { bg: "#fffbeb", fg: "#b45309", border: "#fde68a" },
-  danger: { bg: "#fef2f2", fg: "#b91c1c", border: "#fecaca" },
-  neutral: { bg: PANEL, fg: TEXT, border: BORDER },
-  tip: { bg: "#fff7ed", fg: "#c2410c", border: "#fed7aa" },
-  note: { bg: "#eff6ff", fg: "#1d4ed8", border: "#bfdbfe" },
-  warning: { bg: "#fffbeb", fg: "#b45309", border: "#fde68a" },
-  check: { bg: "#ecfdf5", fg: "#047857", border: "#a7f3d0" },
-  abstract: { bg: "#f0fdfa", fg: "#0f766e", border: "#99f6e4" },
-  question: { bg: "#fefce8", fg: "#a16207", border: "#fef08a" },
-  failure: { bg: "#fef2f2", fg: "#b91c1c", border: "#fecaca" },
-  bug: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
-  example: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
-  quote: { bg: PANEL, fg: MUTED, border: BORDER },
 };
 
 const headingSizes: Record<number, string> = {
@@ -96,14 +77,6 @@ const padTops: Record<string, string> = {
   sm: "8px",
   md: "16px",
   lg: "32px",
-};
-
-const articleRadii: Record<string, string> = {
-  default: "6px",
-  none: "0",
-  block: "6px",
-  field: "12px",
-  content: "12px",
 };
 
 const option = (block: MarBlock, key: string): string =>
@@ -261,81 +234,6 @@ const captionOf = (block: MarBlock): string => {
     : "";
 };
 
-const bookmarkEmail = (block: MarBlock, ctx: EmailContext): string => {
-  const url = option(block, "url");
-  const preview = ctx.previews[url];
-  if (!preview) return linkPanel("Link", url || "Link", url, "");
-  const title = preview.title || url || "Link";
-  const site = preview.siteName || hostOf(url);
-  const image = preview.imageUrl
-    ? `<a href="${escapeAttr(url)}" style="text-decoration:none;"><img src="${escapeAttr(preview.imageUrl)}" alt="${escapeAttr(title)}" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:4px;margin:0 0 12px 0;"></a>`
-    : "";
-  const description = preview.description
-    ? `<div style="margin:6px 0 0 0;font-size:14px;line-height:1.5;color:${MUTED};">${escapeText(preview.description)}</div>`
-    : "";
-  const foot = `<div style="margin:10px 0 0 0;font-size:12px;color:${MUTED};word-break:break-word;">${escapeText(site)}</div>`;
-  const head = `<a href="${escapeAttr(url)}" style="color:${LINK};text-decoration:underline;font-weight:600;font-size:16px;">${escapeText(title)}</a>`;
-  return panel(image + head + description + foot, SURFACE, BORDER);
-};
-
-const articleEmail = (block: MarBlock): string => {
-  const title = option(block, "title");
-  if (!title && !option(block, "articleId")) return "";
-  const url = option(block, "url");
-  const imageUrl = option(block, "imageUrl");
-  const arrange = option(block, "arrange") || "above";
-  const links = option(block, "links") || "all";
-  const titleUrl = links === "all" || links === "title" ? url : "";
-  const moreUrl = links === "all" || links === "more" ? url : "";
-  const limit = ARTICLE_TEASER_LIMIT[option(block, "teaser") || "long"];
-  const full = option(block, "description");
-  const description =
-    limit && full.length > limit ? full.slice(0, limit).replace(/\s+\S*$/, "") + "…" : full;
-  const date = option(block, "date");
-  const stamp = /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : date;
-  const meta = [option(block, "author"), stamp].filter(Boolean).join(" · ");
-  const beside = arrange === "left" || arrange === "right";
-  const img =
-    imageUrl && option(block, "design") !== "text" && arrange !== "none"
-      ? `<img src="${escapeAttr(imageUrl)}" alt="${escapeAttr(title)}" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:4px;margin:${beside ? "0" : "0 0 12px 0"};">`
-      : "";
-  const image =
-    img && titleUrl
-      ? `<a href="${escapeAttr(titleUrl)}" style="text-decoration:none;">${img}</a>`
-      : img;
-  const head = titleUrl
-    ? `<a href="${escapeAttr(titleUrl)}" style="color:${LINK};text-decoration:underline;font-weight:600;font-size:16px;">${escapeText(title)}</a>`
-    : `<span style="font-weight:600;font-size:16px;color:${TEXT};">${escapeText(title)}</span>`;
-  const byline = meta
-    ? `<div style="margin:4px 0 0 0;font-size:12px;color:${MUTED};">${escapeText(meta)}</div>`
-    : "";
-  const teaser = description
-    ? `<div style="margin:8px 0 0 0;font-size:14px;line-height:1.5;color:${TEXT};">${escapeText(description)}</div>`
-    : "";
-  const more = moreUrl
-    ? `<div style="margin:10px 0 0 0;font-size:13px;"><a href="${escapeAttr(moreUrl)}" style="color:${LINK};text-decoration:underline;">Read more</a></div>`
-    : "";
-  const text = head + byline + teaser + more;
-  const radius = articleRadii[option(block, "radius") || "default"] ?? articleRadii.default;
-  const design = option(block, "design");
-  const bordered = design !== "mosaic" && design !== "text";
-  if (!beside || !image) return panel((beside ? "" : image) + text, SURFACE, BORDER, radius, bordered);
-  const imageCell = `<td width="40%" valign="top" style="width:40%;">${image}</td>`;
-  const textCell = (gap: string): string =>
-    `<td width="60%" valign="top" style="width:60%;padding:${gap};">${text}</td>`;
-  const row =
-    arrange === "left"
-      ? imageCell + textCell("0 0 0 16px")
-      : textCell("0 16px 0 0") + imageCell;
-  return panel(
-    `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;"><tr>${row}</tr></table>`,
-    SURFACE,
-    BORDER,
-    radius,
-    bordered,
-  );
-};
-
 const imageEmail = (block: MarBlock): string => {
   const src = option(block, "src");
   if (!src) return "";
@@ -343,49 +241,6 @@ const imageEmail = (block: MarBlock): string => {
   const height = numberOption(block, "height");
   const size = height ? `height:${height}px;` : "height:auto;";
   return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tr><td align="${escapeAttr(align)}" style="font-family:${FONT};"><img src="${escapeAttr(src)}" alt="${escapeAttr(String(block.options.alt ?? ""))}" style="display:block;max-width:100%;border:0;${size}"></td></tr></table>`;
-};
-
-const imageGridEmail = (block: MarBlock): string => {
-  const images = listOption(block, "images").map(String).filter(Boolean);
-  const caption = captionOf(block);
-  if (!images.length) return caption ? shell(caption, "margin:0 0 16px 0;") : "";
-  const columns = Math.max(1, numberOption(block, "columns") || 1);
-  const gap = numberOption(block, "gap");
-  const radius = numberOption(block, "radius");
-  const cellWidth = Math.floor(100 / columns);
-  const rows: string[] = [];
-  for (let index = 0; index < images.length; index += columns) {
-    const slice = images.slice(index, index + columns);
-    const cells = slice
-      .map(
-        (src) =>
-          `<td width="${cellWidth}%" valign="top" style="padding:${gap / 2}px;"><img src="${escapeAttr(src)}" alt="" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:${radius}px;"></td>`,
-      )
-      .join("");
-    const filler = "<td></td>".repeat(columns - slice.length);
-    rows.push(`<tr>${cells}${filler}</tr>`);
-  }
-  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;">${rows.join("")}</table>${caption}`;
-};
-
-const countdownEmail = (block: MarBlock): string => {
-  const target = option(block, "target");
-  const parsed = target ? new Date(target) : null;
-  const moment =
-    parsed && !Number.isNaN(parsed.getTime()) ? parsed.toUTCString() : target;
-  const body = moment
-    ? `<div style="font-size:20px;font-weight:700;color:${TEXT};">${escapeText(moment)}</div>`
-    : "";
-  return panel(kindLabel("Countdown", MUTED) + body + captionOf(block), PANEL, BORDER);
-};
-
-const calloutEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {
-  const tone = calloutTones[option(block, "variant")] ?? calloutTones.info;
-  const inner = childIds(block)
-    .map((childId) => blockEmail(doc, childId, ctx))
-    .join("");
-  const title = block.options.title == null ? option(block, "variant") || "info" : option(block, "title");
-  return panel((title ? kindLabel(title, tone.fg) : "") + inner, tone.bg, tone.border);
 };
 
 const tableEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {
@@ -413,68 +268,6 @@ const tableEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): strin
     })
     .join("");
   return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tbody>${rows}</tbody></table>`;
-};
-
-const columnListEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {
-  const columns = childIds(block)
-    .map((id) => doc.blocks[id])
-    .filter((column): column is MarBlock => column !== undefined);
-  if (!columns.length) return "";
-  const total = columns.reduce(
-    (sum, column) => sum + Math.max(1, numberOption(column, "span") || 1),
-    0,
-  );
-  const cells = columns
-    .map((column) => {
-      const span = Math.max(1, numberOption(column, "span") || 1);
-      const width = Math.floor((span / total) * 100);
-      const inner = childIds(column)
-        .map((childId) => blockEmail(doc, childId, ctx))
-        .join("");
-      return `<td width="${width}%" valign="top" style="padding:0 8px 0 0;font-family:${FONT};color:${TEXT};">${inner}</td>`;
-    })
-    .join("");
-  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tr>${cells}</tr></table>`;
-};
-
-const splitEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext, across: boolean): string => {
-  const panes = childIds(block);
-  if (!panes.length) return "";
-  const width = Math.floor(100 / panes.length);
-  const cell = (id: BlockId, wide: boolean): string =>
-    `<td${wide ? ` width="${width}%"` : ""} valign="top" style="padding:0 8px 0 0;font-family:${FONT};color:${TEXT};">${childIds(doc.blocks[id] as MarBlock)
-      .map((childId) => blockEmail(doc, childId, ctx))
-      .join("")}</td>`;
-  const rows = across ? `<tr>${panes.map((id) => cell(id, true)).join("")}</tr>` : panes.map((id) => `<tr>${cell(id, false)}</tr>`).join("");
-  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tbody>${rows}</tbody></table>`;
-};
-
-const headingIds = (doc: MarDocument, ids: BlockId[], out: MarBlock[]): void => {
-  for (const id of ids) {
-    const block = doc.blocks[id];
-    if (!block) continue;
-    if (block.kind === "heading") out.push(block);
-    headingIds(doc, childIds(block), out);
-  }
-};
-
-const tableOfContentsEmail = (doc: MarDocument, block: MarBlock): string => {
-  const found: MarBlock[] = [];
-  headingIds(doc, doc.root, found);
-  const items = found
-    .map((heading) => {
-      const level = Math.min(6, Math.max(1, numberOption(heading, "level") || 1));
-      const text = deltaText(deltaOf(heading));
-      if (!text) return "";
-      return `<div style="margin:0 0 6px 0;padding-left:${(level - 1) * 16}px;font-size:14px;color:${TEXT};">${escapeText(text)}</div>`;
-    })
-    .filter(Boolean)
-    .join("");
-  const title =
-    block.options.showTitle === false
-      ? ""
-      : `<div style="font-weight:700;font-size:16px;margin:0 0 10px 0;color:${TEXT};">Contents</div>`;
-  return panel(title + items, PANEL, BORDER);
 };
 
 const listEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {
@@ -562,137 +355,57 @@ const blockEmail = (
       return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:20px 0;"><tr><td height="1" style="height:1px;line-height:1px;font-size:0;background-color:${BORDER};">&nbsp;</td></tr></table>`;
     case "image":
       return imageEmail(block);
-    case "imageGrid":
-      return imageGridEmail(block);
     case "table":
       return tableEmail(doc, block, ctx);
-    case "callout":
-      return calloutEmail(doc, block, ctx);
-    case "tableOfContents":
-      return tableOfContentsEmail(doc, block);
-    case "columnList":
-      return columnListEmail(doc, block, ctx);
-    case "verticalSplit":
-      return splitEmail(doc, block, ctx, true);
-    case "horizontalSplit":
-      return splitEmail(doc, block, ctx, false);
-    case "splitPane":
-      return children();
-    case "column":
-      return children();
-    case "tab": {
-      const label = option(block, "label");
-      const head = label
-        ? `<div style="font-weight:600;font-size:15px;color:${TEXT};margin:0 0 8px 0;">${escapeText(label)}</div>`
-        : "";
-      return head + children();
-    }
-    case "component":
-      return textPanel("Component", [option(block, "component")]) + children();
-    case "feature": {
-      const title = escapeText(option(block, "title"));
-      const link = option(block, "link");
-      const head = title
-        ? `<div style="font-weight:600;font-size:16px;color:${TEXT};margin:0 0 6px 0;">${link ? `<a href="${escapeAttr(link)}" style="color:${TEXT};text-decoration:none;">${title}</a>` : title}</div>`
-        : "";
-      return panel(head + children(), SURFACE, BORDER);
-    }
-    case "actions": {
-      const links = listOption(block, "items")
-        .map((item) => {
-          const { text, link, variant } = item as Record<string, unknown>;
-          const look =
-            variant === "secondary"
-              ? `background-color:${SURFACE};color:${TEXT};border:1px solid ${BORDER};`
-              : variant === "ghost"
-                ? `color:${MUTED};`
-                : `background-color:${LINK};color:${SURFACE};`;
-          return `<a href="${escapeAttr(String(link ?? ""))}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 20px;border-radius:6px;font-family:${FONT};font-size:15px;font-weight:600;text-decoration:none;${look}">${escapeText(String(text ?? ""))}</a>`;
-        })
-        .join("");
-      const align = ({ center: "center", end: "right" } as Record<string, string>)[option(block, "align")] ?? "left";
-      return links ? `<div style="margin:0 0 16px 0;text-align:${align};">${links}</div>` : "";
-    }
-    case "toggle": {
-      const summary = option(block, "summary");
-      const head = summary
-        ? `<div style="font-weight:600;font-size:15px;color:${TEXT};margin:0 0 8px 0;">${escapeText(summary)}</div>`
-        : "";
-      return panel(head + children(), PANEL, BORDER);
-    }
-    case "section": {
-      const heading = option(block, "heading");
-      const head = heading
-        ? `<h2 style="margin:20px 0 10px 0;font-family:${FONT};font-size:24px;font-weight:700;color:${TEXT};">${escapeText(heading)}</h2>`
-        : "";
-      return head + children();
-    }
-    case "template":
+    default: {
+      const write = writers.get(block.kind);
+      if (write) return write({ doc, block, ctx, tight });
       return contentShapeOf(block) === "slot"
         ? children()
         : paragraphEmail(doc, block, tight);
-    case "video":
-      return linkPanel("Video", option(block, "name") || "Watch the video", option(block, "src"), option(block, "src"));
-    case "audio":
-      return linkPanel(
-        "Audio",
-        option(block, "title") || option(block, "name") || "Listen",
-        option(block, "src"),
-        option(block, "description") || option(block, "src"),
-      );
-    case "pdf":
-      return linkPanel("PDF", option(block, "name") || "Open the document", option(block, "src"), option(block, "src"));
-    case "file":
-      return linkPanel("File", option(block, "name") || "Open the file", option(block, "url"), option(block, "mimeType"));
-    case "embed":
-      return linkPanel("Embed", option(block, "url") || "Open", option(block, "url"), "");
-    case "pageBlock":
-      return linkPanel("Page", option(block, "label") || "Page", "", "");
-    case "article":
-      return articleEmail(block);
-    case "bookmark":
-    case "linkPreview":
-      return bookmarkEmail(block, ctx);
-    case "meetingNotes":
-      return textPanel("Meeting notes", [option(block, "transcript")]);
-    case "map":
-      return textPanel("Map", [
-        option(block, "label"),
-        option(block, "address") ||
-          `${numberOption(block, "lat")}, ${numberOption(block, "lng")}`,
-      ]);
-    case "weather":
-      return textPanel("Weather", [
-        option(block, "label"),
-        option(block, "address") ||
-          `${numberOption(block, "lat")}, ${numberOption(block, "lng")}`,
-      ]);
-    case "textInput":
-      return textPanel("Question", [option(block, "label")]);
-    case "choiceInput":
-      return bulletPanel(
-        "Question",
-        option(block, "label"),
-        listOption(block, "options").map(String),
-      );
-    case "ratingInput":
-      return textPanel("Rating", [
-        option(block, "label"),
-        `1 to ${numberOption(block, "max") || 5}`,
-      ]);
-    case "poll":
-      return bulletPanel(
-        "Poll",
-        option(block, "question"),
-        listOption(block, "options").map(String),
-      );
-    case "countdown":
-      return countdownEmail(block);
-    default:
-      return contentShapeOf(block) === "slot"
-        ? children()
-        : paragraphEmail(doc, block, tight);
+    }
   }
+};
+
+const emailKit: EmailKit = {
+  TEXT,
+  MUTED,
+  BORDER,
+  PANEL,
+  SURFACE,
+  LINK,
+  FONT,
+  escapeText,
+  escapeAttr,
+  option,
+  numberOption,
+  listOption,
+  deltaOf,
+  deltaText,
+  hostOf,
+  childIds,
+  teaserLimit: ARTICLE_TEASER_LIMIT,
+  shell,
+  panel,
+  kindLabel,
+  linkPanel,
+  textPanel,
+  bulletPanel,
+  captionOf,
+  children: (doc, block, ctx) => childIds(block).map((childId) => blockEmail(doc, childId, ctx)).join(""),
+  blockOf: (doc, id, ctx) => blockEmail(doc, id, ctx),
+  paragraph: paragraphEmail,
+  contentShapeOf: (block) => contentShapeOf(block),
+};
+
+const writers = new Map<string, EmailWriter>();
+const taken = new WeakSet<object>();
+
+/** Takes in how a block plugin writes its kinds in an email. */
+export const registerEmailWriters = (plugin: MarBlockPlugin): void => {
+  if (!plugin.email || taken.has(plugin.email)) return;
+  taken.add(plugin.email);
+  for (const [kind, write] of Object.entries(plugin.email(emailKit))) writers.set(kind, write);
 };
 
 export const marDocumentToEmailHtml = (

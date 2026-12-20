@@ -1,9 +1,7 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+  import type { BlockViewKit } from "@/svelte/components/MarBlockReader/kit";
   import type { BlockId, MarBlock, MarDocument } from "@/model/types";
-  import { deltaText } from "@/model/delta";
-  import { childIds } from "@/model/tree";
-  import { portal } from "@/svelte/utils/portal";
-  import { readerContext } from "../reader";
 
   interface TocEntry {
     id: string;
@@ -12,9 +10,11 @@
     number: string;
   }
 
-  const { block }: { block: MarBlock } = $props();
-
-  const ctx = readerContext();
+  const { block, kit }: { block: MarBlock; kit: BlockViewKit } = $props();
+  const ctx = $derived(kit.ctx);
+  const portal = untrack(() => kit.portal);
+  const childIds = $derived(kit.childIds);
+  const deltaText = $derived(kit.deltaText);
 
   const showTitle = $derived(block.options.showTitle !== false);
   const bare = $derived(!!block.options.bare);
