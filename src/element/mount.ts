@@ -43,8 +43,7 @@ export interface BlockEditorOptions extends Omit<MountedEngineOptions, "content"
 export interface BlockEditorHandle {
   engine: BlockEngine;
   update: (options: Partial<BlockEditorOptions>) => void;
-  getMarkdown: () => string;
-  getHTML: () => string;
+  getContent: (contentType: string, options?: Record<string, unknown>) => string;
   sectionIndex: () => number;
   sectionCount: () => number;
   goToSection: (index: number) => void;
@@ -332,8 +331,7 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
       if ("headingNumbering" in patch) applyNumbering(options.headingNumbering);
       render();
     },
-    getMarkdown: () => engine.getMarkdown(),
-    getHTML: () => engine.getHTML(),
+    getContent: (contentType, options) => engine.getContent(contentType, options),
     sectionIndex: () => sectionIndex,
     sectionCount: () => {
       const view = documentView(engine.doc.value);

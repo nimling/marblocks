@@ -1,7 +1,7 @@
 import type { OverlayAnchorRect } from "../engine/config";
 import { deleteInlineRange, insertInlineAt } from "../ops/text";
 import { refOp } from "../model/delta";
-import { mentionDeclared } from "../serialize/htmlSerialize";
+import { mentionDeclared } from "../render/inline";
 import { offsetAtNode, offsetBeforeElement } from "../selection/domMap";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { overlayAnchor, type ElementHolder } from "./dom";

@@ -10,6 +10,7 @@ export * from "../model/normalize";
 export * from "../model/frontmatter";
 export * from "../serialize/json";
 export * from "../plugins";
+export * from "../formats";
 export * from "../engine/signal";
 export * from "../render/documentView";
 export * from "../render/frontmatterView";

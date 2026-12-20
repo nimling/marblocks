@@ -2,7 +2,7 @@
   import { mount, unmount } from "svelte";
   import type { Delta, MarBlock } from "@/model/types";
   import { blockAttrs, blockTag } from "@/render/nodeProps";
-  import { serializeInline } from "@/serialize/htmlSerialize";
+  import { serializeInline } from "@/render/inline";
   import type { IconType } from "@/types/icon.types";
   import { readerContext } from "./reader";
   import { resolveBlockPart } from "./views";

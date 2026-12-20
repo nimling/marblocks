@@ -6,7 +6,8 @@ export type BlockCategory = "layout" | "data" | "shape" | "template";
 
 export type ContentShape = "delta" | "slot" | "none" | "either";
 
-export type MarContentType = "json" | "yaml" | "html" | "markdown";
+/** The content types a document is read and written as. `json` is native; any other name is a format a host registers. */
+export type MarContentType = "json" | (string & {});
 
 export type MarDocumentType = "document" | "template";
 

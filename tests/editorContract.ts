@@ -140,17 +140,17 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   paragraph.innerHTML = "Typed text";
   paragraph.dispatchEvent(new Event("input", { bubbles: true }));
   await settle();
-  expect(engine().getMarkdown()).toContain("Typed text");
+  expect(engine().getContent("markdown")).toContain("Typed text");
   expect(changes.at(-1)).toContain("Typed text");
   expect((host.querySelector("p.mar-be-text") as HTMLElement).textContent).toBe("Typed text");
 
   host.querySelector<HTMLInputElement>("input.mar-task-check")?.click();
   await settle();
-  expect(engine().getMarkdown()).toContain("- [ ] done");
+  expect(engine().getContent("markdown")).toContain("- [ ] done");
 
   engine().undo();
   await settle();
-  expect(engine().getMarkdown()).toContain("- [x] done");
+  expect(engine().getContent("markdown")).toContain("- [x] done");
 
   await mounted.setMode("read");
   expect(host.querySelector(".mar-block-reader"), "reader").not.toBeNull();
@@ -184,7 +184,7 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   source.value = "let a = 2";
   source.dispatchEvent(new Event("input", { bubbles: true }));
   await settle();
-  expect(engine().getMarkdown()).toContain("let a = 2");
+  expect(engine().getContent("markdown")).toContain("let a = 2");
   expect(host.querySelector("textarea.mar-be-source")).toBe(source);
   engine().undo();
   await until(() => host.querySelector<HTMLTextAreaElement>("textarea.mar-be-source")?.value === "let a = 1");

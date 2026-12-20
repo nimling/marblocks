@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -136,6 +137,23 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode.startsWith("format-")) {
+    const name = mode.slice("format-".length);
+    return {
+      build: {
+        outDir: path.resolve(dirname, "dist/formats"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, `src/formats/plugins/${name}.ts`),
+          formats: ["es"],
+          fileName: () => `${name}.es.js`,
+        },
+        rollupOptions: { external: (id: string) => id === "js-yaml" },
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode === "collab-library") {
     return {
       build: {
@@ -244,5 +262,6 @@ export default defineConfig(({ mode }) => {
       },
     }),
     resolve: { alias, ...(process.env.VITEST ? { conditions: ["browser"] } : {}) },
+    test: { setupFiles: [path.resolve(dirname, "tests/setup.ts")] },
   };
 });

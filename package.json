@@ -60,6 +60,22 @@
       "types": "./dist/plugins/layout.d.ts",
       "import": "./dist/plugins/layout.es.js"
     },
+    "./formats/markdown": {
+      "types": "./dist/formats/plugins/markdown.d.ts",
+      "import": "./dist/formats/markdown.es.js"
+    },
+    "./formats/yaml": {
+      "types": "./dist/formats/plugins/yaml.d.ts",
+      "import": "./dist/formats/yaml.es.js"
+    },
+    "./formats/html": {
+      "types": "./dist/formats/plugins/html.d.ts",
+      "import": "./dist/formats/html.es.js"
+    },
+    "./formats/email": {
+      "types": "./dist/formats/plugins/email.d.ts",
+      "import": "./dist/formats/email.es.js"
+    },
     "./dist/style.css": "./dist/style.css",
     "./dist/svelte/style.css": "./dist/svelte/style.css",
     "./dist/react/style.css": "./dist/react/style.css",
@@ -88,7 +104,8 @@
     "build:reader": "vite build --mode reader-library",
     "build:reader:svelte": "vite build --mode svelte-reader-library",
     "build:reader:react": "vite build --mode react-reader-library",
-    "build:reader:element": "vite build --mode element-reader-library"
+    "build:reader:element": "vite build --mode element-reader-library",
+    "build:formats": "vite build --mode format-markdown && vite build --mode format-yaml && vite build --mode format-html && vite build --mode format-email"
   },
   "publishConfig": {
     "access": "public",

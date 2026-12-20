@@ -34,6 +34,13 @@ const EDITOR_FILES = new Set([
   "styles/editor.css",
 ]);
 
+const FORMAT_FILES = ["markdown", "yaml", "htmlParse", "htmlSerialize", "emailSerialize"].map((name) => `formats/${name}.ts`);
+
+const isFormatImplementation = (file: string): boolean => {
+  const rel = path.relative(src, file).split(path.sep).join("/");
+  return FORMAT_FILES.includes(rel) || rel.startsWith("formats/plugins/");
+};
+
 const isEditorModule = (file: string): boolean => {
   const rel = path.relative(src, file).split(path.sep).join("/");
   return EDITOR_FILES.has(rel) || EDITOR_DIRS.includes(rel.split("/")[0] ?? "") || rel.includes("MarBlockEditor");
@@ -86,6 +93,13 @@ describe("the reader entries", () => {
       const found = [...graph].filter(([file]) => isEditorModule(file)).map(([file, via]) => `${path.relative(root, file)} (from ${via})`);
       expect(found).toEqual([]);
       expect(graph.size).toBeGreaterThan(10);
+    });
+  }
+
+  for (const [name, entry] of Object.entries(ENTRIES)) {
+    it(`${name} reaches no format implementation, which a host registers`, () => {
+      const found = [...walk(entry).keys()].filter(isFormatImplementation).map((file) => path.relative(root, file));
+      expect(found).toEqual([]);
     });
   }
 

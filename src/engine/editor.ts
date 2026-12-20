@@ -4,7 +4,7 @@ import type { MarDocument } from "../model/types";
 import { resolveSlashCommands } from "../commands/slashCommands";
 import type { RemotePeer } from "../collab/peers";
 import type { Signal } from "./signal";
-import { mentionDeclared } from "../serialize/htmlSerialize";
+import { mentionDeclared } from "../render/inline";
 import { createOverlays, type OverlayTarget } from "../interaction/overlays";
 import type { Overlays } from "../render/overlayHost";
 import type { EditorOverlay } from "./config";

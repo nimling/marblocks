@@ -13,11 +13,7 @@ import { selectionRange } from "../selection/domMap";
 import { blockTextLength, selectOutwards } from "../selection/outwards";
 import { toggleMark } from "../ops/marks";
 import { acceptsAtRoot } from "../ops/blocks";
-import {
-  marBlocksFromMarkdown,
-  marDocumentToMarkdown,
-  marBlockRangeToMarkdown,
-} from "../serialize/markdown";
+import { getFormat } from "../formats";
 import { ancestorContentLocked, childIds, getBlock, insertBlock, isBlockLocked, locate, moveBlock, putBlocks, removeBlock } from "../model/tree";
 
 export interface EditorSurfaceOptions {
@@ -34,6 +30,9 @@ const looksLikeMarkdownDoc = (text: string): boolean => {
   if (t.includes("\n")) return true;
   return /^(#{1,6}\s|[-*]\s|\d+\.\s|>\s|`{3}|\||!\[)/.test(t);
 };
+
+/** The format a copy is written in and a paste is read in: the host's `clipboardFormat`, `markdown` by default. Left alone when none is registered. */
+const clipboardFormat = (engine: BlockEngine) => getFormat(engine.config.clipboardFormat ?? "markdown");
 
 const caretBlockEl = (): HTMLElement | null => {
   const anchor = window.getSelection()?.anchorNode ?? null;
@@ -177,8 +176,9 @@ export const createEditorSurface = (engine: BlockEngine, options: EditorSurfaceO
 
   const onCopy = (e: ClipboardEvent): void => {
     if (!options.clipboard()) return;
+    const format = clipboardFormat(engine);
     const surface = surfaceEl.value;
-    if (!surface) return;
+    if (!surface || !format?.write) return;
     const model = engine.selection.value;
     let ids: string[];
     if (model?.kind === "blocks") {
@@ -193,14 +193,14 @@ export const createEditorSurface = (engine: BlockEngine, options: EditorSurfaceO
       });
     }
     if (!ids.length) return;
-    let md = marDocumentToMarkdown({ ...engine.doc.value, root: ids });
+    let md = format.write({ ...engine.doc.value, root: ids });
     if (ids.length === 1) {
       const only = getBlock(engine.doc.value, ids[0] as string);
       const el = only ? blockEl(surface, only.id) : null;
       const within = el ? selectionRange(el) : null;
       const whole = only ? blockTextLength(only) : 0;
       if (only && within && !(within.from === 0 && within.to === whole)) {
-        const partial = marBlockRangeToMarkdown(only, within.from, within.to);
+        const partial = format.writeRange?.(only, within.from, within.to);
         if (partial) md = partial;
       }
     }
@@ -212,13 +212,15 @@ export const createEditorSurface = (engine: BlockEngine, options: EditorSurfaceO
   const onPaste = (e: ClipboardEvent): void => {
     if (!options.clipboard()) return;
     if (!engine.editable.value) return;
+    const format = clipboardFormat(engine);
+    if (!format?.readBlocks) return;
     const text = e.clipboardData?.getData("text/plain") ?? "";
     if (!looksLikeMarkdownDoc(text)) return;
     const el = caretBlockEl();
     const id = el ? blockIdOf(el) : null;
     const containerId = id ? locate(engine.doc.value, id)?.parentId ?? null : null;
     const container = containerId ? getBlock(engine.doc.value, containerId) : null;
-    const parsed = marBlocksFromMarkdown(text, container?.kind);
+    const parsed = format.readBlocks(text, container?.kind);
     if (!parsed.root.length) return;
     e.preventDefault();
     engine.dispatch((doc) => {

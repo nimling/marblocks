@@ -2,12 +2,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { accepts, schema } from "../model/schema";
 import type { MarBlock, MarDocument } from "../model/types";
-import { marDocumentFromHtml } from "../serialize/htmlParse";
-import { marDocumentToHtml } from "../serialize/htmlSerialize";
-import { marDocumentToEmailHtml } from "../serialize/emailSerialize";
+import { marDocumentFromHtml } from "../formats/htmlParse";
+import { marDocumentToHtml } from "../formats/htmlSerialize";
+import { marDocumentToEmailHtml } from "../formats/emailSerialize";
 import { marDocumentFromJson, marDocumentToJson } from "../serialize/json";
-import { marDocumentFromMarkdown, marDocumentToMarkdown } from "../serialize/markdown";
-import { marDocumentFromYaml, marDocumentToYaml } from "../serialize/yaml";
+import { marDocumentFromMarkdown, marDocumentToMarkdown } from "../formats/markdown";
+import { marDocumentFromYaml, marDocumentToYaml } from "../formats/yaml";
 import { hasBlockPlugin, loadBlockPlugins } from "./index";
 import { layoutBlock } from "../commands";
 import { resolveSlashCommands } from "../commands/slashCommands";

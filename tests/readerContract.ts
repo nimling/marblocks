@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { makeBlock } from "@/model/schema";
 import { insertBlock } from "@/model/tree";
 import { refOp, textOp } from "@/model/delta";
-import { marDocumentFromMarkdown } from "@/serialize/markdown";
+import { marDocumentFromMarkdown } from "@/formats/markdown";
 import type { MarDocument } from "@/model/types";
 
 export const READER_SOURCE = "# Title\n\nHello **world**\n\n- [x] done\n\n::: tip Heads up\nInside\n:::";

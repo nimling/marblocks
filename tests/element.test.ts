@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { mountBlockEditor, mountBlockReader, registerBlockPart } from "@/element";
-import { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/serialize/markdown";
+import { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/formats/markdown";
 import { editorContract, HOST, SOURCE } from "./editorContract";
 
 describe("the element editor", () => {

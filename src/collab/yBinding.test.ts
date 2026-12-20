@@ -30,17 +30,17 @@ describe("the collab entry on a mounted engine", () => {
       collab: (engine) => createYBinding(engine, { ydoc: docB }),
     });
     expect(a.binding).not.toBeNull();
-    expect(b.engine.getMarkdown()).toContain("# Shared");
+    expect(b.engine.getContent("markdown")).toContain("# Shared");
 
     const added = makeBlock("paragraph", {}, [textOp("From A")]);
     a.engine.dispatch((doc) => ({ doc: insertBlock(doc, added, null, doc.root.length) }));
-    expect(b.engine.getMarkdown()).toContain("From A");
+    expect(b.engine.getContent("markdown")).toContain("From A");
 
     b.engine.undo();
-    expect(b.engine.getMarkdown()).toContain("From A");
+    expect(b.engine.getContent("markdown")).toContain("From A");
     a.engine.undo();
-    expect(a.engine.getMarkdown()).not.toContain("From A");
-    expect(b.engine.getMarkdown()).not.toContain("From A");
+    expect(a.engine.getContent("markdown")).not.toContain("From A");
+    expect(b.engine.getContent("markdown")).not.toContain("From A");
 
     a.destroy();
     b.destroy();

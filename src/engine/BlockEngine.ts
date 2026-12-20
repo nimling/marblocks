@@ -1,9 +1,6 @@
 import { batch, signal, type Signal } from "./signal";
 import type { BlockId, MarDocument, Selection } from "../model/types";
-import { marDocumentToHtml } from "../serialize/htmlSerialize";
-import { marDocumentToMarkdown } from "../serialize/markdown";
 import { marDocumentFromContent, marDocumentToContent } from "../serialize/json";
-import { marDocumentToYaml } from "../serialize/yaml";
 import { normalize } from "../model/normalize";
 import { deltaText } from "../model/delta";
 import { childIds } from "../model/tree";
@@ -53,9 +50,8 @@ export interface BlockEngine {
   currentBlockId: () => BlockId | null;
   getValue: () => string;
   getJSON: () => string;
-  getYAML: () => string;
-  getHTML: () => string;
-  getMarkdown: () => string;
+  /** The document as text in a content type: `json`, or a format the host registered, such as `markdown`. */
+  getContent: (contentType: string, options?: Record<string, unknown>) => string;
   getText: () => string;
   undo: () => void;
   redo: () => void;
@@ -201,9 +197,7 @@ export const createBlockEngine = (
     currentBlockId,
     getValue: () => serialize(doc.value),
     getJSON: () => JSON.stringify(doc.value),
-    getYAML: () => marDocumentToYaml(doc.value),
-    getHTML: () => marDocumentToHtml(doc.value),
-    getMarkdown: () => marDocumentToMarkdown(doc.value),
+    getContent: (type, options) => marDocumentToContent(doc.value, type, options),
     getText: () => textOfDoc(doc.value),
     undo: () => {
       if (collab) {

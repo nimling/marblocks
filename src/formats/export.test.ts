@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBlockEditor } from "../engine/editor";
 import type { MarDocument } from "../model/types";
-import { marDocumentFromContent, marDocumentFromJson, marDocumentToJson } from "./json";
+import { marDocumentFromContent, marDocumentFromJson, marDocumentToJson } from "../serialize/json";
 import { marDocumentFromMarkdown, marDocumentToMarkdown } from "./markdown";
 import { marDocumentFromYaml, marDocumentToYaml } from "./yaml";
 
@@ -151,6 +151,6 @@ describe("a document as JSON and YAML", () => {
     expect(engine.doc.value.options).toEqual(doc.options);
     expect(engine.doc.value.frontmatter).toEqual(doc.frontmatter);
     expect(marDocumentFromYaml(engine.getValue()).options).toEqual(doc.options);
-    expect(marDocumentFromYaml(engine.getYAML()).root).toEqual(engine.doc.value.root);
+    expect(marDocumentFromYaml(engine.getContent("yaml")).root).toEqual(engine.doc.value.root);
   });
 });

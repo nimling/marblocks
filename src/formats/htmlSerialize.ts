@@ -2,7 +2,7 @@ import type { Delta, MarBlock, MarDocument } from "../model/types";
 import { deltaText } from "../model/delta";
 import { childIds } from "../model/tree";
 import { contentShapeOf, isTextKind } from "../model/schema";
-import { specByType } from "./domSpec";
+import { specByType } from "../serialize/domSpec";
 import { escapeAttr, escapeText, renderAttrs, serializeInline } from "../render/inline";
 
 export { escapeAttr, escapeText, mentionDeclared, renderAttrs, serializeInline } from "../render/inline";

@@ -215,8 +215,7 @@ export interface MarBlockEditorHandle {
   goToSection: (index: number) => void;
   nextSection: () => void;
   previousSection: () => void;
-  getMarkdown: () => string;
-  getHTML: () => string;
+  getContent: (contentType: string, options?: Record<string, unknown>) => string;
   startExternalDrag: (
     e: PointerEvent,
     opts: { label: string; icon?: string; insert: (ctx: { engine: BlockEngine }) => void },
@@ -365,8 +364,7 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
     goToSection: (index: number): void => reader.current?.goToSection(index),
     nextSection: (): void => reader.current?.nextSection(),
     previousSection: (): void => reader.current?.previousSection(),
-    getMarkdown: (): string => engine.getMarkdown(),
-    getHTML: (): string => engine.getHTML(),
+    getContent: (contentType: string, options?: Record<string, unknown>): string => engine.getContent(contentType, options),
     startExternalDrag: surface.startExternalDrag,
   }));
 

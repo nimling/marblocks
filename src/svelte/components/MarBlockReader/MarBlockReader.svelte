@@ -9,7 +9,7 @@
   import { normalize } from "@/model/normalize";
   import { updateBlock } from "@/model/tree";
   import { marDocumentFromContent } from "@/serialize/json";
-  import { mentionDeclared } from "@/serialize/htmlSerialize";
+  import { mentionDeclared } from "@/render/inline";
   import type {
     MarGuardedBlock,
     MarBlockHeadingNumbering,

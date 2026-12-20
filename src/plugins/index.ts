@@ -1,6 +1,5 @@
 import { registerBlockKind, type BlockDef } from "../model/schema";
 import { registerBlockSpec, type BlockSpec } from "../serialize/domSpec";
-import { MARKDOWN_FENCED_BLOCKS } from "../serialize/markdown";
 import type { SlashCommandSpec } from "../engine/config";
 
 export interface MarBlockPlugin {
@@ -10,7 +9,7 @@ export interface MarBlockPlugin {
   blocks: Record<string, BlockDef & { flow?: boolean }>;
   /** The HTML form of each kind, which every drawing entry draws and the HTML reader reads back. */
   html?: BlockSpec[];
-  /** Kinds written in the custom Markdown form, as a fence named after the kind. */
+  /** Kinds a text format writes as a fence named after the kind. */
   fenced?: string[];
   /** Slash menu entries of the kinds, offered by the editor. */
   slash?: SlashCommandSpec[];
@@ -20,14 +19,22 @@ export type MarBlockPluginSource = MarBlockPlugin | (() => Promise<{ default: Ma
 
 const registered = new Map<string, MarBlockPlugin>();
 const slash: SlashCommandSpec[] = [];
+const listeners: ((plugin: MarBlockPlugin) => void)[] = [];
+
+/** Calls a listener with each block plugin registered after this, so a format keeps its own copy of the kinds in step. */
+export const onBlockPlugin = (listener: (plugin: MarBlockPlugin) => void): void => {
+  listeners.push(listener);
+};
+
+export const blockPlugins = (): MarBlockPlugin[] => [...registered.values()];
 
 export const registerBlockPlugin = (plugin: MarBlockPlugin): void => {
   if (registered.has(plugin.name)) return;
   registered.set(plugin.name, plugin);
   for (const [kind, def] of Object.entries(plugin.blocks)) registerBlockKind(kind, def, def.flow === true);
   for (const spec of plugin.html ?? []) registerBlockSpec(spec);
-  for (const kind of plugin.fenced ?? []) MARKDOWN_FENCED_BLOCKS.add(kind);
   slash.push(...(plugin.slash ?? []));
+  for (const listener of listeners) listener(plugin);
 };
 
 /** Registers plugins given as modules or as lazy imports. Await it before a document that holds their blocks is read. */

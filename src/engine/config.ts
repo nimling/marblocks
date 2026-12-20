@@ -129,6 +129,8 @@ export interface PollRef {
 
 export interface EditorConfig extends ReaderConfig {
   placeholder?: string;
+  /** The format copied text is written in and pasted text is read in. Registered by the host; `markdown` by default, and left to the browser when none is registered. */
+  clipboardFormat?: string;
   onUpdate?: (value: string) => void;
   onCharDiff?: (delta: number) => void;
   slashCommands?: SlashCommand[];

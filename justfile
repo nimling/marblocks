@@ -19,6 +19,7 @@ build:
     pnpm run build:element
     pnpm run build:collab
     pnpm run build:plugins
+    pnpm run build:formats
     pnpm run build:reader
     pnpm run build:reader:svelte
     pnpm run build:reader:react

@@ -366,8 +366,7 @@ defineExpose({
   goToSection: (index: number): void => readerRef.value?.goToSection(index),
   nextSection: (): void => readerRef.value?.nextSection(),
   previousSection: (): void => readerRef.value?.previousSection(),
-  getMarkdown: (): string => engine.getMarkdown(),
-  getHTML: (): string => engine.getHTML(),
+  getContent: (contentType: string, options?: Record<string, unknown>): string => engine.getContent(contentType, options),
   startExternalDrag: surface.startExternalDrag,
 });
 </script>

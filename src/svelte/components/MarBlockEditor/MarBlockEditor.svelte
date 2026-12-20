@@ -378,8 +378,8 @@
   export const goToSection = (index: number): void => reader?.goToSection(index);
   export const nextSection = (): void => reader?.nextSection();
   export const previousSection = (): void => reader?.previousSection();
-  export const getMarkdown = (): string => engine.getMarkdown();
-  export const getHTML = (): string => engine.getHTML();
+  export const getContent = (contentType: string, options?: Record<string, unknown>): string =>
+    engine.getContent(contentType, options);
   export const startExternalDrag = surface.startExternalDrag;
 </script>
 
