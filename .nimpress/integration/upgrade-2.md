@@ -120,9 +120,50 @@ const plugin: MarBlockPlugin = {
 
 Added: `BlockSettingDef`, `blockSettings(kind)`, `findSetting`, `kindsWithSetting(name)`, `settingDefaults`, `stylingSettings`, `readonlyDisplaySetting`, `onBlockPlugin`, `blockPlugins`, and on `SchemaSpec` the fields `plugin` and `settings`.
 
-## Not moved yet
+## The code of a kind is in its plugin
 
-The drawing of the non standard kinds, the Markdown reading and writing of them, their slash commands and the block menu of each kind still live in the shared code and name the kind. Their data, the kinds, defaults, settings, HTML form and fence names, is in the plugins. The workshop stories under `.nimpress/components` that draw those kinds, or read a `contentType` string, register the plugins and formats they need.
+Each block plugin carries the code of its kinds as well as their data: the drawing, the Markdown reading and writing, the email form, the block menu, the slash commands and, for Svelte, the views. The shared code holds the standard Markdown blocks and the hooks a plugin fills. A kind that no loaded plugin draws is drawn as a bare element, a fence no plugin reads is text, and a block menu has only the entries of the standard blocks, so load the plugins of the kinds a page uses in every entry that mounts it. A test registers a plugin into an empty registry and checks that drawing, Markdown and the menu change.
+
+| Hook of `MarBlockPlugin` | What it holds |
+|---|---|
+| `draw(kit)` | A function per kind that returns the render nodes the four drawing entries draw. The entry hands the plugin its own helpers and host data store as `kit`, so a plugin bundle imports nothing from the package at run time and one copy of them is used |
+| `readAs` | How a kind reads as a link: icon, label, link and whether it has a source to show as a block |
+| `viewOptions` | What a registered view of a kind is given from the config |
+| `readerDraws` | Kinds the reader draws with the shared drawing when its config allows it, such as weather with a resolver |
+| `markdown` | `write` per kind in the forms `natural`, `standard` and `custom`, `fence` to read a fence by name and `alert` to read `> [!NAME]`. The Markdown format takes them in when it learns the plugin |
+| `email` | `(kit)` returning a writer per kind. The email format takes them in when it learns the plugin |
+| `menu` | Parts of the block menu: `shared` for the options every block carries, `group` for a selection that is all of several kinds, and one per kind otherwise. A part adds to `ctx.options` with the builders of the base menu |
+| `slash` | Entries with a `kind`, or with a `run`. A spec takes `edit`, `layout`, `media` and `options` as a function of where the block goes |
+| `mediaOptions` | The options a media asset sets on a kind that keeps more than `src` |
+
+A kind states what it is to the editor and the reader in its `BlockDef`: `role` is `nest`, `columns`, `column`, `section` or `pageBreak`, `dropWhenEmpty` removes it when it holds no blocks, `wrapWith` names the kind that wraps what is dropped into it, and `templateRoot` marks the kind a template document is made of. `BlockSpec.optionsAttr` names the attribute that holds all the options as JSON, which `component` uses.
+
+The Svelte views of the plugins are their own modules, since a view cannot be framework free:
+
+```ts
+import { loadBlockViews } from "@nimling/marblocks/svelte/reader";
+
+await loadBlockViews([
+  () => import("@nimling/marblocks/plugins/containers/svelte"),
+  () => import("@nimling/marblocks/plugins/data/svelte"),
+]);
+```
+
+`containers`, `media`, `data`, `inputs` and `document` have one. The reader of a Svelte host calls `loadBlockViews` as well as `loadBlockPlugins`. The module imports nothing but `svelte`: a view is handed the reader's context, icon, tree and portal as the prop `kit`.
+
+| Before | After |
+|---|---|
+| The Svelte reader drew callout, toggle, section, feature, actions, tabs, code group, component, break, template, image grid, table of contents, rating input, poll, countdown and meeting notes with views of its own | Only `html` and `image` are built in. The rest come from `loadBlockViews` of the plugin's `/svelte` module, and a kind with no view is drawn by the shared drawing |
+| `marBlockEditorDefaultCommands` held every slash command | It holds the standard blocks. `resolveSlashCommands(undefined)` adds the commands of the loaded plugins |
+| `marBlockEditorDefaultGroups`, a list | `marBlockEditorGroups()`, a function, which leaves out the commands of a plugin that is not loaded |
+| `columnsBlock()` of `commands` | Removed. `columnList` declares `scaffold: ["column", "column"]` and the Columns command is a spec |
+| `> [!NOTE]` in Markdown was a callout | A callout when the containers plugin is loaded, a quote otherwise. Fences such as `:::tabs` and `:::video` are the same |
+| `readonlyMeta(block)` of `render/nodeProps` | `blockReadAs(kind)?.meta(block)` |
+| `getMediaOptions(kind, asset)` knew `file` and `pdf` | The media plugin gives those two, and any other kind gets `{ src }` |
+| `SlashCommandSpec.options` was an object | An object or a function of the slash context and `SlashKit` |
+| The HTML of a `component` carried only its type and `data-embed` | The same shared attributes as every block, such as the edit mode |
+
+What is not a plugin hook: the media kinds a host is asked for through `requestMedia` (`image`, `video`, `audio`, `pdf`, `file`) stay the host contract in `MarMediaKind`, and `ARTICLE_TEASER_LIMIT` stays in `core`, read by the article drawing and email through the kit. The workshop stories under `.nimpress/components` that draw those kinds, or read a `contentType` string, register the plugins and formats they need.
 
 ## Additions
 
