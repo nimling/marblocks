@@ -1,5 +1,5 @@
 import type { BlockId, MarBlock, MarDocument, Selection } from "../model/types";
-import { categoryOf, isTextKind, makeBlock } from "../model/schema";
+import { categoryOf, isTextKind, makeBlock, schema } from "../model/schema";
 import {
   childIds,
   getBlock,
@@ -109,6 +109,17 @@ export const layoutBlock = (
   kind: string,
   options: Record<string, unknown> = {},
 ): { block: MarBlock; created: MarBlock[] } => {
+  const scaffold = schema[kind]?.scaffold ?? [];
+  if (scaffold.length) {
+    const created: MarBlock[] = [];
+    const parts = scaffold.map((partKind) => {
+      const inner = para();
+      const part = makeBlock(partKind, {}, [inner.id]);
+      created.push(inner, part);
+      return part;
+    });
+    return { block: makeBlock(kind, options, parts.map((part) => part.id)), created };
+  }
   const inner = para();
   return { block: makeBlock(kind, options, [inner.id]), created: [inner] };
 };

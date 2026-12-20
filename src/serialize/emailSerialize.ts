@@ -437,6 +437,18 @@ const columnListEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): 
   return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tr>${cells}</tr></table>`;
 };
 
+const splitEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext, across: boolean): string => {
+  const panes = childIds(block);
+  if (!panes.length) return "";
+  const width = Math.floor(100 / panes.length);
+  const cell = (id: BlockId, wide: boolean): string =>
+    `<td${wide ? ` width="${width}%"` : ""} valign="top" style="padding:0 8px 0 0;font-family:${FONT};color:${TEXT};">${childIds(doc.blocks[id] as MarBlock)
+      .map((childId) => blockEmail(doc, childId, ctx))
+      .join("")}</td>`;
+  const rows = across ? `<tr>${panes.map((id) => cell(id, true)).join("")}</tr>` : panes.map((id) => `<tr>${cell(id, false)}</tr>`).join("");
+  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 16px 0;"><tbody>${rows}</tbody></table>`;
+};
+
 const headingIds = (doc: MarDocument, ids: BlockId[], out: MarBlock[]): void => {
   for (const id of ids) {
     const block = doc.blocks[id];
@@ -560,6 +572,12 @@ const blockEmail = (
       return tableOfContentsEmail(doc, block);
     case "columnList":
       return columnListEmail(doc, block, ctx);
+    case "verticalSplit":
+      return splitEmail(doc, block, ctx, true);
+    case "horizontalSplit":
+      return splitEmail(doc, block, ctx, false);
+    case "splitPane":
+      return children();
     case "column":
       return children();
     case "tab": {

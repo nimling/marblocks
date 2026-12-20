@@ -4,6 +4,7 @@ import { makeBlock } from "@/model/schema";
 import { childIds, insertBlock } from "@/model/tree";
 import { textOp } from "@/model/delta";
 import { getBlockOptions } from "@/interaction/blockOptions";
+import { loadBlockPlugins } from "@/plugins";
 import type { MarDocument } from "@/model/types";
 import type { MarBlockGuard } from "@/types/marBlockEditor.types";
 
@@ -44,6 +45,7 @@ export interface MountedEditor {
 }
 
 export const editorContract = async (mounted: MountedEditor): Promise<void> => {
+  await loadBlockPlugins([() => import("@/plugins/layout")]);
   const { host, engine, changes, settle } = mounted;
   await settle();
 
@@ -214,6 +216,15 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(column?.classList.contains("host-doc"), "the css class of the document options").toBe(true);
   expect(column?.style.getPropertyValue("--host-accent"), "a css variable of the document options").toBe("red");
   expect(column?.style.getPropertyValue("color"), "only custom properties are taken").toBe("");
+  await mounted.setMode("edit");
+
+  await mounted.setValue(":::::verticalSplit\n:::splitPane\nLeft\n:::\n::::splitPane\n:::horizontalSplit\n:::splitPane\nTop\n:::\n:::splitPane\nBottom\n:::\n:::\n::::\n:::::");
+  const outer = host.querySelector('[data-type="vertical-split"]');
+  expect(outer, "a vertical split is drawn").not.toBeNull();
+  expect(outer?.querySelectorAll(':scope > [data-type="split-pane"]').length, "a pane on each side").toBe(2);
+  expect(outer?.querySelector('[data-type="split-pane"] [data-type="horizontal-split"]'), "a split nested in a pane").not.toBeNull();
+  await mounted.setMode("read");
+  expect(host.querySelector('[data-type="vertical-split"] [data-type="horizontal-split"] [data-type="split-pane"]'), "read mode draws the splits").not.toBeNull();
   await mounted.setMode("edit");
 
   const weather = makeBlock("weather", { label: "Oslo" });

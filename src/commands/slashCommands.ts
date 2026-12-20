@@ -1,3 +1,4 @@
+import { pluginSlashCommands } from "../plugins";
 import { categoryOf, getMediaOptions, isTextKind, makeBlock } from "../model/schema";
 import { descendantIds } from "../model/tree";
 import type { MarMediaKind } from "../types/media.types";
@@ -448,12 +449,20 @@ const commandFrom = (spec: SlashCommandSpec): SlashCommand => ({
 });
 
 const entryCommand = (entry: SlashEntry): SlashCommand | undefined => {
-  if (typeof entry === "string") return marBlockEditorDefaultCommands.find((c) => c.title === entry);
+  if (typeof entry === "string") {
+    return (
+      marBlockEditorDefaultCommands.find((c) => c.title === entry) ??
+      pluginSlashCommands().filter((spec) => spec.title === entry).map(commandFrom)[0]
+    );
+  }
   return "run" in entry ? entry : commandFrom(entry);
 };
 
 export const resolveSlashCommands = (menu: SlashMenu | undefined): SlashCommand[] => {
-  if (!menu) return marBlockEditorDefaultCommands;
+  if (!menu) {
+    const added = pluginSlashCommands();
+    return added.length ? [...marBlockEditorDefaultCommands, ...added.map(commandFrom)] : marBlockEditorDefaultCommands;
+  }
   if (Array.isArray(menu)) return menu.map(entryCommand).filter((c): c is SlashCommand => c !== undefined);
   const { include, exclude = [], add = [] } = menu;
   const base = include

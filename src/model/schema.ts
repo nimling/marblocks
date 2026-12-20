@@ -22,6 +22,7 @@ export interface SchemaSpec {
   edit: EditMode;
   read: ReadMode;
   childKinds: string[] | "*";
+  scaffold: string[];
 }
 
 const ANY = "*" as const;
@@ -150,8 +151,20 @@ const defs: Record<
   imageGrid: { category: "data", contentShape: "delta", text: true, defaults: { images: [], columns: 3, rows: 2, gap: 0, radius: 0, showTitle: true, titleSize: "md" } },
 };
 
+export type BlockDef = {
+  category: BlockCategory;
+  contentShape: ContentShape;
+  text?: boolean;
+  defaults?: Record<string, unknown>;
+  edit?: EditMode;
+  read?: ReadMode;
+  childKinds?: string[] | "*";
+  scaffold?: string[];
+};
+
 export const schema: Record<string, SchemaSpec> = {};
-for (const [kind, def] of Object.entries(defs)) {
+
+const define = (kind: string, def: BlockDef): void => {
   schema[kind] = {
     kind,
     category: def.category,
@@ -161,8 +174,17 @@ for (const [kind, def] of Object.entries(defs)) {
     edit: def.edit ?? "open",
     read: def.read ?? "document",
     childKinds: def.childKinds ?? ANY,
+    scaffold: def.scaffold ?? [],
   };
-}
+};
+
+for (const [kind, def] of Object.entries(defs)) define(kind, def);
+
+/** Adds a block kind to the schema. A `flow` kind is allowed wherever the base flow blocks are. */
+export const registerBlockKind = (kind: string, def: BlockDef, flow = false): void => {
+  define(kind, def);
+  if (flow && !FLOW_CHILDREN.includes(kind)) FLOW_CHILDREN.push(kind);
+};
 
 export const rootChildKinds = FLOW_CHILDREN;
 

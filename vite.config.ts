@@ -127,6 +127,21 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  if (mode === "layout-plugin") {
+    return {
+      build: {
+        outDir: path.resolve(dirname, "dist/plugins"),
+        emptyOutDir: false,
+        lib: {
+          entry: path.resolve(dirname, "src/plugins/layout.ts"),
+          formats: ["es"],
+          fileName: () => "layout.es.js",
+        },
+      },
+      resolve: { alias },
+    };
+  }
+
   if (mode === "core-library") {
     return {
       build: {

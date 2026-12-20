@@ -39,6 +39,10 @@
       "types": "./dist/collab/index.d.ts",
       "import": "./dist/collab/marblocks-collab.es.js"
     },
+    "./plugins/layout": {
+      "types": "./dist/plugins/layout.d.ts",
+      "import": "./dist/plugins/layout.es.js"
+    },
     "./dist/style.css": "./dist/style.css",
     "./dist/svelte/style.css": "./dist/svelte/style.css",
     "./dist/react/style.css": "./dist/react/style.css",
@@ -55,6 +59,7 @@
     "build:react": "vite build --mode react-library",
     "build:element": "vite build --mode element-library",
     "build:collab": "vite build --mode collab-library",
+    "build:plugins": "vite build --mode layout-plugin",
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
     "docs:lint": "nimpress lint",

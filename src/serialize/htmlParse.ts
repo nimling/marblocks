@@ -14,7 +14,7 @@ import type {
 import { textOp, refOp } from "../model/delta";
 import { makeBlock, makeDocument, contentShapeOf, isTextKind } from "../model/schema";
 import { fitBlocks } from "../model/normalize";
-import { specByType, mentionAttrs, type AttrSpec } from "./domSpec";
+import { specByType, kindByTag, kindByDataType, mentionAttrs, type AttrSpec } from "./domSpec";
 
 type Blocks = Record<BlockId, MarBlock>;
 
@@ -82,17 +82,6 @@ export const inlineOf = (el: HTMLElement): Delta => {
   return out;
 };
 
-const kindByTag = new Map(
-  [...specByType.values()]
-    .filter((spec) => !spec.dataType && spec.tag !== "h" && spec.tag !== "div")
-    .map((spec) => [spec.tag, spec.type] as const),
-);
-
-const kindByDataType = new Map(
-  [...specByType.values()]
-    .filter((spec) => !!spec.dataType)
-    .map((spec) => [`${spec.tag}|${spec.dataType}`, spec.type] as const),
-);
 
 const resolveKind = (el: HTMLElement): string | null => {
   const tag = el.tagName.toLowerCase();

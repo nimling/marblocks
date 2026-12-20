@@ -18,6 +18,7 @@ build:
     pnpm run build:react
     pnpm run build:element
     pnpm run build:collab
+    pnpm run build:plugins
 
 test:
     pnpm exec vitest run

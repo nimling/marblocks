@@ -27,6 +27,7 @@ export { marDocumentToHtml } from "@/serialize/htmlSerialize";
 export { marDocumentFromMarkdown, marDocumentToMarkdown, type MarkdownWriteOptions } from "@/serialize/markdown";
 export { marDocumentFromJson, marDocumentToJson } from "@/serialize/json";
 export { marDocumentFromYaml, marDocumentToYaml } from "@/serialize/yaml";
+export { loadBlockPlugins, registerBlockPlugin, type MarBlockPlugin } from "@/plugins";
 export type {
   MarBlock,
   MarContentType,

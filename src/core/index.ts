@@ -23,3 +23,4 @@ export * from "../serialize/htmlSerialize";
 export * from "../serialize/emailSerialize";
 export * from "../serialize/markdown";
 export * from "../render/nodeProps";
+export * from "../plugins";

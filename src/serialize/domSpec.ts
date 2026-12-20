@@ -638,3 +638,21 @@ export const mentionAttrs: AttrSpec[] = [
 ];
 
 export const specByType = new Map(blockSpecs.map((s) => [s.type, s]));
+
+const taggedKind = (spec: BlockSpec): boolean => !spec.dataType && spec.tag !== "h" && spec.tag !== "div";
+
+export const kindByTag = new Map(
+  blockSpecs.filter(taggedKind).map((spec) => [spec.tag, spec.type] as const),
+);
+
+export const kindByDataType = new Map(
+  blockSpecs.filter((spec) => !!spec.dataType).map((spec) => [`${spec.tag}|${spec.dataType}`, spec.type] as const),
+);
+
+/** Adds the HTML form of a block kind, read back by the HTML parser and drawn by every entry. */
+export const registerBlockSpec = (spec: BlockSpec): void => {
+  blockSpecs.push(spec);
+  specByType.set(spec.type, spec);
+  if (taggedKind(spec)) kindByTag.set(spec.tag, spec.type);
+  if (spec.dataType) kindByDataType.set(`${spec.tag}|${spec.dataType}`, spec.type);
+};
