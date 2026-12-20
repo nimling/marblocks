@@ -10,7 +10,7 @@ describe("the Vue editor", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const value = ref(SOURCE);
     const mode = ref<"edit" | "read">("edit");
-    const showFrontmatter = ref(false);
+    const showFrontmatter = ref<boolean | undefined>(undefined);
     const changes: string[] = [];
     const editor = ref<{ engine: BlockEngine } | null>(null);
     const app = createApp({
@@ -43,7 +43,7 @@ describe("the Vue editor", () => {
         value.value = next;
         await settle();
       },
-      setShowFrontmatter: async (next) => {
+      setShowFrontmatter: async (next: boolean | undefined) => {
         showFrontmatter.value = next;
         await settle();
       },

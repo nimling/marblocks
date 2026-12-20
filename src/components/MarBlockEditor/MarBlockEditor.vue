@@ -20,6 +20,7 @@ import type {
 import { BlockTree } from "@/render/BlockTree";
 import { documentView } from "@/render/documentView";
 import { frontmatterRows } from "@/render/frontmatterView";
+import { shownFrontmatter } from "@/render/documentView";
 import { resolveBlockPart } from "@/render/views/registry";
 import RemoteCursors from "@/render/RemoteCursors.vue";
 import { createEditorSurface } from "@/interaction/editorSurface";
@@ -82,7 +83,7 @@ const {
   clipboard = true,
   dragGhostTo = "body",
   overlayTo,
-  showFrontmatter = false,
+  showFrontmatter = undefined,
 } = defineProps<{
   /** Document content as a json MarDocument, or as a string read per contentType. */
   modelValue?: MarDocument | string;
@@ -183,7 +184,7 @@ const {
   dragGhostTo?: string | HTMLElement;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
-  /** Draws the document front matter as a table above the blocks, in the editor and in read mode. Hidden by default. */
+  /** Draws the document front matter as a table above the blocks, in the editor and in read mode. Hidden by default, or as the document options say. */
   showFrontmatter?: boolean;
 }>();
 
@@ -349,6 +350,7 @@ watch(
 );
 
 const view = computed(() => documentView(engine.doc.value));
+const shown = computed(() => shownFrontmatter(view.value, showFrontmatter));
 
 const partOf = (type: "icon") => resolveBlockPart(type)?.component;
 
@@ -396,11 +398,12 @@ defineExpose({
     <slot name="aside" :engine="engine" />
     <div
       class="mar-block-editor-content"
-      :style="{ '--mar-block-width': view.width }"
+      :class="view.cssClass"
+      :style="{ '--mar-block-width': view.width, ...view.cssVars }"
     >
       <slot name="before" :engine="engine" />
-      <dl v-if="showFrontmatter && view.frontmatter.length" class="mar-frontmatter">
-        <div v-for="row in frontmatterRows(view.frontmatter)" :key="row.key" class="mar-frontmatter-row" :data-kind="row.kind">
+      <dl v-if="shown.length" class="mar-frontmatter">
+        <div v-for="row in frontmatterRows(shown)" :key="row.key" class="mar-frontmatter-row" :data-kind="row.kind">
           <dt class="mar-frontmatter-key">{{ row.key }}</dt>
           <dd class="mar-frontmatter-value">
             <template v-if="row.kind === 'list'"><span v-for="item in row.items" :key="item" class="mar-frontmatter-item">{{ item }}</span></template>

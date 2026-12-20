@@ -24,11 +24,15 @@ export { createBlockEngine, type BlockEngine } from "@/engine/BlockEngine";
 export type { BlockOptionsSpec, EditorConfig, EditorOverlay, SlashCommand, SlashCommandSpec, SlashEntry, SlashMenu, SlashMenuSpec } from "@/engine/config";
 export { signal, type Signal } from "@/engine/signal";
 export { marDocumentToHtml } from "@/serialize/htmlSerialize";
-export { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/serialize/markdown";
+export { marDocumentFromMarkdown, marDocumentToMarkdown, type MarkdownWriteOptions } from "@/serialize/markdown";
+export { marDocumentFromJson, marDocumentToJson } from "@/serialize/json";
+export { marDocumentFromYaml, marDocumentToYaml } from "@/serialize/yaml";
 export type {
   MarBlock,
   MarContentType,
   MarDocument,
+  MarBlockForm,
+  MarDocumentOptions,
   MarDocumentType,
 } from "@/model/types";
 export type {

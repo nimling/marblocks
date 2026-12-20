@@ -38,7 +38,7 @@ export interface MountedEditor {
   changes: string[];
   setMode: (mode: "edit" | "read") => Promise<void>;
   setValue: (value: string) => Promise<void>;
-  setShowFrontmatter: (show: boolean) => Promise<void>;
+  setShowFrontmatter: (show: boolean | undefined) => Promise<void>;
   settle: () => Promise<void>;
   unmount: () => void;
 }
@@ -202,6 +202,18 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   expect(rows(), "front matter is drawn in read mode").toEqual(["title=Releasenotes", "tags=newsdocs"]);
   await mounted.setShowFrontmatter(false);
   expect(host.querySelector(".mar-frontmatter"), "front matter is hidden again").toBeNull();
+  engine().setContent({
+    ...engine().doc.value,
+    options: { render: { frontmatter: true }, css: { class: "host-doc", variables: { "--host-accent": "red", color: "blue" } } },
+  });
+  await settle();
+  expect(host.querySelector(".mar-frontmatter"), "a prop that says hide wins over the document options").toBeNull();
+  await mounted.setShowFrontmatter(undefined);
+  expect(rows(), "the document options show the front matter when the prop is not set").toEqual(["title=Releasenotes", "tags=newsdocs"]);
+  const column = host.querySelector<HTMLElement>(".mar-block-editor-content");
+  expect(column?.classList.contains("host-doc"), "the css class of the document options").toBe(true);
+  expect(column?.style.getPropertyValue("--host-accent"), "a css variable of the document options").toBe("red");
+  expect(column?.style.getPropertyValue("color"), "only custom properties are taken").toBe("");
   await mounted.setMode("edit");
 
   const weather = makeBlock("weather", { label: "Oslo" });

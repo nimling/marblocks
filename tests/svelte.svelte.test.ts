@@ -12,7 +12,7 @@ describe("the Svelte editor", () => {
     const props = $state({
       value: SOURCE,
       mode: "edit" as "edit" | "read",
-      showFrontmatter: false,
+      showFrontmatter: undefined as boolean | undefined,
       contentType: "markdown" as const,
       ...HOST,
       onchange: (next: string) => changes.push(next),
@@ -36,7 +36,7 @@ describe("the Svelte editor", () => {
         props.value = next;
         await settle();
       },
-      setShowFrontmatter: async (next) => {
+      setShowFrontmatter: async (next: boolean | undefined) => {
         props.showFrontmatter = next;
         await settle();
       },

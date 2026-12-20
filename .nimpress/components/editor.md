@@ -165,7 +165,7 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 |---|---|---|---|
 | `modelValue` | `MarDocument \| string` | `""` | The document, or a string read per `contentType` |
 | `mode` | `"edit" \| "read"` | `"edit"` | Read mode draws the same engine through [MarBlockReader](./reader) |
-| `contentType` | `"json" \| "html" \| "markdown"` | `"json"` | How a string value is read and emitted |
+| `contentType` | `"json" \| "yaml" \| "html" \| "markdown"` | `"json"` | How a string value is read and emitted |
 | `type` | `"document" \| "template"` | | A template sets the edit modes and a document enforces them |
 | `engine` | `BlockEngine` | | An engine the host created. The editor then creates none |
 | `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding to the engine, such as `createYBinding` from the collab entry. The editor draws its remote cursors |

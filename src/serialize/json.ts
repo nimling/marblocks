@@ -2,6 +2,7 @@ import type { MarContentType, MarDocument } from "../model/types";
 import { makeDocument } from "../model/schema";
 import { marDocumentFromHtml } from "./htmlParse";
 import { marDocumentFromMarkdown } from "./markdown";
+import { marDocumentFromYaml } from "./yaml";
 
 export const marDocumentFromJson = (value: string): MarDocument => {
   if (!value.trim()) return makeDocument();
@@ -23,8 +24,11 @@ export const marDocumentFromContent = (
   if (typeof value !== "string") return value;
   if (contentType === "markdown") return marDocumentFromMarkdown(value);
   if (contentType === "html") return marDocumentFromHtml(value);
+  if (contentType === "yaml") return marDocumentFromYaml(value);
   return marDocumentFromJson(value);
 };
 
 export const contentString = (value: MarDocument | string | null | undefined): string =>
   typeof value === "string" ? value : value ? JSON.stringify(value) : "";
+
+export const marDocumentToJson = (doc: MarDocument, indent?: number): string => JSON.stringify(doc, null, indent);

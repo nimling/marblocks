@@ -45,7 +45,7 @@ Both functions take a target element and one options object. The host callbacks 
 | Option | Description |
 |---|---|
 | `value` | The document, or a string read per `contentType` |
-| `contentType` | How a string value is read and emitted: `json`, `html` or `markdown` |
+| `contentType` | How a string value is read and emitted: `json`, `yaml`, `html` or `markdown` |
 | `mode` | `edit` or `read` |
 | `type` | `document` or `template`. A template sets the edit modes and a document enforces them |
 | `engine` | An engine the host created. The entry then creates none |

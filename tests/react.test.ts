@@ -13,7 +13,7 @@ describe("the React editor", () => {
     const root = createRoot(host);
     const editor = createRef<MarBlockEditorHandle>();
     const changes: string[] = [];
-    const state = { value: SOURCE, mode: "edit" as "edit" | "read", showFrontmatter: false };
+    const state = { value: SOURCE, mode: "edit" as "edit" | "read", showFrontmatter: undefined as boolean | undefined };
     const settle = async (): Promise<void> => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -53,7 +53,7 @@ describe("the React editor", () => {
         state.value = next;
         await render();
       },
-      setShowFrontmatter: async (next) => {
+      setShowFrontmatter: async (next: boolean | undefined) => {
         state.showFrontmatter = next;
         await render();
       },

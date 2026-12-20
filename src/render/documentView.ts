@@ -5,6 +5,9 @@ export interface DocumentView {
   empty: boolean;
   width: string | undefined;
   frontmatter: FrontmatterEntry[];
+  frontmatterDefault: boolean;
+  cssClass: string;
+  cssVars: Record<string, string>;
   numbering: NonNullable<MarDocument["page"]>["numbering"] | null;
   pageCount: number;
   pageNumber: boolean;
@@ -23,6 +26,11 @@ export const documentView = (doc: MarDocument): DocumentView => {
     }),
     width: doc.width || undefined,
     frontmatter: doc.frontmatter ?? [],
+    frontmatterDefault: doc.options?.render?.frontmatter ?? false,
+    cssClass: doc.options?.css?.class ?? "",
+    cssVars: Object.fromEntries(
+      Object.entries(doc.options?.css?.variables ?? {}).filter(([name]) => name.startsWith("--")),
+    ),
     numbering,
     pageCount,
     pageNumber: !!numbering && !(numbering.skipFirst && pageCount === 1),
@@ -36,3 +44,6 @@ export const visibleRoot = (doc: MarDocument, view: DocumentView, sectionIndex: 
   const current = view.sections[sectionIndex];
   return current ? [current] : [];
 };
+
+export const shownFrontmatter = (view: DocumentView, show: boolean | undefined): FrontmatterEntry[] =>
+  (show ?? view.frontmatterDefault) ? view.frontmatter : [];

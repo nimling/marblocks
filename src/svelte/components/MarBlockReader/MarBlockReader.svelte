@@ -22,6 +22,7 @@
   import BlockTree from "./BlockTree.svelte";
   import { setReaderContext, type MarBlockReaderMention } from "./reader";
   import { resolveBlockPart } from "./views";
+  import { documentView, shownFrontmatter } from "@/render/documentView";
 
 
   const {
@@ -40,7 +41,7 @@
     readonlyDisplay,
     resolveGuarded,
     headingNumbering,
-    showFrontmatter = false,
+    showFrontmatter,
     onopenpageblock,
     onopenmention,
     onopenrecording,
@@ -200,7 +201,11 @@
     },
   });
 
-  const documentWidth = $derived(doc.width || undefined);
+  const view = $derived(documentView(doc));
+  const shown = $derived(shownFrontmatter(view, showFrontmatter));
+  const contentStyle = $derived(
+    [...(view.width ? [`--mar-block-width:${view.width}`] : []), ...Object.entries(view.cssVars).map(([name, value]) => `${name}:${value}`)].join(";"),
+  );
   const pageNumbering = $derived(doc.page?.numbering ?? null);
   const pageCount = $derived(doc.root.filter((id) => doc.blocks[id]?.kind === "break").length + 1);
 
@@ -253,9 +258,9 @@
 
 <div class="mar-block-editor mar-block-editor-readonly mar-block-reader">
   {@render aside?.({ doc })}
-  <div class="mar-block-editor-content" style:--mar-block-width={documentWidth}>
+  <div class={["mar-block-editor-content", view.cssClass]} style={contentStyle}>
     {@render before?.({ doc })}
-    {#if showFrontmatter && doc.frontmatter?.length}<Frontmatter entries={doc.frontmatter} />{/if}
+    {#if shown.length}<Frontmatter entries={shown} />{/if}
     <div class="mar-block-surface" role="presentation" onclick={onSurfaceClick}>
       <BlockTree ids={visibleIds} />
     </div>

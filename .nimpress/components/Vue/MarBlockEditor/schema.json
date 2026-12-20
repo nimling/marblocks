@@ -308,6 +308,9 @@
         "getJSON": {
           "tsType": "() => string"
         },
+        "getYAML": {
+          "tsType": "() => string"
+        },
         "getHTML": {
           "tsType": "() => string"
         },
@@ -357,6 +360,7 @@
         "currentBlockId",
         "getValue",
         "getJSON",
+        "getYAML",
         "getHTML",
         "getMarkdown",
         "getText",

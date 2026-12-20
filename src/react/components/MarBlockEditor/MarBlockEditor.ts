@@ -33,7 +33,7 @@ import type {
   MarDocumentMode,
   MarDocumentType,
 } from "@/model/types";
-import { documentView } from "@/render/documentView";
+import { documentView, shownFrontmatter } from "@/render/documentView";
 import { createEditorSurface } from "@/interaction/editorSurface";
 import type {
   MarBlockAssetRef,
@@ -384,6 +384,7 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
   }
 
   const view = documentView(engine.doc.value);
+  const shown = shownFrontmatter(view, props.showFrontmatter);
   const icon = resolveBlockPart("icon")?.component;
   const hoveredId = hover.hoveredId.value;
   const ghostTarget =
@@ -400,12 +401,12 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
     createElement(
       "div",
       {
-        className: "mar-block-editor-content",
-        style: { "--mar-block-width": view.width } as CSSProperties,
+        className: view.cssClass ? `mar-block-editor-content ${view.cssClass}` : "mar-block-editor-content",
+        style: { "--mar-block-width": view.width, ...view.cssVars } as CSSProperties,
       },
       props.before?.({ engine }),
-      props.showFrontmatter && view.frontmatter.length
-        ? createElement(Frontmatter, { entries: view.frontmatter })
+      shown.length
+        ? createElement(Frontmatter, { entries: shown })
         : null,
       createElement(
         "div",

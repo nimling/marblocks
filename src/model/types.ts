@@ -6,7 +6,7 @@ export type BlockCategory = "layout" | "data" | "shape" | "template";
 
 export type ContentShape = "delta" | "slot" | "none" | "either";
 
-export type MarContentType = "json" | "html" | "markdown";
+export type MarContentType = "json" | "yaml" | "html" | "markdown";
 
 export type MarDocumentType = "document" | "template";
 
@@ -118,11 +118,35 @@ export interface FrontmatterEntry {
   value: unknown;
 }
 
+export type MarBlockForm = "standard" | "custom" | "code";
+
+export interface MarDocumentRender {
+  frontmatter?: boolean;
+}
+
+export interface MarDocumentCss {
+  class?: string;
+  variables?: Record<string, string>;
+}
+
+export interface MarDocumentExport {
+  frontmatter?: boolean;
+  blocks?: Record<MarBlockKind, MarBlockForm>;
+}
+
+export interface MarDocumentOptions {
+  render?: MarDocumentRender;
+  properties?: Record<string, unknown>;
+  css?: MarDocumentCss;
+  export?: MarDocumentExport;
+}
+
 export interface MarDocument {
   id: string;
   type: MarDocumentType;
   width: string;
   frontmatter: FrontmatterEntry[];
+  options?: MarDocumentOptions;
   page: DocumentPage;
   root: BlockId[];
   blocks: Record<BlockId, MarBlock>;

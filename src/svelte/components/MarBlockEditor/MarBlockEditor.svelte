@@ -24,7 +24,7 @@
     MarDocumentMode,
     MarDocumentType,
   } from "@/model/types";
-  import { documentView } from "@/render/documentView";
+  import { documentView, shownFrontmatter } from "@/render/documentView";
   import { createEditorSurface } from "@/interaction/editorSurface";
   import type {
     MarBlockAssetRef,
@@ -72,7 +72,7 @@
     audioSocketUrl,
     createAudioSocket,
     headingNumbering,
-    showFrontmatter = false,
+    showFrontmatter,
     createPoll,
     resolvePoll,
     votePoll,
@@ -366,6 +366,10 @@
   });
 
   const view = $derived(documentView(engine.doc.value));
+  const shown = $derived(shownFrontmatter(view, showFrontmatter));
+  const contentStyle = $derived(
+    [...(view.width ? [`--mar-block-width:${view.width}`] : []), ...Object.entries(view.cssVars).map(([name, value]) => `${name}:${value}`)].join(";"),
+  );
 
   export const getEngine = (): BlockEngine => engine;
   export const sectionIndex = (): number => reader?.sectionIndex() ?? 0;
@@ -411,9 +415,9 @@
 {:else}
   <div bind:this={frameEl} class="mar-block-editor">
     {@render aside?.({ engine })}
-    <div class="mar-block-editor-content" style:--mar-block-width={view.width}>
+    <div class={["mar-block-editor-content", view.cssClass]} style={contentStyle}>
       {@render before?.({ engine })}
-      {#if showFrontmatter && view.frontmatter.length}<Frontmatter entries={view.frontmatter} />{/if}
+      {#if shown.length}<Frontmatter entries={shown} />{/if}
       <div bind:this={surfaceEl} class={["mar-block-surface", view.empty ? "mar-block-surface-empty" : ""]}>
         <BlockTree ids={engine.doc.value.root} {engine} />
         {#if binding}

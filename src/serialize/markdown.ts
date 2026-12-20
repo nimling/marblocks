@@ -1,10 +1,12 @@
-import { CORE_SCHEMA, DUMP_SCHEMA, Schema, dump, load, realMapTag, timestampTag } from "js-yaml";
+import { dump, load } from "js-yaml";
+import { YAML_DUMP_SCHEMA, YAML_LOAD_SCHEMA } from "./yaml";
 import type {
   BlockId,
   Delta,
   FrontmatterEntry,
   MarBlock,
   MarBlockKind,
+  MarBlockForm,
   MarDocument,
   MarkType,
   Marks,
@@ -16,7 +18,14 @@ import { fitBlocks } from "../model/normalize";
 
 type Blocks = Record<BlockId, MarBlock>;
 
-type Fence = "colon" | "backtick";
+export type MarkdownFence = "colon" | "backtick";
+
+type Fence = MarkdownFence;
+
+interface Out {
+  fence: Fence;
+  form: (block: MarBlock) => MarBlockForm | undefined;
+}
 
 const option = (block: MarBlock, key: string): string => String(block.options[key] ?? "");
 
@@ -56,9 +65,9 @@ const inlineToMd = (content: Delta): string =>
     })
     .join("");
 
-const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string =>
+const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string =>
   childIds(block)
-    .map((id) => blockToMd(doc, id, depth, fence))
+    .map((id) => blockToMd(doc, id, depth, out))
     .join("\n\n");
 
 export const MARKDOWN_FENCED_BLOCKS = new Set([
@@ -127,13 +136,13 @@ const fenceWrap = (name: string, info: string, body: string, fence: Fence): stri
   return body ? `${head}\n${body}\n${ticks}` : `${head}\n${ticks}`;
 };
 
-const tabsMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string =>
+const tabsMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string =>
   childIds(block)
     .map((tabId) => {
       const tab = doc.blocks[tabId];
       if (!tab) return "";
       const label = option(tab, "label");
-      return [label ? `::tab ${label}` : "", childrenMd(doc, tab, depth, fence)]
+      return [label ? `::tab ${label}` : "", childrenMd(doc, tab, depth, out)]
         .filter(Boolean)
         .join("\n\n");
     })
@@ -168,13 +177,13 @@ const actionsMd = (block: MarBlock): string =>
     })
     .join("\n");
 
-const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence): string => {
+const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
   const actions = block.kind === "actions";
   const body = actions
     ? actionsMd(block)
     : isTextKind(block.kind)
       ? inlineToMd(deltaOf(block))
-      : childrenMd(doc, block, depth, fence);
+      : childrenMd(doc, block, depth, out);
   const options = actions
     ? Object.fromEntries(Object.entries(block.options).filter(([key]) => key !== "items"))
     : block.options;
@@ -183,11 +192,74 @@ const fenceMd = (doc: MarDocument, block: MarBlock, depth: number, fence: Fence)
     block.kind === "codeGroup" ? "code-group" : block.kind,
     keys.length ? JSON.stringify(options) : "",
     body,
-    fence,
+    out.fence,
   );
 };
 
-const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): string => {
+const LINK_SOURCE: Record<string, readonly string[]> = {
+  video: ["src"],
+  audio: ["src"],
+  pdf: ["src"],
+  file: ["url"],
+  bookmark: ["url"],
+  linkPreview: ["url"],
+  embed: ["url", "src"],
+};
+
+const linkMd = (block: MarBlock): string | null => {
+  const key = (LINK_SOURCE[block.kind] ?? []).find((name) => option(block, name));
+  if (!key) return null;
+  const href = option(block, key);
+  return `[${option(block, "name") || option(block, "title") || href}](${href})`;
+};
+
+const standardMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
+  switch (block.kind) {
+    case "callout": {
+      const variant = option(block, "variant") || "info";
+      const inner = childrenMd(doc, block, 0, out);
+      return [`> [!${variant.toUpperCase()}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
+    }
+    case "toggle":
+      return `<details>\n<summary>${option(block, "summary")}</summary>\n\n${childrenMd(doc, block, 0, out)}\n\n</details>`;
+    case "break":
+      return "";
+    default: {
+      if (!MARKDOWN_FENCED_BLOCKS.has(block.kind)) return naturalMd(doc, block.id, depth, out);
+      const link = linkMd(block);
+      if (link) return link;
+      return isTextKind(block.kind) ? inlineToMd(deltaOf(block)) : childrenMd(doc, block, depth, out);
+    }
+  }
+};
+
+const customMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string =>
+  block.kind === "callout"
+    ? fenceWrap(option(block, "variant") || "info", calloutInfo(block), childrenMd(doc, block, depth, out), out.fence)
+    : naturalMd(doc, block.id, depth, out);
+
+const codeMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out): string => {
+  const source = customMd(doc, block, depth, out);
+  const ticks = fenceRun(source.match(/^[ \t]*`+/gm), "`");
+  return `${ticks}\n${source}\n${ticks}`;
+};
+
+const blockToMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): string => {
+  const block = doc.blocks[id];
+  if (!block) return "";
+  switch (out.form(block)) {
+    case "standard":
+      return standardMd(doc, block, depth, out);
+    case "custom":
+      return customMd(doc, block, depth, out);
+    case "code":
+      return codeMd(doc, block, depth, out);
+    default:
+      return naturalMd(doc, id, depth, out);
+  }
+};
+
+const naturalMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): string => {
   const block = doc.blocks[id];
   if (!block) return "";
   const pad = "  ".repeat(depth);
@@ -198,7 +270,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
       return `${"#".repeat(Number(block.options.level) || 1)} ${inlineToMd(deltaOf(block))}${option(block, "anchor") ? ` {#${option(block, "anchor")}}` : ""}`;
     case "blockquote":
       return childIds(block)
-        .map((childId) => blockToMd(doc, childId, 0, fence))
+        .map((childId) => blockToMd(doc, childId, 0, out))
         .join("\n\n")
         .split("\n")
         .map((l) => (l ? `> ${l}` : ">"))
@@ -209,7 +281,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
       return childIds(block)
         .map((itemId, i) => {
           const item = doc.blocks[itemId];
-          if (item?.kind === "guarded") return `\n${blockToMd(doc, itemId, 0, fence)}\n`;
+          if (item?.kind === "guarded") return `\n${blockToMd(doc, itemId, 0, out)}\n`;
           const marker =
             block.kind === "orderedList"
               ? `${i + 1}.`
@@ -220,7 +292,7 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
                 : "-";
           const inner = item
             ? childIds(item)
-                .map((childId) => blockToMd(doc, childId, 0, fence))
+                .map((childId) => blockToMd(doc, childId, 0, out))
                 .join("\n\n")
             : "";
           const [head = "", ...rest] = inner.split("\n");
@@ -269,29 +341,29 @@ const blockToMd = (doc: MarDocument, id: BlockId, depth: number, fence: Fence): 
       return option(block, "html");
     case "callout": {
       const variant = option(block, "variant") || "info";
-      if (fence === "colon" || block.options.title != null || block.options.collapsible === true || option(block, "inline")) {
-        return fenceWrap(variant, calloutInfo(block), childrenMd(doc, block, depth, fence), fence);
+      if (out.fence === "colon" || block.options.title != null || block.options.collapsible === true || option(block, "inline")) {
+        return fenceWrap(variant, calloutInfo(block), childrenMd(doc, block, depth, out), out.fence);
       }
-      const inner = childrenMd(doc, block, 0, fence);
+      const inner = childrenMd(doc, block, 0, out);
       return [`> [!${variant.toUpperCase()}]`, ...inner.split("\n").map((l) => `> ${l}`)].join("\n");
     }
     case "toggle":
-      return fence === "colon"
-        ? fenceWrap("details", option(block, "summary"), childrenMd(doc, block, depth, fence), fence)
-        : fenceMd(doc, block, depth, fence);
+      return out.fence === "colon"
+        ? fenceWrap("details", option(block, "summary"), childrenMd(doc, block, depth, out), out.fence)
+        : fenceMd(doc, block, depth, out);
     case "tabs":
       return fenceWrap(
         "tabs",
         Object.keys(block.options).length ? JSON.stringify(block.options) : "",
-        tabsMd(doc, block, depth, fence),
-        fence,
+        tabsMd(doc, block, depth, out),
+        out.fence,
       );
     case "component":
-      return fenceWrap("component", componentInfo(block), childrenMd(doc, block, depth, fence), fence);
+      return fenceWrap("component", componentInfo(block), childrenMd(doc, block, depth, out), out.fence);
     default:
       return MARKDOWN_FENCED_BLOCKS.has(block.kind)
-        ? fenceMd(doc, block, depth, fence)
-        : childrenMd(doc, block, depth, fence);
+        ? fenceMd(doc, block, depth, out)
+        : childrenMd(doc, block, depth, out);
   }
 };
 
@@ -301,16 +373,30 @@ export const marBlockRangeToMarkdown = (
   to: number,
 ): string => inlineToMd(sliceDelta(deltaOf(block), from, to));
 
+export interface MarkdownWriteOptions {
+  /** The fence of the custom blocks, colon by default. */
+  fence?: MarkdownFence;
+  /** Whether the front matter is written. Left out, the document's `options.export.frontmatter`, else written. */
+  frontmatter?: boolean;
+  /** The form each block kind is written in. Left out, the document's `options.export.blocks`, else the form the kind has by itself. */
+  blocks?: Partial<Record<MarBlockKind, MarBlockForm>>;
+  /** The form of single blocks by id, taking the place of the form of their kind. */
+  blockIds?: Record<BlockId, MarBlockForm>;
+}
+
+const writer = (doc: MarDocument, options: MarkdownWriteOptions): Out => {
+  const kinds = { ...doc.options?.export?.blocks, ...options.blocks };
+  return {
+    fence: options.fence ?? "colon",
+    form: (block) => options.blockIds?.[block.id] ?? kinds[block.kind],
+  };
+};
+
 export const marBlockToMarkdown = (
   block: MarBlock,
   doc: MarDocument,
-  { fence = "colon" }: { fence?: Fence } = {},
-): string => blockToMd(doc, block.id, 0, fence);
-
-const YAML_LOAD_SCHEMA = CORE_SCHEMA.withTags(realMapTag);
-const YAML_DUMP_SCHEMA = new Schema(DUMP_SCHEMA.tags.filter((tag) => tag !== timestampTag)).withTags(
-  realMapTag,
-);
+  options: Omit<MarkdownWriteOptions, "frontmatter"> = {},
+): string => blockToMd(doc, block.id, 0, writer(doc, options));
 
 const frontmatterToMd = (entries: FrontmatterEntry[]): string =>
   entries.length
@@ -320,13 +406,13 @@ const frontmatterToMd = (entries: FrontmatterEntry[]): string =>
       })}---`
     : "";
 
-export const marDocumentToMarkdown = (
-  doc: MarDocument,
-  { fence = "colon" }: { fence?: Fence } = {},
-): string =>
-  [frontmatterToMd(doc.frontmatter ?? []), ...doc.root.map((id) => blockToMd(doc, id, 0, fence))]
+export const marDocumentToMarkdown = (doc: MarDocument, options: MarkdownWriteOptions = {}): string => {
+  const out = writer(doc, options);
+  const withFrontmatter = options.frontmatter ?? doc.options?.export?.frontmatter ?? true;
+  return [withFrontmatter ? frontmatterToMd(doc.frontmatter ?? []) : "", ...doc.root.map((id) => blockToMd(doc, id, 0, out))]
     .filter((s) => s !== "")
     .join("\n\n");
+};
 
 export interface MarkdownReadOptions {
   emojis?: Record<string, string>;

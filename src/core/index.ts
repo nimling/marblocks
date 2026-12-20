@@ -17,6 +17,7 @@ export * from "../selection/domMap";
 export * from "../selection/outwards";
 export * from "../serialize/domSpec";
 export * from "../serialize/json";
+export * from "../serialize/yaml";
 export * from "../serialize/htmlParse";
 export * from "../serialize/htmlSerialize";
 export * from "../serialize/emailSerialize";

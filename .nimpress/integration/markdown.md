@@ -93,3 +93,40 @@ A colon block whose name is not a block kind keeps its body as ordinary blocks a
 ## Writing
 
 The writer escapes a literal `*`, `_`, backtick, `~~` and a `[` that would open a link, so text reads back as text.
+
+## Export options
+
+`marDocumentToMarkdown(doc, options)` and `marBlockToMarkdown(block, doc, options)` take these options. The same choices are read from `doc.options.export` when the call leaves them out, and the call wins over the document.
+
+| Option | Description |
+|---|---|
+| `fence` | `"colon"` or `"backtick"`, the fence of the marblocks blocks |
+| `frontmatter` | `false` leaves the front matter out. Written by default |
+| `blocks` | A form per block kind: `"standard"`, `"custom"` or `"code"` |
+| `blockIds` | The same, for single blocks by id, ahead of the form of their kind |
+
+The three forms:
+
+1. `standard` writes GFM and the nimpress callout alert: a callout as `> [!TIP]`, a toggle as `<details>`, a media or link block as a link. A kind with no standard form writes its content as ordinary blocks.
+2. `custom` writes the fenced form of the block, a callout included.
+3. `code` writes the custom form inside a plain code block, so a reader that knows no fences shows it as source.
+
+```ts
+marDocumentToMarkdown(doc, {
+  frontmatter: false,
+  blocks: { callout: "standard", poll: "code" },
+});
+```
+
+## JSON and YAML
+
+`marDocumentToJson` and `marDocumentToYaml` write the whole document, and `marDocumentFromJson` and `marDocumentFromYaml` read it back to the same document. The `contentType` `"yaml"` reads and emits a document as YAML in the editor, the reader and the element entry, and `engine.getYAML()` gives it.
+
+## Document options
+
+`doc.options` holds what a host would otherwise carry on the side, and travels in the JSON and the YAML:
+
+1. `render.frontmatter`: shows the front matter when the `showFrontmatter` prop is not set.
+2. `properties`: extra properties of the document, kept as they are.
+3. `css.class` and `css.variables`: a class and custom properties, whose names start with `--`, set on the document column `.mar-block-editor-content`.
+4. `export.frontmatter` and `export.blocks`: the defaults of the Markdown writer.

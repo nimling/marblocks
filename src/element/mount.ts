@@ -3,7 +3,7 @@ import type { BlockEngine } from "../engine/BlockEngine";
 import { createMountedEngine, updateMountedEngine, type MountedEngineOptions } from "../engine/editor";
 import type { MarDocument, MarDocumentMode } from "../model/types";
 import type { MarBlockHeadingNumbering } from "../types/marBlockEditor.types";
-import { documentView, visibleRoot } from "../render/documentView";
+import { documentView, shownFrontmatter, visibleRoot } from "../render/documentView";
 import { createEditorSurface, createReaderSurface } from "../interaction/editorSurface";
 import type { RemotePeer } from "../collab/peers";
 import { drawFrontmatter } from "./frontmatter";
@@ -115,6 +115,7 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
 
   const tree = createTreeRenderer(engine, surfaceEl);
   let sectionIndex = 0;
+  let drawnVars: string[] = [];
   let emitted = "";
   let handled = "";
 
@@ -198,11 +199,16 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
       ? "mar-block-editor"
       : "mar-block-editor mar-block-editor-readonly mar-block-reader";
     content.style.setProperty("--mar-block-width", view.width ?? "");
+    content.className = view.cssClass ? `mar-block-editor-content ${view.cssClass}` : "mar-block-editor-content";
+    for (const name of drawnVars) if (!(name in view.cssVars)) content.style.removeProperty(name);
+    drawnVars = Object.keys(view.cssVars);
+    for (const [name, value] of Object.entries(view.cssVars)) content.style.setProperty(name, value);
     surfaceEl.className = editable && view.empty ? "mar-block-surface mar-block-surface-empty" : "mar-block-surface";
 
     if (cursors.parentNode) cursors.parentNode.removeChild(cursors);
-    const framed = !!options.showFrontmatter && view.frontmatter.length > 0;
-    if (framed) drawFrontmatter(frontmatter, view.frontmatter);
+    const shown = shownFrontmatter(view, options.showFrontmatter);
+    const framed = shown.length > 0;
+    if (framed) drawFrontmatter(frontmatter, shown);
     if (framed && frontmatter.parentNode !== content) content.insertBefore(frontmatter, surfaceEl);
     if (!framed && frontmatter.parentNode) frontmatter.remove();
     tree.render(editable ? doc.root : visibleRoot(doc, view, sectionIndex));

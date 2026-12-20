@@ -24,7 +24,7 @@ import type {
   MarDocument,
   MarDocumentType,
 } from "@/model/types";
-import { documentView, visibleRoot } from "@/render/documentView";
+import { documentView, shownFrontmatter, visibleRoot } from "@/render/documentView";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
   MarArticleBlockRef,
@@ -194,6 +194,7 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
   });
 
   const view = documentView(engine.doc.value);
+  const shown = shownFrontmatter(view, props.showFrontmatter);
   const sectionCount = view.stepped ? view.sections.length : 0;
   const index = sectionCount && sectionIndex > sectionCount - 1 ? sectionCount - 1 : sectionIndex;
 
@@ -227,12 +228,12 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
     createElement(
       "div",
       {
-        className: "mar-block-editor-content",
-        style: { "--mar-block-width": view.width } as CSSProperties,
+        className: view.cssClass ? `mar-block-editor-content ${view.cssClass}` : "mar-block-editor-content",
+        style: { "--mar-block-width": view.width, ...view.cssVars } as CSSProperties,
       },
       props.before?.({ engine }),
-      props.showFrontmatter && view.frontmatter.length
-        ? createElement(Frontmatter, { entries: view.frontmatter })
+      shown.length
+        ? createElement(Frontmatter, { entries: shown })
         : null,
       createElement(
         "div",

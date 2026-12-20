@@ -3,6 +3,7 @@ import type { BlockId, MarDocument, Selection } from "../model/types";
 import { marDocumentToHtml } from "../serialize/htmlSerialize";
 import { marDocumentToMarkdown } from "../serialize/markdown";
 import { marDocumentFromContent } from "../serialize/json";
+import { marDocumentToYaml } from "../serialize/yaml";
 import { normalize } from "../model/normalize";
 import { deltaText } from "../model/delta";
 import { childIds } from "../model/tree";
@@ -52,6 +53,7 @@ export interface BlockEngine {
   currentBlockId: () => BlockId | null;
   getValue: () => string;
   getJSON: () => string;
+  getYAML: () => string;
   getHTML: () => string;
   getMarkdown: () => string;
   getText: () => string;
@@ -91,6 +93,7 @@ export const createBlockEngine = (
   const serialize = (d: MarDocument): string => {
     if (contentType === "markdown") return marDocumentToMarkdown(d);
     if (contentType === "html") return marDocumentToHtml(d);
+    if (contentType === "yaml") return marDocumentToYaml(d);
     return JSON.stringify(d);
   };
 
@@ -203,6 +206,7 @@ export const createBlockEngine = (
     currentBlockId,
     getValue: () => serialize(doc.value),
     getJSON: () => JSON.stringify(doc.value),
+    getYAML: () => marDocumentToYaml(doc.value),
     getHTML: () => marDocumentToHtml(doc.value),
     getMarkdown: () => marDocumentToMarkdown(doc.value),
     getText: () => textOfDoc(doc.value),
