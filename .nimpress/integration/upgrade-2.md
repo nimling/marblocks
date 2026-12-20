@@ -38,6 +38,8 @@ The stylesheet of an editor entry still holds the reader rules and the editor ru
 
 A host that mounts both an editor and a reader of one framework loads the editor entry and the reader entry. Each bundle keeps its own block kind registry, so call `loadBlockPlugins` from each entry you mount.
 
+The Vue reader entry also exports `NodeViewWrapper` and `NodeViewContent`, with `registerBlockView`, so a Vue block view draws in a host that loads only the reader. Each bundle has its own `NodeViewContent` and its own drawing, so a view registered on the reader entry uses the components of the reader entry.
+
 ## Formats are plugins
 
 JSON is read and written by the package. Markdown, YAML, HTML and email are formats a host registers.

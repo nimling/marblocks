@@ -84,6 +84,22 @@ const reader = mountBlockReader(target, { value, contentType: "markdown" });
 
 The handle has `engine`, `update`, the section calls and `destroy`. [Plain DOM](./element) lists the options.
 
+### Draw a block with a Vue view
+
+The Vue reader entry exports `registerBlockView`, `NodeViewWrapper` and `NodeViewContent`, so a view draws in a host that loads only the reader. `NodeViewContent` places the child blocks of the block the view draws.
+
+```ts
+import { defineComponent, h } from "vue";
+import { NodeViewContent, NodeViewWrapper, registerBlockView } from "@nimling/marblocks/reader";
+
+registerBlockView({
+  type: "callout",
+  component: defineComponent({
+    setup: () => () => h(NodeViewWrapper, null, () => h(NodeViewContent)),
+  }),
+});
+```
+
 ### Compose the surroundings in Vue
 
 ```vue
