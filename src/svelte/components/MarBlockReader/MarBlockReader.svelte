@@ -18,6 +18,7 @@
     MarPollData,
   } from "@/types/marBlockEditor.types";
   import BlockIcon from "./BlockIcon.svelte";
+  import Frontmatter from "./Frontmatter.svelte";
   import BlockTree from "./BlockTree.svelte";
   import { setReaderContext, type MarBlockReaderMention } from "./reader";
   import { resolveBlockPart } from "./views";
@@ -39,6 +40,7 @@
     readonlyDisplay,
     resolveGuarded,
     headingNumbering,
+    showFrontmatter = false,
     onopenpageblock,
     onopenmention,
     onopenrecording,
@@ -85,6 +87,8 @@
     resolveGuarded?: (blockId: string) => Promise<MarGuardedBlock | null>;
     /** Controls automatic heading numbering. */
     headingNumbering?: MarBlockHeadingNumbering;
+    /** Draws the document front matter as a table above the blocks. Hidden by default. */
+    showFrontmatter?: boolean;
     /** Fires with the asset id when a page block is opened. */
     onopenpageblock?: (assetId: string) => void;
     /** Fires with the mention when a mention of a declared type is opened. */
@@ -251,6 +255,7 @@
   {@render aside?.({ doc })}
   <div class="mar-block-editor-content" style:--mar-block-width={documentWidth}>
     {@render before?.({ doc })}
+    {#if showFrontmatter && doc.frontmatter?.length}<Frontmatter entries={doc.frontmatter} />{/if}
     <div class="mar-block-surface" role="presentation" onclick={onSurfaceClick}>
       <BlockTree ids={visibleIds} />
     </div>

@@ -1,9 +1,10 @@
-import type { BlockId, MarDocument } from "../model/types";
+import type { BlockId, FrontmatterEntry, MarDocument } from "../model/types";
 import { isTextKind } from "../model/schema";
 
 export interface DocumentView {
   empty: boolean;
   width: string | undefined;
+  frontmatter: FrontmatterEntry[];
   numbering: NonNullable<MarDocument["page"]>["numbering"] | null;
   pageCount: number;
   pageNumber: boolean;
@@ -21,6 +22,7 @@ export const documentView = (doc: MarDocument): DocumentView => {
       return !!block && isTextKind(block.kind) && !(Array.isArray(block.content) && block.content.length);
     }),
     width: doc.width || undefined,
+    frontmatter: doc.frontmatter ?? [],
     numbering,
     pageCount,
     pageNumber: !!numbering && !(numbering.skipFirst && pageCount === 1),

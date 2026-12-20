@@ -19,6 +19,7 @@ import type {
 } from "@/model/types";
 import { BlockTree } from "@/render/BlockTree";
 import { documentView } from "@/render/documentView";
+import { frontmatterRows } from "@/render/frontmatterView";
 import { resolveBlockPart } from "@/render/views/registry";
 import RemoteCursors from "@/render/RemoteCursors.vue";
 import { createEditorSurface } from "@/interaction/editorSurface";
@@ -81,6 +82,7 @@ const {
   clipboard = true,
   dragGhostTo = "body",
   overlayTo,
+  showFrontmatter = false,
 } = defineProps<{
   /** Document content as a json MarDocument, or as a string read per contentType. */
   modelValue?: MarDocument | string;
@@ -181,6 +183,8 @@ const {
   dragGhostTo?: string | HTMLElement;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
+  /** Draws the document front matter as a table above the blocks, in the editor and in read mode. Hidden by default. */
+  showFrontmatter?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -371,6 +375,7 @@ defineExpose({
     v-if="!engine.editable.value"
     ref="readerRef"
     :engine="engine"
+    :show-frontmatter="showFrontmatter"
     @section-change="emit('section-change', $event)"
   >
     <template v-if="$slots.aside" #aside="scope">
@@ -394,6 +399,15 @@ defineExpose({
       :style="{ '--mar-block-width': view.width }"
     >
       <slot name="before" :engine="engine" />
+      <dl v-if="showFrontmatter && view.frontmatter.length" class="mar-frontmatter">
+        <div v-for="row in frontmatterRows(view.frontmatter)" :key="row.key" class="mar-frontmatter-row" :data-kind="row.kind">
+          <dt class="mar-frontmatter-key">{{ row.key }}</dt>
+          <dd class="mar-frontmatter-value">
+            <template v-if="row.kind === 'list'"><span v-for="item in row.items" :key="item" class="mar-frontmatter-item">{{ item }}</span></template>
+            <template v-else>{{ row.text }}</template>
+          </dd>
+        </div>
+      </dl>
       <div
         ref="surfaceEl"
         class="mar-block-surface"

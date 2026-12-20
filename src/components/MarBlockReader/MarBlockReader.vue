@@ -11,6 +11,7 @@ import type {
 } from "@/model/types";
 import { BlockTree } from "@/render/BlockTree";
 import { documentView, visibleRoot } from "@/render/documentView";
+import { frontmatterRows } from "@/render/frontmatterView";
 import { resolveBlockPart } from "@/render/views/registry";
 import { createReaderSurface } from "@/interaction/editorSurface";
 import type {
@@ -84,6 +85,8 @@ const {
   headingNumbering?: MarBlockHeadingNumbering;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
+  /** Draws the document front matter as a table above the blocks. Hidden by default. */
+  showFrontmatter?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -231,6 +234,15 @@ defineExpose({
       :style="{ '--mar-block-width': view.width }"
     >
       <slot name="before" :engine="engine" />
+      <dl v-if="showFrontmatter && view.frontmatter.length" class="mar-frontmatter">
+        <div v-for="row in frontmatterRows(view.frontmatter)" :key="row.key" class="mar-frontmatter-row" :data-kind="row.kind">
+          <dt class="mar-frontmatter-key">{{ row.key }}</dt>
+          <dd class="mar-frontmatter-value">
+            <template v-if="row.kind === 'list'"><span v-for="item in row.items" :key="item" class="mar-frontmatter-item">{{ item }}</span></template>
+            <template v-else>{{ row.text }}</template>
+          </dd>
+        </div>
+      </dl>
       <div ref="surfaceEl" class="mar-block-surface">
         <BlockTree :ids="visibleIds" :engine="engine" />
       </div>

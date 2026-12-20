@@ -53,6 +53,7 @@ import { BlockTree } from "../../render/BlockTree";
 import { RemoteCursors } from "../../render/RemoteCursors";
 import { resolveBlockPart } from "../../render/registry";
 import { useDestroy, useSignals } from "../../render/signals";
+import { Frontmatter } from "../../render/Frontmatter";
 import {
   MarBlockReader,
   type MarBlockReaderHandle,
@@ -166,6 +167,8 @@ export interface MarBlockEditorProps {
   dragGhostTo?: string | HTMLElement;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
+  /** Draws the document front matter as a table above the blocks, in the editor and in read mode. Hidden by default. */
+  showFrontmatter?: boolean;
   /** The document changed; the value is serialized per contentType. */
   onChange?: (value: string) => void;
   /** The visible section of a stepped document changed. */
@@ -371,6 +374,7 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
     return createElement(MarBlockReader, {
       ref: reader,
       engine,
+      showFrontmatter: props.showFrontmatter,
       onSectionChange: props.onSectionChange,
       aside: props.aside,
       before: props.before,
@@ -400,6 +404,9 @@ export const MarBlockEditor = forwardRef<MarBlockEditorHandle, MarBlockEditorPro
         style: { "--mar-block-width": view.width } as CSSProperties,
       },
       props.before?.({ engine }),
+      props.showFrontmatter && view.frontmatter.length
+        ? createElement(Frontmatter, { entries: view.frontmatter })
+        : null,
       createElement(
         "div",
         {

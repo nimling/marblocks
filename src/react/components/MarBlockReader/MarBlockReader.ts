@@ -37,6 +37,7 @@ import type {
 import { BlockTree } from "../../render/BlockTree";
 import { resolveBlockPart } from "../../render/registry";
 import { useDestroy, useSignals } from "../../render/signals";
+import { Frontmatter } from "../../render/Frontmatter";
 
 export interface MarBlockReaderSteps {
   index: number;
@@ -101,6 +102,8 @@ export interface MarBlockReaderProps {
   onCloseOverlay?: (id: string) => void;
   /** Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default. */
   overlayTo?: string | HTMLElement;
+  /** Draws the document front matter as a table above the blocks. Hidden by default. */
+  showFrontmatter?: boolean;
   /** The engine asks the host to show a notice. */
   onNotify?: (severity: "success", summary: string, detail?: string, timeoutMs?: number) => void;
   /** Drawn beside the document column. */
@@ -228,6 +231,9 @@ export const MarBlockReader = forwardRef<MarBlockReaderHandle, MarBlockReaderPro
         style: { "--mar-block-width": view.width } as CSSProperties,
       },
       props.before?.({ engine }),
+      props.showFrontmatter && view.frontmatter.length
+        ? createElement(Frontmatter, { entries: view.frontmatter })
+        : null,
       createElement(
         "div",
         { ref: surfaceEl, className: "mar-block-surface" },

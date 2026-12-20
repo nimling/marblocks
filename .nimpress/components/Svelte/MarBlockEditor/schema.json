@@ -511,6 +511,12 @@
       ],
       "mock": "mockObject"
     },
+    "showFrontmatter": {
+      "description": "Draws the document front matter as a table above the blocks. Hidden by default.",
+      "default": false,
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
     "createPoll": {
       "description": "Creates the backing poll when the user inserts a poll block and returns its reference.",
       "tsType": "(question: string, options: string[]) => Promise<MarPollRef | null>",

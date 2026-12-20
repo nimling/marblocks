@@ -60,4 +60,4 @@ The core passes these names: `at` and the icon of each mention, `chevron-down`, 
 
 The names `more-vert`, `chevron-left` and `chevron-right` reach the icon part from the plain block handle and the plain step control. Without an icon part each draws a text glyph.
 
-The document frontmatter is not drawn. A host that shows it reads `engine.doc.value.frontmatter` and builds its rows with the helpers `propertyKind`, `propertyText`, `propertyItems` and `propertyListFrom`.
+The document front matter is hidden by default. The `showFrontmatter` prop of the editor and the reader, in every entry, draws it as a `dl.mar-frontmatter` above the blocks. A host that draws its own reads `engine.doc.value.frontmatter` and builds its rows with the helpers `propertyKind`, `propertyText`, `propertyItems` and `propertyListFrom`.

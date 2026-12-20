@@ -42,6 +42,7 @@
   import type { MarMediaAsset, MarMediaKind } from "@/types/media.types";
   import { portal } from "../../utils/portal";
   import MarBlockReader from "../MarBlockReader/MarBlockReader.svelte";
+  import Frontmatter from "../MarBlockReader/Frontmatter.svelte";
   import { resolveBlockPart } from "../MarBlockReader/views";
   import BlockTree from "./BlockTree.svelte";
   import RemoteCursors from "./RemoteCursors.svelte";
@@ -71,6 +72,7 @@
     audioSocketUrl,
     createAudioSocket,
     headingNumbering,
+    showFrontmatter = false,
     createPoll,
     resolvePoll,
     votePoll,
@@ -154,6 +156,8 @@
     createAudioSocket?: () => WebSocket;
     /** Controls automatic heading numbering, echoed back on change. */
     headingNumbering?: MarBlockHeadingNumbering;
+    /** Draws the document front matter as a table above the blocks. Hidden by default. */
+    showFrontmatter?: boolean;
     /** Creates the backing poll when the user inserts a poll block and returns its reference. */
     createPoll?: (question: string, options: string[]) => Promise<MarPollRef | null>;
     /** Resolves the live question, options, and vote tallies for a poll block. */
@@ -393,6 +397,7 @@
     {resolveWeather}
     {readonlyDisplay}
     {resolveGuarded}
+    {showFrontmatter}
     headingNumbering={engine.numbering.value}
     {onopenpageblock}
     {onopenmention}
@@ -408,6 +413,7 @@
     {@render aside?.({ engine })}
     <div class="mar-block-editor-content" style:--mar-block-width={view.width}>
       {@render before?.({ engine })}
+      {#if showFrontmatter && view.frontmatter.length}<Frontmatter entries={view.frontmatter} />{/if}
       <div bind:this={surfaceEl} class={["mar-block-surface", view.empty ? "mar-block-surface-empty" : ""]}>
         <BlockTree ids={engine.doc.value.root} {engine} />
         {#if binding}

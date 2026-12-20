@@ -38,6 +38,7 @@ export interface MountedEditor {
   changes: string[];
   setMode: (mode: "edit" | "read") => Promise<void>;
   setValue: (value: string) => Promise<void>;
+  setShowFrontmatter: (show: boolean) => Promise<void>;
   settle: () => Promise<void>;
   unmount: () => void;
 }
@@ -186,6 +187,22 @@ export const editorContract = async (mounted: MountedEditor): Promise<void> => {
   engine().undo();
   await until(() => host.querySelector<HTMLTextAreaElement>("textarea.mar-be-source")?.value === "let a = 1");
   expect(host.querySelector<HTMLTextAreaElement>("textarea.mar-be-source")?.value).toBe("let a = 1");
+
+  await mounted.setValue("---\ntitle: Release notes\ntags:\n  - news\n  - docs\n---\n\n# Body");
+  expect(host.querySelector(".mar-frontmatter"), "front matter is hidden by default").toBeNull();
+  await mounted.setShowFrontmatter(true);
+  const rows = (): string[] =>
+    [...host.querySelectorAll(".mar-frontmatter-row")].map(
+      (row) => `${row.querySelector("dt")?.textContent?.trim()}=${row.querySelector("dd")?.textContent?.replace(/\s+/g, "")}`,
+    );
+  expect(rows(), "front matter is drawn when shown").toEqual(["title=Releasenotes", "tags=newsdocs"]);
+  expect([...host.querySelectorAll(".mar-frontmatter-item")].map((item) => item.textContent)).toEqual(["news", "docs"]);
+  expect(host.querySelector(".mar-frontmatter")?.closest(".mar-block-editor-content"), "inside the document column").not.toBeNull();
+  await mounted.setMode("read");
+  expect(rows(), "front matter is drawn in read mode").toEqual(["title=Releasenotes", "tags=newsdocs"]);
+  await mounted.setShowFrontmatter(false);
+  expect(host.querySelector(".mar-frontmatter"), "front matter is hidden again").toBeNull();
+  await mounted.setMode("edit");
 
   const weather = makeBlock("weather", { label: "Oslo" });
   const poll = makeBlock("poll", { pollId: "p1", question: "Lunch?", options: ["Soup", "Bread"] });

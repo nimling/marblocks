@@ -117,6 +117,41 @@
   margin-inline: auto;
 }
 
+.mar-block-editor-content > .mar-frontmatter {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1em;
+  row-gap: 0.25em;
+  width: 100%;
+  max-width: var(--mar-block-width, none);
+  margin: 0 auto 1em;
+  padding: 0.5em 0.75em;
+  padding-inline-start: calc(var(--mar-block-gutter) + 0.75em);
+  border: 1px solid var(--mar-content-border-color);
+  border-radius: var(--mar-content-border-radius);
+  background: var(--mar-surface-50);
+  color: var(--mar-text-color);
+  overflow-wrap: anywhere;
+}
+
+.mar-frontmatter-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.mar-frontmatter-key {
+  margin: 0;
+  color: var(--mar-text-muted-color);
+}
+
+.mar-frontmatter-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  margin: 0;
+}
 .mar-block-editor-backdrop {
   background: color-mix(in oklab, var(--mar-surface-0), var(--mar-image-backdrop) 8%);
 }

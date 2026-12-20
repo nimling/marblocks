@@ -13,7 +13,7 @@ describe("the React editor", () => {
     const root = createRoot(host);
     const editor = createRef<MarBlockEditorHandle>();
     const changes: string[] = [];
-    const state = { value: SOURCE, mode: "edit" as "edit" | "read" };
+    const state = { value: SOURCE, mode: "edit" as "edit" | "read", showFrontmatter: false };
     const settle = async (): Promise<void> => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -29,6 +29,7 @@ describe("the React editor", () => {
               ref: editor,
               value: state.value,
               mode: state.mode,
+              showFrontmatter: state.showFrontmatter,
               contentType: "markdown",
               ...HOST,
               onChange: (next: string) => changes.push(next),
@@ -50,6 +51,10 @@ describe("the React editor", () => {
       },
       setValue: async (next) => {
         state.value = next;
+        await render();
+      },
+      setShowFrontmatter: async (next) => {
+        state.showFrontmatter = next;
         await render();
       },
       unmount: () => act(() => root.unmount()),

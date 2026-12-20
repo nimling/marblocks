@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { mountBlockEditor, registerBlockPart } from "@/element";
+import { mountBlockEditor, mountBlockReader, registerBlockPart } from "@/element";
+import { marDocumentFromMarkdown, marDocumentToMarkdown } from "@/serialize/markdown";
 import { editorContract, HOST, SOURCE } from "./editorContract";
 
 describe("the element editor", () => {
@@ -25,6 +26,10 @@ describe("the element editor", () => {
       },
       setValue: async (value) => {
         editor.update({ value });
+        await settle();
+      },
+      setShowFrontmatter: async (showFrontmatter) => {
+        editor.update({ showFrontmatter });
         await settle();
       },
       unmount: () => editor.destroy(),
@@ -68,5 +73,18 @@ describe("the element editor", () => {
     const editor = mountBlockEditor(host, { value: "# Title", contentType: "markdown" });
     expect(host.querySelector(".mar-heading-toggle .host-icon")?.textContent).toBe("chevron-down");
     editor.destroy();
+  });
+});
+
+describe("front matter", () => {
+  it("is drawn from a document object a host imports, and only when shown", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const doc = { ...marDocumentFromMarkdown("# Title"), frontmatter: [{ key: "owner", value: "Ada" }] };
+    const reader = mountBlockReader(host, { value: doc });
+    expect(host.querySelector(".mar-frontmatter")).toBeNull();
+    reader.update({ showFrontmatter: true });
+    expect(host.querySelector(".mar-frontmatter-row")?.textContent).toBe("ownerAda");
+    expect(marDocumentToMarkdown(reader.engine.doc.value).startsWith("---\nowner: Ada\n---")).toBe(true);
+    reader.destroy();
   });
 });

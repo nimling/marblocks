@@ -126,6 +126,12 @@
       ],
       "mock": "mockObject"
     },
+    "showFrontmatter": {
+      "description": "Draws the document front matter as a table above the blocks. Hidden by default.",
+      "default": false,
+      "type": "boolean",
+      "mock": "mockBoolean"
+    },
     "onopenpageblock": {
       "description": "Fires with the asset id when a page block is opened.",
       "tsType": "(assetId: string) => void",

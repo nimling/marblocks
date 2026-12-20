@@ -155,7 +155,7 @@ The regions are slots in Vue, snippets in Svelte and render props in React, unde
 | `handle` | `blockId`, `locked`, `dragStart`, `openMenu` | Beside the hovered block | A plain button that drags the block and opens its menu |
 | `steps` | `index`, `count`, `previous`, `next`, `goTo` | Below the surface while reading a stepped document | A plain previous and next control |
 
-A slot the host passes empty turns its region off: an empty `handle` slot removes the handle. The document frontmatter is not drawn; a host that shows it reads `engine.doc.value.frontmatter`.
+A slot the host passes empty turns its region off: an empty `handle` slot removes the handle. The document front matter is not drawn unless `showFrontmatter` is set, a prop of the editor and the reader in Vue, Svelte, React (`showFrontmatter`) and the element entry (`showFrontmatter` option); a host that draws its own reads `engine.doc.value.frontmatter`.
 
 ## Vue props
 

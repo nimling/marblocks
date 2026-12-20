@@ -6,6 +6,7 @@ import type { MarBlockHeadingNumbering } from "../types/marBlockEditor.types";
 import { documentView, visibleRoot } from "../render/documentView";
 import { createEditorSurface, createReaderSurface } from "../interaction/editorSurface";
 import type { RemotePeer } from "../collab/peers";
+import { drawFrontmatter } from "./frontmatter";
 import { createTreeRenderer } from "./render";
 import { resolveBlockPart } from "./registry";
 
@@ -13,6 +14,8 @@ export interface BlockEditorOptions extends Omit<MountedEngineOptions, "content"
   value?: MarDocument | string;
   mode?: MarDocumentMode;
   headingNumbering?: MarBlockHeadingNumbering;
+  /** Draws the document front matter as a table above the blocks. Hidden by default. */
+  showFrontmatter?: boolean;
   shortcuts?: boolean;
   clipboard?: boolean;
   dragGhostTo?: string | HTMLElement;
@@ -61,6 +64,7 @@ const engineOptions = (options: BlockEditorOptions): MountedEngineOptions => {
     value,
     mode,
     headingNumbering: _numbering,
+    showFrontmatter: _showFrontmatter,
     shortcuts: _shortcuts,
     clipboard: _clipboard,
     dragGhostTo: _ghost,
@@ -89,6 +93,8 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
 
   const frame = div("mar-block-editor");
   const content = div("mar-block-editor-content");
+  const frontmatter = document.createElement("dl");
+  frontmatter.className = "mar-frontmatter";
   const surfaceEl = div("mar-block-surface");
   const cursors = div("mar-remote-cursors");
   const pageNumber = div("mar-block-page-number");
@@ -195,6 +201,10 @@ export const mountBlockEditor = (target: HTMLElement, initial: BlockEditorOption
     surfaceEl.className = editable && view.empty ? "mar-block-surface mar-block-surface-empty" : "mar-block-surface";
 
     if (cursors.parentNode) cursors.parentNode.removeChild(cursors);
+    const framed = !!options.showFrontmatter && view.frontmatter.length > 0;
+    if (framed) drawFrontmatter(frontmatter, view.frontmatter);
+    if (framed && frontmatter.parentNode !== content) content.insertBefore(frontmatter, surfaceEl);
+    if (!framed && frontmatter.parentNode) frontmatter.remove();
     tree.render(editable ? doc.root : visibleRoot(doc, view, sectionIndex));
     if (editable) surface.bind(surfaceEl, frame);
     else reader.bind(surfaceEl);

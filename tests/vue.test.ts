@@ -10,6 +10,7 @@ describe("the Vue editor", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const value = ref(SOURCE);
     const mode = ref<"edit" | "read">("edit");
+    const showFrontmatter = ref(false);
     const changes: string[] = [];
     const editor = ref<{ engine: BlockEngine } | null>(null);
     const app = createApp({
@@ -18,6 +19,7 @@ describe("the Vue editor", () => {
           ref: editor,
           modelValue: value.value,
           mode: mode.value,
+          showFrontmatter: showFrontmatter.value,
           contentType: "markdown",
           ...HOST,
           onChange: (next: string) => changes.push(next),
@@ -39,6 +41,10 @@ describe("the Vue editor", () => {
       },
       setValue: async (next) => {
         value.value = next;
+        await settle();
+      },
+      setShowFrontmatter: async (next) => {
+        showFrontmatter.value = next;
         await settle();
       },
       unmount: () => app.unmount(),

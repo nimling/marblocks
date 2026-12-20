@@ -477,6 +477,11 @@
       "description": "Where the built in overlays are mounted. Each one sits on its anchor inside the editor by default.",
       "type": "string",
       "mock": "mockWord"
+    },
+    "showFrontmatter": {
+      "description": "Draws the document front matter as a table above the blocks. Hidden by default.",
+      "type": "boolean",
+      "mock": "mockBoolean"
     }
   },
   "required": [],
