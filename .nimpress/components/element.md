@@ -5,7 +5,7 @@ tags: [editor, reader, element, dom, component]
 order: 3
 ---
 
-The element entry mounts the block editor and the block reader into any DOM node. It runs on the same shared engine as the Vue, Svelte and React entries and draws the same document. It has no peer dependency and bundles with any bundler.
+The element entry mounts the block editor into any DOM node, and the separate element reader entry mounts the block reader. Both run on the shared engine code of the Vue, Svelte and React entries and draw the same document. The reader entry reaches no editor module. It has no peer dependency and bundles with any bundler.
 
 ## Usage
 
@@ -15,7 +15,9 @@ The element entry mounts the block editor and the block reader into any DOM node
 <link rel="stylesheet" href="/node_modules/@nimling/marblocks/dist/element/style.css" />
 <div id="editor"></div>
 <script type="module">
-  import { mountBlockEditor } from "@nimling/marblocks/element";
+  import { mountBlockEditor, loadFormats } from "@nimling/marblocks/element";
+
+  await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
 
   const editor = mountBlockEditor(document.getElementById("editor"), {
     value: "# Hello\n\nA first paragraph.",
@@ -25,27 +27,32 @@ The element entry mounts the block editor and the block reader into any DOM node
 </script>
 ```
 
+The format is registered before the editor mounts, because `contentType` is `json` or the name of a registered format. Block kinds beyond the standard Markdown blocks are registered the same way with `loadBlockPlugins([() => import("@nimling/marblocks/plugins/containers")])`, and a kind no plugin registered is dropped when the document is read.
+
 The stylesheet carries light defaults for every `--mar-*` property it reads, so the page needs no tokens. Without `onOpenOverlay`, the slash menu, the block menu, the mention card and the tooltips are drawn by the entry itself, as [Overlays](/integration/overlays) describes. The entry needs no overlay wiring.
 
 ### Read a document
 
-`mountBlockReader` draws a document for reading and takes the same options.
+`mountBlockReader` comes from `@nimling/marblocks/element/reader`, a separate entry with its own stylesheet and its own registries. It draws a document for reading and takes the reading options of the table below. A host that mounts an editor and a reader registers its formats and block plugins from each entry it mounts.
 
 ```ts
-import { mountBlockReader } from "@nimling/marblocks/element";
-import "@nimling/marblocks/dist/element/style.css";
+import { mountBlockReader, loadFormats, loadBlockPlugins } from "@nimling/marblocks/element/reader";
+import "@nimling/marblocks/dist/reader/element/style.css";
+
+await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
+await loadBlockPlugins([() => import("@nimling/marblocks/plugins/containers")]);
 
 const reader = mountBlockReader(target, { value, contentType: "markdown" });
 ```
 
 ## Options
 
-Both functions take a target element and one options object. The host callbacks of [Host callbacks](/integration/config) are options under the same names. These are the rest.
+Both functions take a target element and one options object. The host callbacks of [Host callbacks](/integration/config) are options under the same names. These are the rest. The reader takes the reading options only: `value`, `contentType`, `type`, `engine` (a `ReaderEngine`), `readonlyDisplay`, `resolveWeather`, `resolveGuarded`, the other reading callbacks, `headingNumbering`, `showFrontmatter`, `onSectionChange` and the regions `aside`, `before`, `after` and `steps`.
 
 | Option | Description |
 |---|---|
 | `value` | The document, or a string read per `contentType` |
-| `contentType` | How a string value is read and emitted: `json`, `yaml`, `html` or `markdown` |
+| `contentType` | How a string value is read and emitted: `json`, or the name of a registered format such as `markdown`, `yaml` or `html` |
 | `mode` | `edit` or `read` |
 | `type` | `document` or `template`. A template sets the edit modes and a document enforces them |
 | `engine` | An engine the host created. The entry then creates none |
@@ -67,14 +74,13 @@ Both functions take a target element and one options object. The host callbacks 
 
 ## The handle
 
-Both functions return a handle.
+Both functions return a handle. The reader handle has `engine`, `update`, the section calls and `destroy`. The editor handle adds `getContent` and `startExternalDrag`.
 
 | Member | Description |
 |---|---|
 | `engine` | The engine the entry draws |
 | `update(options)` | Applies new options without remounting |
-| `getMarkdown()` | The document as Markdown |
-| `getHTML()` | The document as HTML |
+| `getContent(contentType, options)` | The document in JSON or in a registered format, with the options of that format. Editor handle only |
 | `sectionIndex()` | The current section while reading in steps |
 | `sectionCount()` | The number of sections |
 | `goToSection(index)` | Moves to a section |

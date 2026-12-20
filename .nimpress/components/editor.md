@@ -5,7 +5,7 @@ tags: [editor, vue, svelte, react, slots, component]
 order: 1
 ---
 
-`MarBlockEditor` is the mounted editor. It exists in Vue, Svelte and React under the same name, on one shared engine. It creates the engine, draws the block tree and handles typing, selection, shortcuts, copy, paste, the block handle and drag and drop. It draws nothing else. A toolbar, a title, a sidebar and a page frame are the host's own markup, placed around the component or inside it through slots in Vue, snippets in Svelte and render props in React.
+`MarBlockEditor` is the mounted editor. It exists in Vue, Svelte and React under the same name, on one shared engine. It creates the engine, draws the block tree and handles typing, selection, shortcuts, copy, paste, the block handle and drag and drop. It draws nothing else. A toolbar, a title, a sidebar and a page frame are the host's own markup, placed around the component or inside it through slots in Vue, snippets in Svelte and render props in React. JSON is the one format it reads and writes by itself. Markdown, YAML and HTML are formats the host registers with `loadFormats`, and every block kind beyond the standard Markdown blocks comes from a block plugin the host registers with `loadBlockPlugins`.
 
 ## Usage
 
@@ -14,8 +14,11 @@ order: 1
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { MarBlockEditor } from "@nimling/marblocks";
+import { MarBlockEditor, loadFormats, loadBlockPlugins } from "@nimling/marblocks";
 import "@nimling/marblocks/dist/style.css";
+
+await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
+await loadBlockPlugins([() => import("@nimling/marblocks/plugins/containers")]);
 
 const value = ref("# Hello\n\nA first paragraph.");
 </script>
@@ -29,8 +32,11 @@ const value = ref("# Hello\n\nA first paragraph.");
 
 ```svelte
 <script lang="ts">
-  import { MarBlockEditor } from "@nimling/marblocks/svelte";
+  import { MarBlockEditor, loadFormats, loadBlockPlugins } from "@nimling/marblocks/svelte";
   import "@nimling/marblocks/dist/svelte/style.css";
+
+  await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
+  await loadBlockPlugins([() => import("@nimling/marblocks/plugins/containers")]);
 
   let value = $state("# Hello\n\nA first paragraph.");
 </script>
@@ -42,8 +48,11 @@ const value = ref("# Hello\n\nA first paragraph.");
 
 ```tsx
 import { useState } from "react";
-import { MarBlockEditor } from "@nimling/marblocks/react";
+import { MarBlockEditor, loadFormats, loadBlockPlugins } from "@nimling/marblocks/react";
 import "@nimling/marblocks/dist/react/style.css";
+
+await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
+await loadBlockPlugins([() => import("@nimling/marblocks/plugins/containers")]);
 
 export function Editor() {
   const [value, setValue] = useState("# Hello\n\nA first paragraph.");
@@ -165,7 +174,7 @@ The editor takes every host callback of [Host callbacks](/integration/config) as
 |---|---|---|---|
 | `modelValue` | `MarDocument \| string` | `""` | The document, or a string read per `contentType` |
 | `mode` | `"edit" \| "read"` | `"edit"` | Read mode draws the same engine through [MarBlockReader](./reader) |
-| `contentType` | `"json" \| "yaml" \| "html" \| "markdown"` | `"json"` | How a string value is read and emitted |
+| `contentType` | `"json"` or the name of a registered format | `"json"` | How a string value is read and emitted. A name such as `"markdown"` needs its format registered with `loadFormats` |
 | `type` | `"document" \| "template"` | | A template sets the edit modes and a document enforces them |
 | `engine` | `BlockEngine` | | An engine the host created. The editor then creates none |
 | `collab` | `(engine) => MountedCollab` | | Attaches a collaboration binding to the engine, such as `createYBinding` from the collab entry. The editor draws its remote cursors |
@@ -232,11 +241,13 @@ The props `overlayTo`, `slashCommands`, `blockOptions`, `readonlyDisplay`, `reso
 
 ## Exposed
 
-Vue exposes `engine`, `getMarkdown()`, `getHTML()`, `startExternalDrag(event, { label, insert })` for dragging a new block in from the host's own palette, and the section controls `sectionIndex`, `sectionCount`, `goToSection(index)`, `nextSection()` and `previousSection()`.
+Vue exposes `engine`, `getContent(contentType, options)`, `startExternalDrag(event, { label, insert })` for dragging a new block in from the host's own palette, and the section controls `sectionIndex`, `sectionCount`, `goToSection(index)`, `nextSection()` and `previousSection()`.
 
-Svelte exposes `getEngine()`, `getMarkdown()`, `getHTML()`, `startExternalDrag` and the section functions.
+Svelte exposes `getEngine()`, `getContent(contentType, options)`, `startExternalDrag` and the section functions.
 
-React exposes the same through the ref: `engine`, `getMarkdown`, `getHTML`, `startExternalDrag` and the section controls.
+React exposes the same through the ref: `engine`, `getContent`, `startExternalDrag` and the section controls.
+
+`getContent` writes the document in JSON or in the format registered under the name it is given, with the options of that format: `getContent("markdown")` after `loadFormats` has registered `@nimling/marblocks/formats/markdown`. A name nothing registered throws `No "markdown" format is registered ...` with the import to add.
 
 ## Tables
 
