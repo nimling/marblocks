@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "name": "typescript-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/typescript-patterns",
+      "files": [
+        "SKILL.md",
+        "references/type-design.md",
+        "references/type-level-testing.md"
+      ]
+    },
+    {
+      "name": "vite-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/vite-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "vue-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/vue-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}
