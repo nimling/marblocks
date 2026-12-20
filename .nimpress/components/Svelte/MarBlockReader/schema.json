@@ -10,12 +10,14 @@
       "mock": "mockParagraph"
     },
     "contentType": {
-      "description": "How a string value is read.",
+      "description": "How a string value is read. A type other than json needs its format registered with loadFormats.",
       "default": "json",
       "enum": [
         "json",
+        "markdown",
+        "yaml",
         "html",
-        "markdown"
+        "email"
       ],
       "mock": "mockOption"
     },

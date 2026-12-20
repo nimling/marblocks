@@ -9,11 +9,13 @@
       "mock": "mockWord"
     },
     "contentType": {
-      "description": "How a string value is read.",
+      "description": "How a string value is read. A type other than json needs its format registered with loadFormats.",
       "enum": [
         "json",
+        "markdown",
+        "yaml",
         "html",
-        "markdown"
+        "email"
       ],
       "mock": "mockOption"
     },
@@ -44,8 +46,10 @@
             "contentType": {
               "enum": [
                 "json",
+                "markdown",
+                "yaml",
                 "html",
-                "markdown"
+                "email"
               ]
             },
             "type": {
@@ -296,14 +300,8 @@
         "getJSON": {
           "tsType": "() => string"
         },
-        "getYAML": {
-          "tsType": "() => string"
-        },
-        "getHTML": {
-          "tsType": "() => string"
-        },
-        "getMarkdown": {
-          "tsType": "() => string"
+        "getContent": {
+          "tsType": "(contentType: string, options?: Record<string, unknown>) => string"
         },
         "getText": {
           "tsType": "() => string"
@@ -348,9 +346,7 @@
         "currentBlockId",
         "getValue",
         "getJSON",
-        "getYAML",
-        "getHTML",
-        "getMarkdown",
+        "getContent",
         "getText",
         "undo",
         "redo",

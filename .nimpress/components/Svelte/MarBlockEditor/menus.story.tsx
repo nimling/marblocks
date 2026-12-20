@@ -1,9 +1,16 @@
 import { svelteStory } from '@nimtech/nimpress/story'
-import { loadBlockPlugins, loadFormats } from '@nimling/marblocks/svelte'
+import { loadBlockPlugins, loadBlockViews, loadFormats } from '@nimling/marblocks/svelte'
 import { allBlockPlugins } from '@nimling/marblocks/plugins/all'
 
 await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
 await loadBlockPlugins(allBlockPlugins)
+await loadBlockViews([
+  () => import('@nimling/marblocks/plugins/containers/svelte'),
+  () => import('@nimling/marblocks/plugins/media/svelte'),
+  () => import('@nimling/marblocks/plugins/data/svelte'),
+  () => import('@nimling/marblocks/plugins/inputs/svelte'),
+  () => import('@nimling/marblocks/plugins/document/svelte'),
+])
 
 // story: Menus
 export default svelteStory({

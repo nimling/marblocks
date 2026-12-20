@@ -14,6 +14,7 @@ export default defineConfig({
         { find: /^@nimling\/marblocks\/(svelte|react|element)\/reader$/, replacement: fileURLToPath(new URL('./src/$1/reader.ts', import.meta.url)) },
         { find: /^@nimling\/marblocks\/formats\/(markdown|yaml|html|email)$/, replacement: fileURLToPath(new URL('./src/formats/plugins/$1.ts', import.meta.url)) },
         { find: /^@nimling\/marblocks\/plugins\/(layout|containers|media|data|inputs|document|all)$/, replacement: fileURLToPath(new URL('./src/plugins/$1.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/plugins\/(containers|media|data|inputs|document)\/svelte$/, replacement: fileURLToPath(new URL('./src/plugins/$1/svelteViews.ts', import.meta.url)) },
         { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }
       ]
     }
