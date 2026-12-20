@@ -1,4 +1,9 @@
 import { reactStory } from '@nimtech/nimpress/story'
+import { loadBlockPlugins, loadFormats } from '@nimling/marblocks/react'
+import { allBlockPlugins } from '@nimling/marblocks/plugins/all'
+
+await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
+await loadBlockPlugins(allBlockPlugins)
 
 // story: Menus
 export default reactStory({

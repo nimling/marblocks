@@ -1,4 +1,8 @@
 import { vueStory } from '@nimtech/nimpress/story'
+import { loadBlockPlugins, loadFormats } from '@nimling/marblocks'
+
+await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
+await loadBlockPlugins([() => import('@nimling/marblocks/plugins/containers')])
 
 // story: Blocks
 export default vueStory({

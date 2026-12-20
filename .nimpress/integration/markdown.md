@@ -5,7 +5,27 @@ tags: [markdown, serialize, containers, fences, emoji]
 order: 7
 ---
 
-`marDocumentFromMarkdown(md, options)` reads a string into a document and `marDocumentToMarkdown(doc, { fence })` writes one back. Both are exported from every entry, `/core` included, so a host reads and writes Markdown without a framework.
+Markdown is a format a host registers. The package reads and writes JSON by itself, and every other format is a plugin. `@nimling/marblocks/formats/markdown` reads a string into a document and writes one back.
+
+```ts
+import { loadFormats } from "@nimling/marblocks";
+
+await loadFormats([() => import("@nimling/marblocks/formats/markdown")]);
+```
+
+Once registered, `contentType="markdown"` makes the editor and the reader read and emit Markdown, `engine.getContent("markdown", options)` writes it, and copy and paste go through it. A `contentType` other than `json` that no format is registered under throws `No "markdown" format is registered ...` with the import to add.
+
+`marDocumentFromMarkdown(md, options)` and `marDocumentToMarkdown(doc, options)` are exported from the format module, so a host reads and writes Markdown without a framework.
+
+```ts
+import { marDocumentFromMarkdown, marDocumentToMarkdown } from "@nimling/marblocks/formats/markdown";
+```
+
+The block kinds other than the standard Markdown blocks are read and written when their [block plugin](/integration/plugins) is registered. A kind the model does not know is dropped on read, so register the plugins of the kinds a document holds before it is read. The format learns the fenced kinds of every plugin registered before or after it.
+
+## The clipboard
+
+Copy writes Markdown and paste reads it, through the format named by `EditorConfig.clipboardFormat`, which is `markdown` by default. With no such format registered, the browser handles copy and paste. A partial copy of a text run uses the `writeRange` of the format.
 
 ## Regular Markdown
 
@@ -57,7 +77,7 @@ A value that is a url becomes an inline image. Without a map a shortcode stays t
 
 ## nimpress containers
 
-The reader takes every container nimpress registers.
+The reader takes every container nimpress registers. The containers, tabs, cards, features, actions and code group are kinds of the `containers` plugin, so register it first.
 
 1. The callouts `tip`, `note`, `warning`, `info`, `check`, `abstract`, `success`, `question`, `failure`, `danger`, `bug`, `example` and `quote`. A callout takes a title and the `collapsible`, `open` and `inline` flags.
 
@@ -77,7 +97,7 @@ The reader takes every container nimpress registers.
 
 ## marblocks fences
 
-Any block kind writes as a fence named after the kind, with its options as JSON on the opening line. The writer uses colon fences by default and backtick fences with `{ fence: "backtick" }`. Both read back into the same blocks.
+A kind its plugin lists in `fenced` writes as a fence named after the kind, with its options as JSON on the opening line. The writer uses colon fences by default and backtick fences with `{ fence: "backtick" }`. Both read back into the same blocks.
 
 ```ts
 marDocumentToMarkdown(doc);
@@ -120,7 +140,20 @@ marDocumentToMarkdown(doc, {
 
 ## JSON and YAML
 
-`marDocumentToJson` and `marDocumentToYaml` write the whole document, and `marDocumentFromJson` and `marDocumentFromYaml` read it back to the same document. The `contentType` `"yaml"` reads and emits a document as YAML in the editor, the reader and the element entry, and `engine.getYAML()` gives it.
+JSON is native. `marDocumentToJson` and `marDocumentFromJson` are in every entry and in `core`, and a document in JSON needs no registration. YAML is the `@nimling/marblocks/formats/yaml` format.
+
+```ts
+import { loadFormats } from "@nimling/marblocks";
+import { marDocumentFromYaml, marDocumentToYaml } from "@nimling/marblocks/formats/yaml";
+
+await loadFormats([() => import("@nimling/marblocks/formats/yaml")]);
+```
+
+`marDocumentToYaml` writes the whole document and `marDocumentFromYaml` reads it back to the same document. With the format registered, `contentType="yaml"` reads and emits a document as YAML in the editor, the reader and the element entry, and `engine.getContent("yaml")` gives it.
+
+## HTML and email
+
+`@nimling/marblocks/formats/html` reads and writes the HTML form of a document, `marDocumentFromHtml`, `marBlocksFromHtml` and `marDocumentToHtml`. `@nimling/marblocks/formats/email` writes it as email html, `marDocumentToEmailHtml`. Both draw a kind through the `html` form its plugin carries. They register as `html` and `email`, and email is written only.
 
 ## Document options
 

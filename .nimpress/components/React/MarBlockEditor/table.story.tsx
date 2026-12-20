@@ -1,4 +1,7 @@
 import { reactStory } from '@nimtech/nimpress/story'
+import { loadFormats } from '@nimling/marblocks/react'
+
+await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
 
 // story: Table
 export default reactStory({

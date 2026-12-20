@@ -1,4 +1,8 @@
 import { svelteStory } from '@nimtech/nimpress/story'
+import { loadBlockPlugins, loadFormats } from '@nimling/marblocks/svelte'
+
+await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
+await loadBlockPlugins([() => import('@nimling/marblocks/plugins/containers')])
 
 // story: Read
 export default svelteStory({

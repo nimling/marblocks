@@ -10,6 +10,10 @@ export default defineConfig({
       alias: [
         { find: /^@nimling\/marblocks$/, replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
         { find: /^@nimling\/marblocks\/(svelte|react|element|core|collab)$/, replacement: fileURLToPath(new URL('./src/$1/index.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/reader$/, replacement: fileURLToPath(new URL('./src/reader/index.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/(svelte|react|element)\/reader$/, replacement: fileURLToPath(new URL('./src/$1/reader.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/formats\/(markdown|yaml|html|email)$/, replacement: fileURLToPath(new URL('./src/formats/plugins/$1.ts', import.meta.url)) },
+        { find: /^@nimling\/marblocks\/plugins\/(layout|containers|media|data|inputs|document|all)$/, replacement: fileURLToPath(new URL('./src/plugins/$1.ts', import.meta.url)) },
         { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }
       ]
     }

@@ -37,13 +37,25 @@ const engine = createBlockEditor({
 
 ### Pass the callbacks to a reader
 
-`MarBlockReader` takes the reading subset as props under the same names: `openAsset`, `mentionTypes`, `resolveLinkPreview`, `resolvePoll`, `votePoll`, `resolveWeather`, `readonlyDisplay`, `resolveGuarded`, `countdownLabels`, `audioSocketUrl` and `createAudioSocket`. The Vue and React readers take `resolveArticle` and `resolveRecordingUrl` as well.
+A reader has its own engine, made by `createReaderEngine(content, config)` from `@nimling/marblocks/reader`, and takes `ReaderConfig`, the subset of the editor config that drawing a document needs. `EditorConfig` extends `ReaderConfig`, so the fields below keep one name in both.
+
+| Field | Description |
+|---|---|
+| `contentType`, `type` | How a string value is read, and the document type |
+| `mentionTypes`, `onOpenMention` | The mention types the host opens, and the call that opens one |
+| `openAsset`, `resolveLinkPreview`, `resolveArticle`, `resolvePoll`, `votePoll`, `resolveRecordingUrl`, `resolveWeather`, `resolveGuarded` | The lookups the blocks make |
+| `readonlyDisplay`, `countdownLabels` | How linked kinds draw, and the countdown labels |
+| `audioSocketUrl`, `createAudioSocket` | The recorder socket |
+| `onOpenOverlay`, `onCloseOverlay` | The host's own drawing of a reader overlay, which is a `ReaderOverlay`: `tooltip` or `mentionCard` |
+| `onOpenRecording`, `onOpenPageBlock`, `onOpenArticle` | What a click on a recording, a page block or an article opens |
+
+`MarBlockReader` takes these as props under the same names. A host that wants the document engine of a reader holds a `ReaderEngine`, and a reader follows a live document through `value`, or through `engine.applyRemoteDoc(doc)`. The reader has no `collab` prop and no `notify` event, and the card of a mention or a link has no options button.
 
 ### Choose the slash commands
 
 `slashCommands` takes JSON. Omitted, the menu shows the default set. Every editor entry takes it under the same name.
 
-An array is the whole menu, in order. An entry is the title of a default command, a block kind to place, or a full command with `run`.
+An array is the whole menu, in order. An entry is the title of a default command, a block kind to place, or a full command with `run`. A kind a block plugin adds is placed only once its [plugin](/integration/plugins) is registered, and the entries a plugin lists in `slash` join the default set when it is registered.
 
 ```json
 [
@@ -62,6 +74,8 @@ An object edits the default set. `include` keeps only the named default titles, 
 }
 ```
 
+The `break` kind of that example is added by the `document` plugin, so the entry places it once that plugin is registered.
+
 A full command is the host's own code and takes `title`, `icon`, `description`, `keywords`, `requires` and `run({ engine, blockId })`.
 
 ```ts
@@ -79,11 +93,11 @@ const slashCommands = [
 { "title": "Vote", "kind": "poll", "icon": "chart", "requires": ["createPoll", "resolvePoll"] }
 ```
 
-The default set uses it: Poll requires `createPoll`, Article `searchArticles`, Page `createPageBlock` and Weather `resolveWeather`. Those four are offered only when the host passes their callback.
+The default set uses it, for the kinds of the `data` plugin: Poll requires `createPoll`, Article `searchArticles`, Page `createPageBlock` and Weather `resolveWeather`. Those four are offered only when the host passes their callback.
 
 ### Choose how read mode draws linked kinds
 
-`readonlyDisplay` is `"link"` or `"block"`. Omitted, it is `"link"`. It decides, for the whole document, how audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock draw in read mode. [Block views](/integration/views) describes the drawings.
+`readonlyDisplay` is `"link"` or `"block"`. Omitted, it is `"link"`. It decides, for the whole document, how the kinds that declare a `readonlyDisplay` setting draw in read mode: audio, video, pdf, file, bookmark, linkPreview, embed and pageBlock, which the `media` and `data` plugins add. [Block views](/integration/views) describes the drawings.
 
 ```ts
 const engine = createBlockEditor({ readonlyDisplay: "block" });
@@ -194,7 +208,8 @@ A request asks the host to let the person choose something.
 
 | Field | Type | Description |
 |---|---|---|
-| `contentType` | `"json" \| "html" \| "markdown"` | How a string value is read and emitted |
+| `contentType` | `"json"` or the name of a registered format | How a string value is read and emitted. JSON is native, and a name such as `"markdown"`, `"yaml"` or `"html"` needs its [format](/integration/markdown) registered, or reading throws `No "markdown" format is registered ...` with the import to add. Omitted, `"json"` |
+| `clipboardFormat` | `string` | The format copy writes and paste reads. Omitted, `"markdown"`, and the browser handles copy and paste when no such format is registered |
 | `type` | `"document" \| "template"` | A template sets the edit modes and a document enforces them |
 | `placeholder` | `string` | Hint on an empty paragraph |
 | `slashCommands` | `SlashMenu` | The command set of the slash menu, as an array of entries or an object with `include`, `exclude` and `add`. Omitted, the default set |

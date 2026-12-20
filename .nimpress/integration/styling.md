@@ -1,11 +1,11 @@
 ---
 title: Styling
-description: The stylesheets of the four drawing entries, the css custom properties the host defines for them and the classes of the overlays and tables.
+description: The stylesheets of the editor and the reader entries, the css custom properties the host defines for them, the classes of the overlays and tables, and how a document and a block carry their own classes and variables.
 tags: [styling, css, tokens, theme]
 order: 6
 ---
 
-Each drawing entry has one stylesheet. The rules carry structure and spacing, and read every color, type size and font from `--mar-*` custom properties. The stylesheet opens with light defaults for those properties, and the host defines its own, so the document follows the theme of the application.
+Each editor entry has one stylesheet, and each reader entry has a smaller one. The rules carry structure and spacing, and read every color, type size and font from `--mar-*` custom properties. The stylesheet opens with light defaults for those properties, and the host defines its own, so the document follows the theme of the application.
 
 ## Usage
 
@@ -26,6 +26,30 @@ import "@nimling/marblocks/dist/react/style.css";
 ```ts
 import "@nimling/marblocks/dist/element/style.css";
 ```
+
+An editor stylesheet holds the reader rules and the editor rules, so a page that mounts an editor loads one file.
+
+### Load the reader stylesheet
+
+A page that only reads mounts a reader entry and loads the reader stylesheet. It holds the rules of the blocks and the text, the tooltip and the mention card, and no editor rule: no handle, drag ghost, selection, remote cursor, slash menu, block menu, table edge buttons, source field or placeholder.
+
+```ts
+import "@nimling/marblocks/dist/reader/style.css";
+```
+
+```ts
+import "@nimling/marblocks/dist/reader/svelte/style.css";
+```
+
+```ts
+import "@nimling/marblocks/dist/reader/react/style.css";
+```
+
+```ts
+import "@nimling/marblocks/dist/reader/element/style.css";
+```
+
+A host that mounts an editor and a reader of one framework loads the editor stylesheet, which carries the reader rules too.
 
 ### Set the width
 
@@ -98,6 +122,8 @@ Every text size is in em of the host, so the editor and the reader scale with th
 | `--mar-text-overlay-note`, `--mar-text-overlay-icon` | `.mar-overlay-row-note` and `.mar-overlay-card-note`, `.mar-overlay-row-icon` | `0.85em`, `0.85em` |
 
 
+The sizes of the code language label, the table edge buttons, the remote cursor label, the drag ghost and its chip, the overlay icon and the source field are read by editor rules only, so they are in the editor stylesheet and not in the reader stylesheet.
+
 ## Properties the core sets
 
 The core sets these on its own elements. A host can override them on `.mar-block-editor`.
@@ -115,7 +141,7 @@ The core sets these on its own elements. A host can override them on `.mar-block
 
 ## Overlay classes
 
-The built in overlays of [Overlays](/integration/overlays) carry these classes, so a host restyles them with its own rules.
+The built in overlays of [Overlays](/integration/overlays) carry these classes, so a host restyles them with its own rules. A reader draws two overlays, the tooltip and the mention card, and its stylesheet holds `mar-overlay`, `mar-overlay-tooltip`, `mar-overlay-mentionCard` and `mar-overlay-fixed`. The slash menu, the block menu and their rows are in the editor stylesheet.
 
 | Class | Description |
 |---|---|
@@ -131,7 +157,7 @@ The built in overlays of [Overlays](/integration/overlays) carry these classes, 
 
 ## Table classes
 
-A click on the padding of a cell puts the caret in the cell. The column add and remove pair sits on the top border of the row at the column boundary, and the row pair on the left border of the table. Table, row and cell take no block padding and no block radius.
+A click on the padding of a cell puts the caret in the cell. The column add and remove pair sits on the top border of the row at the column boundary, and the row pair on the left border of the table. Table, row and cell take no block padding and no block radius. `mar-table-wrap` and `mar-table-cell` are in both stylesheets, and the edge classes are in the editor stylesheet only.
 
 | Class | Description |
 |---|---|
@@ -142,11 +168,13 @@ A click on the padding of a cell puts the caret in the cell. The column add and 
 
 ## Styling a document and a block from its JSON
 
-A host that renders a given document styles marblocks through the document and not through marblocks itself. In every entry:
+A host that renders a given document styles marblocks through the document and not through marblocks itself. In every editor and reader entry:
 
 1. `doc.options.css.class` and `doc.options.css.variables` are set on the document column `.mar-block-editor-content`.
-2. `block.attr.class`, a string of class names, is added to the element of that block. `block.attr.variables`, a record of `--` custom properties, is set as its inline style. Names that do not start with `--` are ignored.
+2. A block carries a class and custom properties of its own. Every block plugin declares them as shared settings through `stylingSettings`, the setting `class` with the role `class` and the setting `variables` with the role `variables`, both stored in `block.attr`. A drawing reads them by the role of the setting, wherever the plugin stores it. The class string is added to the element of the block, and the record of `--` custom properties is set as its inline style. Names that do not start with `--` are ignored.
 
 ```json
 { "kind": "callout", "attr": { "class": "host-notice", "variables": { "--host-tone": "teal" } } }
 ```
+
+The block specific settings, such as the `variant` of a callout, are in `block.options` and are declared by the plugin of the kind. [Block plugins](/integration/plugins) lists them.
