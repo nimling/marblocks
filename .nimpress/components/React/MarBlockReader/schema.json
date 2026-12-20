@@ -26,7 +26,7 @@
       "mock": "mockOption"
     },
     "engine": {
-      "description": "Renders an engine the host created instead of creating one; every other content, collaboration and callback prop is then left to that engine.",
+      "description": "Renders an engine the host created instead of creating one, a createReaderEngine or an editor engine; every other content and callback prop is then left to that engine.",
       "type": "object",
       "properties": {
         "doc": {
@@ -363,11 +363,6 @@
       ],
       "mock": "mockObject"
     },
-    "collab": {
-      "description": "Attaches a collaboration binding to the engine it is given, such as `createYBinding` from the collab entry.",
-      "tsType": "(engine: BlockEngine) => MountedCollab",
-      "mock": "mockEvent"
-    },
     "openAsset": {
       "description": "Opens an asset when a block requests it.",
       "tsType": "(assetId: string) => void",
@@ -514,7 +509,6 @@
     "onOpenRecording",
     "onSectionChange",
     "onOpenOverlay",
-    "onCloseOverlay",
-    "onNotify"
+    "onCloseOverlay"
   ]
 }
