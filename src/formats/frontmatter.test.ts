@@ -97,6 +97,13 @@ Body paragraph.`;
     expect(marDocumentToMarkdown(marDocumentFromMarkdown(md))).toBe(md);
   });
 
+  it("keeps a long value on one line", () => {
+    const summary =
+      "Feriedager, bonusuka, helligdager, permisjoner og hva du gjør når du eller barna dine er syke.";
+    const md = `---\ntitle: Ferie og fravær\nsummary: ${summary}\n---\n\nBody.`;
+    expect(marDocumentToMarkdown(marDocumentFromMarkdown(md))).toBe(md);
+  });
+
   it("writes nothing for empty frontmatter", () => {
     const doc = marDocumentFromMarkdown("# Heading\n\nBody.");
     expect(doc.frontmatter).toEqual([]);
