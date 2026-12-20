@@ -3,7 +3,7 @@
   import type { MarBlock } from "@/model/types";
   import { contentShapeOf, isTextKind } from "@/model/schema";
   import { childIds } from "@/model/tree";
-  import { blockAttrs, blockTag, READONLY_LINK_TYPES, readonlyDisplayOf, readonlyMeta } from "@/render/nodeProps";
+  import { blockAttrs, blockTag, readsAsLink, readonlyDisplayOf, readonlyMeta } from "@/render/nodeProps";
   import { drawBlockNode } from "@/reader/draw";
   import type { IconType } from "@/types/icon.types";
   import BlockIcon from "./BlockIcon.svelte";
@@ -23,10 +23,10 @@
   const text = $derived(isTextKind(block.kind));
   const leaf = $derived(shape === "none" || (shape === "delta" && !text));
   const linkDisplay = $derived(readonlyDisplayOf(block, ctx.readonlyDisplay));
-  const readonlyLink = $derived(leaf && READONLY_LINK_TYPES.has(block.kind) && linkDisplay !== "block");
+  const readonlyLink = $derived(leaf && readsAsLink(block.kind) && linkDisplay !== "block");
   const link = $derived(readonlyMeta(block));
   const drawn = $derived(
-    leaf && (READONLY_LINK_TYPES.has(block.kind) || block.kind === "guarded" || (block.kind === "weather" && !!ctx.resolveWeather))
+    leaf && (readsAsLink(block.kind) || block.kind === "guarded" || (block.kind === "weather" && !!ctx.resolveWeather))
       ? drawBlockNode(ctx.engine, block, { active: 0, setActive: () => {}, hasView: () => false })
       : null,
   );

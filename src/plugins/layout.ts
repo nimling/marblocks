@@ -1,9 +1,10 @@
-import type { MarBlockPlugin } from "./index";
+import { stylingSettings, type MarBlockPlugin } from "./types";
 
 const FLOW = true;
 
 export const layoutPlugin: MarBlockPlugin = {
   name: "layout",
+  shared: stylingSettings,
   blocks: {
     verticalSplit: { category: "layout", contentShape: "slot", childKinds: ["splitPane"], scaffold: ["splitPane", "splitPane"], flow: FLOW },
     horizontalSplit: { category: "layout", contentShape: "slot", childKinds: ["splitPane"], scaffold: ["splitPane", "splitPane"], flow: FLOW },

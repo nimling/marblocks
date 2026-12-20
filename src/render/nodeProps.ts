@@ -1,6 +1,7 @@
 import type { BlockId, MarBlock } from "../model/types";
 import type { BlockEngine } from "../engine/BlockEngine";
 import { specByType } from "../serialize/domSpec";
+import { blockSettings, findSetting } from "../model/schema";
 
 export const blockTag = (block: MarBlock): string => {
   if (block.kind === "heading") return `h${Number(block.options.level) || 1}`;
@@ -20,10 +21,15 @@ export const blockClass = (engine: BlockEngine, id: BlockId): string =>
     ? "mar-block-edit-block mar-block-selected"
     : "mar-block-edit-block";
 
-/** The css classes and custom properties a block carries in `attr.class` and `attr.variables`, for a host to style that block with. */
+/** The css classes and custom properties a block carries for a host to style it with, in the settings its plugin declares with the roles `class` and `variables`. */
 export const blockHook = (block: MarBlock): { class: string; style: string } => {
-  const classes = typeof block.attr?.class === "string" ? block.attr.class.trim() : "";
-  const variables = block.attr?.variables;
+  const where = (role: "class" | "variables") => {
+    const setting = findSetting(block.kind, (candidate) => candidate.role === role);
+    if (!setting) return undefined;
+    return (setting.store === "block" ? (block as unknown as Record<string, unknown>) : setting.store === "options" ? block.options : block.attr)?.[setting.name];
+  };
+  const classes = where("class");
+  const variables = where("variables");
   const style =
     variables && typeof variables === "object"
       ? Object.entries(variables as Record<string, unknown>)
@@ -31,7 +37,7 @@ export const blockHook = (block: MarBlock): { class: string; style: string } => 
           .map(([name, value]) => `${name}:${value}`)
           .join(";")
       : "";
-  return { class: classes, style };
+  return { class: typeof classes === "string" ? classes.trim() : "", style };
 };
 
 const joinClass = (...names: string[]): string => names.filter(Boolean).join(" ");
@@ -101,16 +107,8 @@ export const headingMeta = (
   return { hidden, numbers };
 };
 
-export const READONLY_LINK_TYPES = new Set([
-  "audio",
-  "video",
-  "pdf",
-  "file",
-  "bookmark",
-  "linkPreview",
-  "embed",
-  "pageBlock",
-]);
+/** Whether a block of the kind can be read as a link, which its plugin declares with a `readonlyDisplay` setting. */
+export const readsAsLink = (kind: string): boolean => blockSettings(kind).some((setting) => setting.name === "readonlyDisplay");
 
 export const readonlyMeta = (
   block: MarBlock,

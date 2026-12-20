@@ -12,7 +12,7 @@ import {
   blockClass,
   blockHook,
   isBlockSelected,
-  READONLY_LINK_TYPES,
+  readsAsLink,
   readonlyDisplayOf,
 } from "./nodeProps";
 import {
@@ -266,7 +266,7 @@ export const renderBlockNode = (
   const hasView = state.hasView(block.kind);
 
   if (shape === "none" || (shape === "delta" && !isTextKind(block.kind))) {
-    if (!env.editing && READONLY_LINK_TYPES.has(block.kind)) {
+    if (!env.editing && readsAsLink(block.kind)) {
       const mode = readonlyDisplayOf(block, engine.config.readonlyDisplay);
       if (mode !== "block") return renderReadonlyBlock(block, mode);
     }

@@ -1,0 +1,149 @@
+import { stylingSettings, type MarBlockPlugin, readonlyDisplaySetting } from "./types";
+import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, roAttr, mediaSrc, urlAttr, displayAttr, sizeAttrs } from "./attrs";
+
+export const mediaPlugin: MarBlockPlugin = {
+  name: "media",
+  shared: [...stylingSettings],
+  blocks: {
+    video: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "height", type: "number", default: null }, { name: "autoplay", type: "boolean", default: false }, readonlyDisplaySetting], flow: true },
+    audio: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "title", type: "text", default: "" }, { name: "description", type: "text", default: "" }, { name: "layout", type: "choice", default: "large", choices: ["large","full","card","slim","compact","meta","mini"] }, { name: "cover", type: "url", default: "" }, { name: "waveform", type: "list", default: [] }, { name: "autoplay", type: "boolean", default: false }, readonlyDisplaySetting], flow: true },
+    pdf: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "fullWidth", type: "boolean", default: true }, { name: "height", type: "number", default: null }, readonlyDisplaySetting], flow: true },
+    file: { category: "data", contentShape: "delta", settings: [{ name: "assetId", type: "text", default: null }, { name: "name", type: "text", default: "File" }, { name: "url", type: "url", default: null }, { name: "mimeType", type: "text", default: "" }, readonlyDisplaySetting], flow: true },
+    embed: { category: "data", contentShape: "delta", settings: [{ name: "url", type: "url", default: null }, { name: "fullWidth", type: "boolean", default: true }, { name: "height", type: "number", default: null }, readonlyDisplaySetting], flow: true },
+    bookmark: { category: "data", contentShape: "delta", settings: [{ name: "url", type: "url", default: null }, { name: "display", type: "choice", default: null, choices: ["card","inline"] }, readonlyDisplaySetting], flow: true },
+    linkPreview: { category: "data", contentShape: "delta", settings: [{ name: "url", type: "url", default: null }, { name: "display", type: "choice", default: null, choices: ["card","inline"] }, readonlyDisplaySetting], flow: true },
+    map: { category: "data", contentShape: "delta", settings: [{ name: "lat", type: "number", default: 59.9139 }, { name: "lng", type: "number", default: 10.7522 }, { name: "zoom", type: "number", default: 13 }, { name: "label", type: "text", default: "" }, { name: "address", type: "text", default: "" }, { name: "variant", type: "choice", default: "inline", choices: ["inline","card"] }, { name: "interactive", type: "boolean", default: false }], flow: true },
+    imageGrid: { category: "data", contentShape: "delta", text: true, settings: [{ name: "images", type: "list", default: [] }, { name: "columns", type: "number", default: 3 }, { name: "rows", type: "number", default: 2 }, { name: "gap", type: "number", default: 0 }, { name: "radius", type: "number", default: 0 }, { name: "showTitle", type: "boolean", default: true }, { name: "titleSize", type: "choice", default: "md", choices: ["sm","md","lg","xl"] }], flow: true },
+    meetingNotes: { category: "data", contentShape: "delta", settings: [{ name: "recId", type: "text", default: null }, { name: "transcript", type: "text", default: "" }], flow: true },
+  },
+  html: [
+    {
+      type: "video",
+      tag: "div",
+      dataType: "video",
+      attrs: [
+        ...mediaSrc,
+        dataAttr("align", "data-align", "center", false),
+        boolAttr("fit", "data-fit", true),
+        numberAttr("height", "data-height"),
+        boolAttr("autoplay", "data-autoplay", false),
+      ],
+    },
+    {
+      type: "audio",
+      tag: "div",
+      dataType: "audio",
+      attrs: [
+        ...mediaSrc,
+        optionalAttr("title", "data-title"),
+        optionalAttr("description", "data-description"),
+        dataAttr("layout", "data-layout", "large", false),
+        optionalAttr("cover", "data-cover"),
+        {
+          name: "waveform",
+          parse: (el) => {
+            try {
+              return JSON.parse(el.getAttribute("data-waveform") || "[]");
+            } catch {
+              return [];
+            }
+          },
+          render: (value) =>
+            Array.isArray(value) && value.length
+              ? { "data-waveform": JSON.stringify(value) }
+              : null,
+        },
+        boolAttr("autoplay", "data-autoplay", false),
+      ],
+    },
+    {
+      type: "pdf",
+      tag: "div",
+      dataType: "pdf",
+      attrs: [...mediaSrc, ...sizeAttrs],
+    },
+    {
+      type: "file",
+      tag: "div",
+      dataType: "file",
+      attrs: [
+        passAttr("assetId", "data-asset-id"),
+        passAttr("name", "data-name"),
+        passAttr("url", "data-url"),
+        optionalAttr("mimeType", "data-mime"),
+        ...roAttr,
+      ],
+    },
+    {
+      type: "embed",
+      tag: "div",
+      dataType: "embed",
+      attrs: [...urlAttr, ...sizeAttrs],
+    },
+    {
+      type: "bookmark",
+      tag: "div",
+      dataType: "bookmark",
+      attrs: [...urlAttr, ...displayAttr],
+    },
+    {
+      type: "linkPreview",
+      tag: "div",
+      dataType: "link-preview",
+      attrs: [...urlAttr, ...displayAttr],
+    },
+    {
+      type: "map",
+      tag: "div",
+      dataType: "map",
+      attrs: [
+        numberAttr("lat", "data-lat"),
+        numberAttr("lng", "data-lng"),
+        numberAttr("zoom", "data-zoom"),
+        optionalAttr("label", "data-label"),
+        optionalAttr("address", "data-address"),
+        dataAttr("variant", "data-variant", "inline", true),
+        omitBoolAttr("interactive", "data-interactive", true),
+      ],
+    },
+    {
+      type: "imageGrid",
+      tag: "div",
+      dataType: "image-grid",
+      attrs: [
+        {
+          name: "images",
+          parse: (el) => {
+            try {
+              return JSON.parse(el.getAttribute("data-images") || "[]");
+            } catch {
+              return [];
+            }
+          },
+          render: (value) =>
+            Array.isArray(value) && value.length
+              ? { "data-images": JSON.stringify(value) }
+              : null,
+        },
+        numberAttr("columns", "data-columns"),
+        numberAttr("rows", "data-rows"),
+        numberAttr("gap", "data-gap"),
+        numberAttr("radius", "data-radius"),
+        boolAttr("showTitle", "data-show-title", true),
+        dataAttr("titleSize", "data-title-size", "md", true),
+      ],
+    },
+    {
+      type: "meetingNotes",
+      tag: "div",
+      dataType: "meeting-notes",
+      attrs: [
+        optionalAttr("recId", "data-rec-id"),
+        optionalAttr("transcript", "data-transcript"),
+      ],
+    },
+  ],
+  fenced: ["video","audio","pdf","file","embed","bookmark","linkPreview","map","imageGrid","meetingNotes"],
+};
+
+export default mediaPlugin;

@@ -173,15 +173,16 @@ export default defineConfig(({ mode }) => {
     };
   }
 
-  if (mode === "layout-plugin") {
+  if (mode.startsWith("plugin-")) {
+    const name = mode.slice("plugin-".length);
     return {
       build: {
         outDir: path.resolve(dirname, "dist/plugins"),
         emptyOutDir: false,
         lib: {
-          entry: path.resolve(dirname, "src/plugins/layout.ts"),
+          entry: path.resolve(dirname, `src/plugins/${name}.ts`),
           formats: ["es"],
-          fileName: () => "layout.es.js",
+          fileName: () => `${name}.es.js`,
         },
       },
       resolve: { alias },

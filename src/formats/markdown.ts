@@ -70,42 +70,8 @@ const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out):
     .map((id) => blockToMd(doc, id, depth, out))
     .join("\n\n");
 
-export const MARKDOWN_FENCED_BLOCKS = new Set([
-  "titleBlock",
-  "video",
-  "audio",
-  "pdf",
-  "file",
-  "bookmark",
-  "linkPreview",
-  "embed",
-  "pageBlock",
-  "article",
-  "map",
-  "tableOfContents",
-  "meetingNotes",
-  "weather",
-  "poll",
-  "countdown",
-  "imageGrid",
-  "textInput",
-  "choiceInput",
-  "ratingInput",
-  "toggle",
-  "section",
-  "template",
-  "columnList",
-  "column",
-  "features",
-  "feature",
-  "actions",
-  "cards",
-  "codeGroup",
-  "tabs",
-  "component",
-  "break",
-  "guarded",
-]);
+/** The kinds written as a fence. The standard blocks carry two, and each block plugin that is registered adds its `fenced` kinds. */
+export const MARKDOWN_FENCED_BLOCKS = new Set<string>(["titleBlock", "guarded"]);
 
 const CALLOUT_TYPES = new Set([
   "tip",

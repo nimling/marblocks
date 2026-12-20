@@ -12,165 +12,63 @@ import type {
 import type { MarMediaAsset, MarMediaKind } from "../types/media.types";
 import { generateBlockId } from "./ids";
 import { defaultText, isSlot } from "./tree";
+import { standardPlugin } from "../plugins/standard";
+import type { BlockSettingDef, MarBlockPlugin } from "../plugins/types";
 
 export interface SchemaSpec {
   kind: string;
+  /** The plugin that owns the kind. */
+  plugin: string;
+  /** The settings of the kind itself, not the ones every block of its plugin carries. */
+  settings: BlockSettingDef[];
   category: BlockCategory;
   contentShape: ContentShape;
   text: boolean;
   defaults: Record<string, unknown>;
   edit: EditMode;
   read: ReadMode;
-  childKinds: string[] | "*";
+  childKinds: string[] | "*" | "flow";
   scaffold: string[];
 }
 
 const ANY = "*" as const;
 
-const FLOW_CHILDREN = [
-  "paragraph",
-  "heading",
-  "titleBlock",
-  "blockquote",
-  "bulletList",
-  "orderedList",
-  "taskList",
-  "table",
-  "callout",
-  "toggle",
-  "section",
-  "columnList",
-  "features",
-  "actions",
-  "cards",
-  "codeGroup",
-  "tabs",
-  "component",
-  "countdown",
-  "imageGrid",
-  "codeBlock",
-  "html",
-  "horizontalRule",
-  "break",
-  "image",
-  "pageBlock",
-  "article",
-  "tableOfContents",
-  "video",
-  "audio",
-  "pdf",
-  "file",
-  "bookmark",
-  "linkPreview",
-  "embed",
-  "meetingNotes",
-  "map",
-  "weather",
-  "textInput",
-  "choiceInput",
-  "ratingInput",
-  "poll",
-  "template",
-];
-
-const defs: Record<
-  string,
-  {
-    category: BlockCategory;
-    contentShape: ContentShape;
-    text?: boolean;
-    defaults?: Record<string, unknown>;
-    edit?: EditMode;
-    read?: ReadMode;
-    childKinds?: string[] | "*";
-  }
-> = {
-  paragraph: { category: "data", contentShape: "delta", text: true, defaults: { align: "left", width: "full", wrap: "wrap", padTop: "none" } },
-  heading: { category: "data", contentShape: "delta", text: true, defaults: { level: 1, collapsed: false } },
-  titleBlock: { category: "data", contentShape: "delta", text: true },
-  blockquote: { category: "layout", contentShape: "slot", defaults: { variant: "default", size: "md" }, childKinds: FLOW_CHILDREN },
-  bulletList: { category: "layout", contentShape: "slot", childKinds: ["listItem"] },
-  orderedList: { category: "layout", contentShape: "slot", defaults: { listStyle: "decimal" }, childKinds: ["listItem"] },
-  listItem: { category: "layout", contentShape: "slot", childKinds: ["paragraph", "bulletList", "orderedList", "taskList"] },
-  taskList: { category: "layout", contentShape: "slot", childKinds: ["taskItem"] },
-  taskItem: { category: "layout", contentShape: "slot", defaults: { checked: false }, childKinds: ["paragraph", "bulletList", "orderedList", "taskList"] },
-  codeBlock: { category: "data", contentShape: "delta", defaults: { language: "plaintext", lineNumbers: true, lineWrap: false } },
-  html: { category: "data", contentShape: "delta", defaults: { html: "", source: false } },
-  horizontalRule: { category: "shape", contentShape: "none" },
-  guarded: { category: "data", contentShape: "none", edit: "lockContent" },
-  break: { category: "shape", contentShape: "none", defaults: { mode: "always" } },
-  image: { category: "data", contentShape: "delta", defaults: { src: "", align: "center", fit: true, objectFit: "cover", height: null, cropX: 0, cropY: 0, cropScale: 1 } },
-  table: { category: "layout", contentShape: "slot", defaults: { align: "left", fullWidth: false, textAlign: "left" }, childKinds: ["tableRow"] },
-  tableRow: { category: "layout", contentShape: "slot", childKinds: ["tableHeader", "tableCell"] },
-  tableHeader: { category: "layout", contentShape: "slot", defaults: { colspan: 1, rowspan: 1 }, childKinds: FLOW_CHILDREN },
-  tableCell: { category: "layout", contentShape: "slot", defaults: { colspan: 1, rowspan: 1 }, childKinds: FLOW_CHILDREN },
-  callout: { category: "layout", contentShape: "slot", defaults: { variant: "info", icon: "info" }, childKinds: FLOW_CHILDREN },
-  tableOfContents: { category: "data", contentShape: "delta", defaults: { showTitle: true, bare: false, autoWidth: false, fontScale: 1, placement: "inline" } },
-  columnList: { category: "layout", contentShape: "slot", childKinds: ["column"] },
-  column: { category: "layout", contentShape: "slot", defaults: { span: 1 }, childKinds: FLOW_CHILDREN },
-  features: { category: "layout", contentShape: "slot", childKinds: ["feature"] },
-  feature: { category: "layout", contentShape: "slot", childKinds: FLOW_CHILDREN },
-  actions: { category: "data", contentShape: "delta", defaults: { items: [] } },
-  cards: { category: "layout", contentShape: "slot", childKinds: FLOW_CHILDREN },
-  codeGroup: { category: "layout", contentShape: "slot", childKinds: ["codeBlock"] },
-  tabs: { category: "layout", contentShape: "slot", childKinds: ["tab"] },
-  tab: { category: "layout", contentShape: "slot", childKinds: FLOW_CHILDREN },
-  component: { category: "layout", contentShape: "slot", childKinds: FLOW_CHILDREN },
-  video: { category: "data", contentShape: "delta", defaults: { src: "", name: null, align: "center", fit: true, height: null, autoplay: false } },
-  audio: { category: "data", contentShape: "delta", defaults: { src: "", name: null, title: "", description: "", layout: "large", cover: "", waveform: [], autoplay: false } },
-  pdf: { category: "data", contentShape: "delta", defaults: { src: "", name: null, fullWidth: true, height: null } },
-  file: { category: "data", contentShape: "delta", defaults: { assetId: null, name: "File", url: null, mimeType: "" } },
-  pageBlock: { category: "data", contentShape: "delta", defaults: { assetId: null, label: "Untitled page", icon: "file" } },
-  article: { category: "data", contentShape: "delta", defaults: { articleId: null, design: "uniform", radius: "default", arrange: "above", teaser: "long", links: "all", title: "", description: "", date: null, author: "", imageUrl: null, tags: [], url: null } },
-  bookmark: { category: "data", contentShape: "delta", defaults: { url: null, display: null } },
-  linkPreview: { category: "data", contentShape: "delta", defaults: { url: null, display: null } },
-  embed: { category: "data", contentShape: "delta", defaults: { url: null, fullWidth: true, height: null } },
-  toggle: { category: "layout", contentShape: "slot", defaults: { open: true, summary: "", background: true }, childKinds: FLOW_CHILDREN },
-  section: {
-    category: "layout",
-    contentShape: "slot",
-    defaults: { heading: "", key: "" },
-    edit: "lockBlock",
-    read: "document",
-    childKinds: FLOW_CHILDREN,
-  },
-  template: {
-    category: "template",
-    contentShape: "either",
-    defaults: { field: "" },
-    childKinds: FLOW_CHILDREN,
-  },
-  meetingNotes: { category: "data", contentShape: "delta", defaults: { recId: null, transcript: "" } },
-  map: { category: "data", contentShape: "delta", defaults: { lat: 59.9139, lng: 10.7522, zoom: 13, label: "", address: "", variant: "inline", interactive: false } },
-  weather: { category: "data", contentShape: "delta", defaults: { lat: 59.9139, lng: 10.7522, label: "", address: "", variant: "card", forecast: "hours", count: 6 } },
-  textInput: { category: "data", contentShape: "delta", defaults: { key: "", label: "", multiline: false, required: false, interactive: true, script: "" } },
-  choiceInput: { category: "data", contentShape: "delta", defaults: { key: "", label: "", options: [], multi: false, target: "", required: false, interactive: true, script: "" } },
-  ratingInput: { category: "data", contentShape: "delta", defaults: { key: "", label: "", max: 5, required: false, interactive: true, script: "" } },
-  poll: { category: "data", contentShape: "delta", defaults: { pollId: "", question: "", options: [] } },
-  countdown: { category: "data", contentShape: "delta", text: true, defaults: { target: "", mode: "stacked", background: "none", backgroundImage: "" } },
-  imageGrid: { category: "data", contentShape: "delta", text: true, defaults: { images: [], columns: 3, rows: 2, gap: 0, radius: 0, showTitle: true, titleSize: "md" } },
-};
+/** The kinds allowed wherever the flow blocks are: the ones a plugin marks `flow`. */
+const FLOW_CHILDREN: string[] = [];
 
 export type BlockDef = {
   category: BlockCategory;
   contentShape: ContentShape;
   text?: boolean;
-  defaults?: Record<string, unknown>;
+  /** The settings of the block kind, with the value each starts as. */
+  settings?: BlockSettingDef[];
   edit?: EditMode;
   read?: ReadMode;
-  childKinds?: string[] | "*";
+  /** The kinds the block holds: a list, any (`*`), or the flow blocks (`flow`). */
+  childKinds?: string[] | "*" | "flow";
   scaffold?: string[];
 };
 
+const storedInOptions = (setting: BlockSettingDef): boolean => (setting.store ?? "options") === "options";
+
+export const settingDefaults = (settings: BlockSettingDef[]): Record<string, unknown> =>
+  Object.fromEntries(
+    settings.filter((setting) => storedInOptions(setting) && "default" in setting).map((setting) => [setting.name, setting.default]),
+  );
+
 export const schema: Record<string, SchemaSpec> = {};
 
-const define = (kind: string, def: BlockDef): void => {
+const shared = new Map<string, BlockSettingDef[]>();
+
+const define = (kind: string, def: BlockDef, plugin: string): void => {
   schema[kind] = {
     kind,
+    plugin,
+    settings: def.settings ?? [],
     category: def.category,
     contentShape: def.contentShape,
     text: def.text === true,
-    defaults: def.defaults ?? {},
+    defaults: settingDefaults(def.settings ?? []),
     edit: def.edit ?? "open",
     read: def.read ?? "document",
     childKinds: def.childKinds ?? ANY,
@@ -178,13 +76,30 @@ const define = (kind: string, def: BlockDef): void => {
   };
 };
 
-for (const [kind, def] of Object.entries(defs)) define(kind, def);
-
-/** Adds a block kind to the schema. A `flow` kind is allowed wherever the base flow blocks are. */
-export const registerBlockKind = (kind: string, def: BlockDef, flow = false): void => {
-  define(kind, def);
-  if (flow && !FLOW_CHILDREN.includes(kind)) FLOW_CHILDREN.push(kind);
+/** Adds the block kinds of a plugin to the schema, with the settings every block of the plugin carries. A `flow` kind is allowed wherever the flow blocks are. */
+export const registerPluginKinds = (plugin: MarBlockPlugin): void => {
+  shared.set(plugin.name, plugin.shared ?? []);
+  for (const [kind, def] of Object.entries(plugin.blocks)) {
+    define(kind, def, plugin.name);
+    if (def.flow && !FLOW_CHILDREN.includes(kind)) FLOW_CHILDREN.push(kind);
+  }
 };
+
+registerPluginKinds(standardPlugin);
+
+/** Every setting a block of the kind carries: those its plugin declares for all its blocks, then its own. */
+export const blockSettings = (kind: string): BlockSettingDef[] => {
+  const spec = schema[kind];
+  if (!spec) return [];
+  return [...(shared.get(spec.plugin) ?? []), ...spec.settings];
+};
+
+export const findSetting = (kind: string, find: (setting: BlockSettingDef) => boolean): BlockSettingDef | undefined =>
+  blockSettings(kind).find(find);
+
+/** The kinds that declare a setting by name, such as `readonlyDisplay`. */
+export const kindsWithSetting = (name: string): string[] =>
+  Object.keys(schema).filter((kind) => blockSettings(kind).some((setting) => setting.name === name));
 
 export const rootChildKinds = FLOW_CHILDREN;
 
@@ -214,10 +129,10 @@ export const defaultOptions = (kind: string): Record<string, unknown> => ({
 });
 
 export const accepts = (parentKind: string | null, childKind: string): boolean => {
-  const allowed = parentKind ? schema[parentKind]?.childKinds : rootChildKinds;
-  if (!allowed) return false;
-  if (allowed === ANY || childKind === "guarded") return true;
-  return allowed.includes(childKind);
+  const declared = parentKind ? schema[parentKind]?.childKinds : "flow";
+  if (!declared) return false;
+  if (declared === ANY || childKind === "guarded") return true;
+  return (declared === "flow" ? FLOW_CHILDREN : declared).includes(childKind);
 };
 
 export const emptyContent = (kind: string): BlockContent => {

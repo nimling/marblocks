@@ -1,23 +1,15 @@
-import { registerBlockKind, type BlockDef } from "../model/schema";
-import { registerBlockSpec, type BlockSpec } from "../serialize/domSpec";
+import { registerPluginKinds } from "../model/schema";
+import { registerBlockSpec } from "../serialize/domSpec";
 import type { SlashCommandSpec } from "../engine/config";
+import type { MarBlockPlugin } from "./types";
+import standardPlugin from "./standard";
 
-export interface MarBlockPlugin {
-  /** A name for the plugin, unique among the registered ones. */
-  name: string;
-  /** The block kinds the plugin adds. A `flow` kind is allowed wherever the base flow blocks are. */
-  blocks: Record<string, BlockDef & { flow?: boolean }>;
-  /** The HTML form of each kind, which every drawing entry draws and the HTML reader reads back. */
-  html?: BlockSpec[];
-  /** Kinds a text format writes as a fence named after the kind. */
-  fenced?: string[];
-  /** Slash menu entries of the kinds, offered by the editor. */
-  slash?: SlashCommandSpec[];
-}
+export * from "./types";
+export { blockSettings, findSetting, kindsWithSetting, settingDefaults } from "../model/schema";
 
 export type MarBlockPluginSource = MarBlockPlugin | (() => Promise<{ default: MarBlockPlugin }>);
 
-const registered = new Map<string, MarBlockPlugin>();
+const registered = new Map<string, MarBlockPlugin>([[standardPlugin.name, standardPlugin]]);
 const slash: SlashCommandSpec[] = [];
 const listeners: ((plugin: MarBlockPlugin) => void)[] = [];
 
@@ -31,7 +23,7 @@ export const blockPlugins = (): MarBlockPlugin[] => [...registered.values()];
 export const registerBlockPlugin = (plugin: MarBlockPlugin): void => {
   if (registered.has(plugin.name)) return;
   registered.set(plugin.name, plugin);
-  for (const [kind, def] of Object.entries(plugin.blocks)) registerBlockKind(kind, def, def.flow === true);
+  registerPluginKinds(plugin);
   for (const spec of plugin.html ?? []) registerBlockSpec(spec);
   slash.push(...(plugin.slash ?? []));
   for (const listener of listeners) listener(plugin);

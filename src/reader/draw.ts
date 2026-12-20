@@ -2,7 +2,7 @@ import type { BlockId, MarBlock, MarDocument } from "../model/types";
 import { contentShapeOf, isTextKind } from "../model/schema";
 import { childIds, updateBlock } from "../model/tree";
 import { deltaText } from "../model/delta";
-import { READONLY_LINK_TYPES, readonlyDisplayOf } from "../render/nodeProps";
+import { readsAsLink, readonlyDisplayOf } from "../render/nodeProps";
 import {
   contentOf,
   renderBlockTree,
@@ -105,7 +105,7 @@ export const drawBlockNode = (engine: ReaderEngine, block: MarBlock, state: Rend
   const hasView = state.hasView(block.kind);
 
   if (shape === "none" || (shape === "delta" && !isTextKind(block.kind))) {
-    if (READONLY_LINK_TYPES.has(block.kind)) {
+    if (readsAsLink(block.kind)) {
       const mode = readonlyDisplayOf(block, engine.config.readonlyDisplay);
       if (mode !== "block") return renderReadonlyBlock(block, mode);
     }

@@ -60,6 +60,30 @@
       "types": "./dist/plugins/layout.d.ts",
       "import": "./dist/plugins/layout.es.js"
     },
+    "./plugins/containers": {
+      "types": "./dist/plugins/containers.d.ts",
+      "import": "./dist/plugins/containers.es.js"
+    },
+    "./plugins/media": {
+      "types": "./dist/plugins/media.d.ts",
+      "import": "./dist/plugins/media.es.js"
+    },
+    "./plugins/data": {
+      "types": "./dist/plugins/data.d.ts",
+      "import": "./dist/plugins/data.es.js"
+    },
+    "./plugins/inputs": {
+      "types": "./dist/plugins/inputs.d.ts",
+      "import": "./dist/plugins/inputs.es.js"
+    },
+    "./plugins/document": {
+      "types": "./dist/plugins/document.d.ts",
+      "import": "./dist/plugins/document.es.js"
+    },
+    "./plugins/all": {
+      "types": "./dist/plugins/all.d.ts",
+      "import": "./dist/plugins/all.es.js"
+    },
     "./formats/markdown": {
       "types": "./dist/formats/plugins/markdown.d.ts",
       "import": "./dist/formats/markdown.es.js"
@@ -96,7 +120,7 @@
     "build:react": "vite build --mode react-library",
     "build:element": "vite build --mode element-library",
     "build:collab": "vite build --mode collab-library",
-    "build:plugins": "vite build --mode layout-plugin",
+    "build:plugins": "vite build --mode plugin-layout && vite build --mode plugin-containers && vite build --mode plugin-media && vite build --mode plugin-data && vite build --mode plugin-inputs && vite build --mode plugin-document && vite build --mode plugin-all",
     "dev": "nimpress dev",
     "docs:build": "nimpress build",
     "docs:lint": "nimpress lint",
