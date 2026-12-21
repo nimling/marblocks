@@ -6,7 +6,7 @@ import { gridImage } from "./images";
 
 /** The drawing of the media kinds: video, audio, pdf, file, embed, bookmark, link preview, map, image grid and meeting notes. */
 export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
-  const { el, icon, option, rem, leafAttrs, renderEmpty, renderCard, hostData, mediaFraming } = kit;
+  const { el, icon, option, rem, leafAttrs, renderEmpty, renderCard, renderCaption, hostData, mediaFraming } = kit;
 
   const EMPTY_HINT = "Set the source from the block menu";
 
@@ -120,6 +120,7 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
           undefined,
           "grid",
         ),
+        renderCaption(block),
       ],
     );
   };
@@ -150,12 +151,15 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
         style: style || undefined,
       });
     const sized = height ? `height:${rem(height)}` : "";
+    const seconds = Math.max(0, Math.round(Number(block.options.duration) || 0));
+    const duration = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "";
     return el("div", leafAttrs(env, block, ["mar-be-video", framing.sizeClass].filter(Boolean).join(" ")), [
       !src
         ? renderEmptyMedia("video")
         : framed
           ? el("div", { class: "mar-be-video-frame", style: [sized, framing.box].filter(Boolean).join(";") || undefined }, [video(framing.media)])
           : video([sized, framing.media].filter(Boolean).join(";")),
+      renderCaption(block, duration),
     ]);
   };
 
@@ -244,13 +248,15 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
     const resolve = env.engine.config.resolveLinkPreview;
     const preview = hostData<Record<string, unknown>>(env.engine, block.id, `link:${url}`, resolve && (() => resolve(url)));
     const text = (name: string): string => (typeof preview?.[name] === "string" ? (preview[name] as string) : "");
+    const label = option(block, "label");
     return renderCard(env, block, {
       thumb: "globe",
       image: text("imageUrl") || undefined,
-      title: text("title") || host,
-      description: text("description") || url,
+      title: option(block, "title") || text("title") || host,
+      description: option(block, "description") || text("description") || url,
       meta: preview ? host : undefined,
-      inline: block.options.display !== "card",
+      inline: block.options.display !== "card" && !label,
+      label: label || undefined,
     });
   };
 

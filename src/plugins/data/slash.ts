@@ -46,7 +46,7 @@ export const dataSlash: Slash = [
   },
   {
     title: "Page",
-    kind: "pageBlock",
+    kind: "page",
     options: { label: "" },
     icon: "file",
     description: "Link or create a sub page",

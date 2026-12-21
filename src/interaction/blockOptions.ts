@@ -675,7 +675,8 @@ export const getBlockOptions = (
       );
       break;
     }
-    case "codeBlock": {
+    case "code": {
+      options.push(field("Caption", "menu", String(a.caption ?? "") || "Text under the code", String(a.caption ?? ""), "What this shows", (next) => setOption({ caption: next })));
       if (a.language !== "mermaid") {
         options.push(
           pick("Language", "code", LANGUAGES, String(a.language ?? "plaintext"), (v) => setOption({ language: v }), (v) => v),
@@ -718,6 +719,10 @@ export const getBlockOptions = (
       break;
     }
     case "blockquote": {
+      options.push(
+        field("Author", "menu", String(a.author ?? "") || "Who said it", String(a.author ?? ""), "Ada Lovelace", (next) => setOption({ author: next })),
+        field("Role", "menu", String(a.role ?? "") || "Their role", String(a.role ?? ""), "Engineer", (next) => setOption({ role: next })),
+      );
       options.push(
         pick("Style", "palette", quoteVariants, String(a.variant ?? "default"), (v) => setOption({ variant: v }), undefined, QUOTE_VARIANT_META),
         pick("Size", "text-height", quoteSizes, String(a.size ?? "md"), (v) => setOption({ size: v }), (v) => v.toUpperCase(), QUOTE_SIZE_META),
@@ -763,6 +768,10 @@ export const getBlockOptions = (
       break;
     }
     case "image": {
+      options.push(
+        field("Caption", "menu", String(a.caption ?? "") || "Text under the picture", String(a.caption ?? ""), "What this shows", (next) => setOption({ caption: next })),
+        field("Alt text", "menu", String(a.alt ?? "") || "Read aloud in place of the picture", String(a.alt ?? ""), "A chart of the results", (next) => setOption({ alt: next })),
+      );
       const cropped = Number(a.cropX ?? 0) !== 0 || Number(a.cropY ?? 0) !== 0 || Number(a.cropScale ?? 1) !== 1;
       options.push(
         ...sized("image", [

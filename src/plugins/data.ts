@@ -11,7 +11,7 @@ export const dataPlugin: MarBlockPlugin = {
   shared: [...stylingSettings],
   blocks: {
     tableOfContents: { category: "data", contentShape: "delta", settings: [{ name: "showTitle", type: "boolean", default: true }, { name: "bare", type: "boolean", default: false }, { name: "autoWidth", type: "boolean", default: false }, { name: "fontScale", type: "number", default: 1 }, { name: "placement", type: "choice", default: "inline", choices: ["inline","left","right"] }], flow: true },
-    pageBlock: { category: "data", contentShape: "delta", settings: [{ name: "assetId", type: "text", default: null }, { name: "label", type: "text", default: "Untitled page" }, { name: "icon", type: "text", default: "file" }, readonlyDisplaySetting], flow: true },
+    page: { category: "data", contentShape: "delta", settings: [{ name: "assetId", type: "text", default: null }, { name: "label", type: "text", default: "Untitled page" }, { name: "icon", type: "text", default: "file" }, readonlyDisplaySetting], flow: true },
     article: { category: "data", contentShape: "delta", settings: [{ name: "articleId", type: "text", default: null }, { name: "design", type: "choice", default: "uniform", choices: ["uniform","mosaic","text"] }, { name: "radius", type: "choice", default: "default", choices: ["default","none","block","field","content"] }, { name: "arrange", type: "choice", default: "above", choices: ["above","left","right","none"] }, { name: "teaser", type: "choice", default: "long", choices: ["short","long","full"] }, { name: "links", type: "choice", default: "all", choices: ["all","title","more","none"] }, { name: "title", type: "text", default: "" }, { name: "description", type: "text", default: "" }, { name: "date", type: "text", default: null }, { name: "author", type: "text", default: "" }, { name: "imageUrl", type: "url", default: null }, { name: "tags", type: "list", default: [] }, { name: "url", type: "url", default: null }], flow: true },
     weather: { category: "data", contentShape: "delta", settings: [{ name: "lat", type: "number", default: 59.9139 }, { name: "lng", type: "number", default: 10.7522 }, { name: "label", type: "text", default: "" }, { name: "address", type: "text", default: "" }, { name: "variant", type: "choice", default: "card", choices: ["card","inline"] }, { name: "forecast", type: "choice", default: "hours", choices: ["hours","days","none"] }, { name: "count", type: "number", default: 6 }], flow: true },
     countdown: { category: "data", contentShape: "delta", text: true, settings: [{ name: "target", type: "text", default: "" }, { name: "mode", type: "choice", default: "stacked", choices: ["stacked","inline"] }, { name: "background", type: "choice", default: "none", choices: ["none","surface-50","surface-100","surface-200","surface-900","surface-950","primary-100","primary-500","primary-700","blue-700","green-700","red-700","purple-700","orange-700"] }, { name: "backgroundImage", type: "url", default: "" }], flow: true },
@@ -36,7 +36,7 @@ export const dataPlugin: MarBlockPlugin = {
       ],
     },
     {
-      type: "pageBlock",
+      type: "page",
       tag: "div",
       dataType: "page-block",
       attrs: [
@@ -135,7 +135,7 @@ export const dataPlugin: MarBlockPlugin = {
   readerDraws: { weather: (config) => !!config.resolveWeather },
   viewOptions: dataViewOptions,
   email: emailData,
-  fenced: ["tableOfContents","pageBlock","article","weather","countdown","poll"],
+  fenced: ["tableOfContents","page","article","weather","countdown","poll"],
 };
 
 export default dataPlugin;

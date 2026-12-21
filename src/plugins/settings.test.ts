@@ -7,7 +7,7 @@ describe("block settings declared by plugins", () => {
   it("gives every block the settings its plugin carries for all its blocks, then its own", () => {
     const names = (kind: string): string[] => blockSettings(kind).map((setting) => setting.name);
     expect(names("paragraph")).toEqual(expect.arrayContaining(["class", "variables", "fontFamily", "edit", "align", "width"]));
-    expect(names("callout")).toEqual(["class", "variables", "variant", "icon"]);
+    expect(names("callout")).toEqual(["class", "variables", "variant", "icon", "title"]);
     expect(names("video")).toContain("readonlyDisplay");
     expect(names("poll")).not.toContain("readonlyDisplay");
     expect(blockSettings("nothing")).toEqual([]);
@@ -21,7 +21,7 @@ describe("block settings declared by plugins", () => {
 
   it("finds the kinds that read as a link by what their plugin declares", () => {
     expect(kindsWithSetting("readonlyDisplay").sort()).toEqual(
-      ["audio", "bookmark", "embed", "file", "linkPreview", "pageBlock", "pdf", "video"],
+      ["audio", "bookmark", "embed", "file", "page", "pdf", "video"],
     );
     expect(readsAsLink("video")).toBe(true);
     expect(readsAsLink("paragraph")).toBe(false);

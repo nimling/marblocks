@@ -1,5 +1,6 @@
 import type { MarContentType, MarDocument } from "../model/types";
 import { makeDocument } from "../model/schema";
+import { canonicalKinds } from "../model/normalize";
 import { requireFormat } from "../formats";
 
 export const marDocumentFromJson = (value: string): MarDocument => {
@@ -7,7 +8,7 @@ export const marDocumentFromJson = (value: string): MarDocument => {
   try {
     const parsed: unknown = JSON.parse(value);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as MarDocument;
+      return canonicalKinds(parsed as MarDocument);
     }
     return makeDocument();
   } catch {

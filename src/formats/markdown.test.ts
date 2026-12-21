@@ -74,7 +74,7 @@ describe("colon fenced markdown", () => {
     expect(kindsOf(doc)).toEqual(["toggle"]);
     expect(shape(doc, childIds(toggle))).toEqual([
       {
-        kind: "codeBlock",
+        kind: "code",
         options: { language: "plaintext", lineNumbers: true, lineWrap: false },
         content: [{ insert: ":::" }],
       },
@@ -91,7 +91,7 @@ describe("backtick fenced markdown", () => {
 
   it("keeps an unknown backtick kind a code block in that language", () => {
     const block = firstBlock(marDocumentFromMarkdown("```aside\nSome *text*\n```"));
-    expect(block.kind).toBe("codeBlock");
+    expect(block.kind).toBe("code");
     expect(block.options.language).toBe("aside");
     expect(block.content).toEqual([{ insert: "Some *text*" }]);
   });
@@ -294,12 +294,12 @@ describe("code-group markdown", () => {
     expect(block.kind).toBe("codeGroup");
     expect(shape(doc, childIds(block))).toEqual([
       {
-        kind: "codeBlock",
+        kind: "code",
         options: { language: "js", lineNumbers: true, lineWrap: false, title: "config.js" },
         content: [{ insert: "export default {};" }],
       },
       {
-        kind: "codeBlock",
+        kind: "code",
         options: { language: "ts", lineNumbers: true, lineWrap: false },
         content: [{ insert: "const a = 1;" }],
       },
@@ -524,8 +524,8 @@ describe("regular markdown blocks", () => {
   it("reads tilde fences and indented code as code blocks", () => {
     const doc = marDocumentFromMarkdown("~~~js\nlet a\n~~~\n\n    plain\n\n    more\n\nafter");
     expect(shape(doc)).toMatchObject([
-      { kind: "codeBlock", options: { language: "js" }, content: [{ insert: "let a" }] },
-      { kind: "codeBlock", options: { language: "plaintext" }, content: [{ insert: "plain\n\nmore" }] },
+      { kind: "code", options: { language: "js" }, content: [{ insert: "let a" }] },
+      { kind: "code", options: { language: "plaintext" }, content: [{ insert: "plain\n\nmore" }] },
       { kind: "paragraph" },
     ]);
   });

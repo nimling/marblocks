@@ -1,3 +1,4 @@
+import { canonicalKind } from "../model/schema";
 import type { BlockPartType } from "../render/views/parts";
 
 export type { BlockPartType } from "../render/views/parts";
@@ -22,12 +23,12 @@ const views = new Map<string, BlockViewDef>();
 const parts = new Map<BlockPartType, BlockPartDef>();
 
 export const registerBlockView = (def: BlockViewDef): void => {
-  views.set(def.type, def);
+  views.set(canonicalKind(def.type), def);
 };
 
-export const resolveBlockView = (type: string): BlockViewDef | undefined => views.get(type);
+export const resolveBlockView = (type: string): BlockViewDef | undefined => views.get(canonicalKind(type));
 
-export const hasBlockView = (type: string): boolean => views.has(type);
+export const hasBlockView = (type: string): boolean => views.has(canonicalKind(type));
 
 export const registerBlockPart = (def: BlockPartDef): void => {
   parts.set(def.type, def);

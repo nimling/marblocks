@@ -13,7 +13,15 @@ import type {
 } from "./types";
 import { childIds, defaultText, isSlot, withChildIds, type SharedText } from "./tree";
 import { isTextOp, mergeDelta, refOp } from "./delta";
-import { contentShapeOf, isTextKind, makeBlock, makeDocument, schema } from "./schema";
+import { canonicalKind, contentShapeOf, isTextKind, makeBlock, makeDocument, schema } from "./schema";
+
+/** A document with its kinds at their current names, so one read from a stored form that still names a renamed kind holds the new name. */
+export const canonicalKinds = (doc: MarDocument): MarDocument => ({
+  ...doc,
+  blocks: Object.fromEntries(
+    Object.entries(doc.blocks ?? {}).map(([id, block]) => [id, { ...block, kind: canonicalKind(block.kind) }]),
+  ),
+});
 
 const DROP_WHEN_EMPTY = new Set([
   "bulletList",
@@ -95,13 +103,13 @@ export const normalize = (doc: MarDocument): MarDocument => {
   };
 
   const normalizeBlock = (source: MarBlock): MarBlock | null => {
-    const kind = source.kind;
+    const kind = canonicalKind(source.kind);
     const spec = schema[kind];
     if (!spec) {
       dropped.push(kind);
       return null;
     }
-    const shape = contentShapeOf(source);
+    const shape = contentShapeOf({ ...source, kind });
     const options = { ...spec.defaults, ...(source.options ?? {}) };
     const text = takeText(source, options);
     const base: MarBlock = {

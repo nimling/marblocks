@@ -23,7 +23,7 @@ export const mediaReadAs: Record<string, BlockReadAs> = {
   video: reading("video", "Video", named, (b) => text(b, "src"), source("src")),
   pdf: reading("file", "PDF", named, (b) => text(b, "src"), source("src")),
   file: reading("file", "File", named, (b) => text(b, "url"), (b) => !!b.options.assetId || !!b.options.url),
-  bookmark: reading("globe", "Link", (b) => text(b, "url"), (b) => text(b, "url"), source("url")),
+  bookmark: reading("globe", "Link", (b) => text(b, "title") || text(b, "url"), (b) => text(b, "url"), source("url")),
   linkPreview: reading("globe", "Link", (b) => text(b, "url"), (b) => text(b, "url"), source("url")),
   embed: reading("code", "Embed", (b) => text(b, "url"), (b) => text(b, "url"), source("url")),
 };

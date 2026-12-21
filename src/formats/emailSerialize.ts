@@ -328,7 +328,7 @@ const blockEmail = (
       return paragraphEmail(doc, block, tight);
     case "heading":
       return headingEmail(block);
-    case "titleBlock":
+    case "title":
       return `<h1 style="margin:0 0 16px 0;font-family:${FONT};font-size:40px;font-weight:800;line-height:1.2;letter-spacing:-0.01em;color:${TEXT};">${inlineEmail(deltaOf(block))}</h1>`;
     case "blockquote":
       return panel(
@@ -343,7 +343,7 @@ const blockEmail = (
     case "listItem":
     case "taskItem":
       return children();
-    case "codeBlock":
+    case "code":
       return panel(
         `<pre style="margin:0;font-family:${MONO};font-size:13px;line-height:1.5;color:${TEXT};white-space:pre-wrap;word-break:break-word;">${escapeText(deltaText(deltaOf(block)))}</pre>`,
         CODE_BG,

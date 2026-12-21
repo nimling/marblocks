@@ -11,7 +11,7 @@ import type {
   ReadMode,
 } from "../model/types";
 import { textOp } from "../model/delta";
-import { makeBlock, makeDocument, contentShapeOf, isTextKind } from "../model/schema";
+import { canonicalKind, makeBlock, makeDocument, contentShapeOf, isTextKind } from "../model/schema";
 import { fitBlocks } from "../model/normalize";
 import { specByType, kindByTag, kindByDataType } from "../serialize/domSpec";
 import { inlineOf, parseInlineNode, readAttrs } from "../render/inlineParse";
@@ -33,9 +33,9 @@ const resolveKind = (el: HTMLElement): string | null => {
   const dataType = el.getAttribute("data-type");
   if (tag === "img") return "image";
   if (tag === "div" && el.classList.contains("mar-image")) return "image";
-  if (/^h[1-6]$/.test(tag)) return dataType === "title" ? "titleBlock" : "heading";
+  if (/^h[1-6]$/.test(tag)) return dataType === "title" ? "title" : "heading";
   if (dataType) {
-    const byDataType = kindByDataType.get(`${tag}|${dataType}`);
+    const byDataType = kindByDataType.get(`${tag}|${canonicalKind(dataType)}`);
     if (byDataType) return byDataType;
   }
   return kindByTag.get(tag) ?? null;
@@ -129,7 +129,7 @@ const parseBlock = (el: HTMLElement, blocks: Blocks): BlockId | null => {
     );
   }
 
-  if (kind === "codeBlock") {
+  if (kind === "code") {
     const code = el.querySelector("code");
     const cls = code?.getAttribute("class") ?? "";
     const language = /language-(\S+)/.exec(cls)?.[1] ?? "plaintext";

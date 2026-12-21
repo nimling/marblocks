@@ -56,6 +56,7 @@ export const drawContainers = (kit: DrawKit): Record<string, BlockDraw> => {
             ])
           : null,
         el("div", { class: "mar-be-feature-body" }, [childTree]),
+        block.options.note ? el("div", { class: "mar-be-feature-note", contenteditable: "false" }, [String(block.options.note)]) : null,
       ]),
     ]);
   };
@@ -219,7 +220,94 @@ export const drawContainers = (kit: DrawKit): Record<string, BlockDraw> => {
     ({ env, block, state, children }) =>
       children ? render(env, block, children, state) : null;
 
+  const rowsOf = (block: MarBlock): Record<string, unknown>[] =>
+    (Array.isArray(block.options.items) ? block.options.items : []).filter((item): item is Record<string, unknown> => !!item && typeof item === "object");
+
+  const seriesOf = (item: Record<string, unknown>): number[] =>
+    (Array.isArray(item.series) ? item.series : []).map(Number).filter((point) => Number.isFinite(point));
+
+  /** The series of a figure as a chart drawn with plain elements: bars as columns, a line and an area as one clipped shape. */
+  const renderChart = (series: number[], chart: string): RenderElement | null => {
+    if (series.length < 2 || chart === "none") return null;
+    const low = Math.min(...series);
+    const span = Math.max(...series) - low || 1;
+    const level = (point: number): number => Math.round(((point - low) / span) * 900) / 10;
+    if (chart === "bars") {
+      return el(
+        "div",
+        { class: "mar-be-metric-chart mar-be-metric-chart-bars", "aria-hidden": "true" },
+        series.map((point, i) => el("span", { class: "mar-be-metric-bar", style: `height:${Math.max(4, level(point) + 10)}%` }, [], undefined, i)),
+      );
+    }
+    const at = (i: number): number => Math.round((i / (series.length - 1)) * 1000) / 10;
+    const top = series.map((point, i) => `${at(i)}% ${100 - level(point) - 5}%`);
+    const shape =
+      chart === "area"
+        ? [...top, "100% 100%", "0% 100%"]
+        : [...top, ...series.map((point, i) => `${at(i)}% ${100 - level(point) + 3}%`).reverse()];
+    return el("div", { class: `mar-be-metric-chart mar-be-metric-chart-${chart === "area" ? "area" : "line"}`, "aria-hidden": "true" }, [
+      el("span", { class: "mar-be-metric-shape", style: `clip-path:polygon(${shape.join(",")})` }),
+    ]);
+  };
+
+  /** How a figure compares with the one before it: the change it names, or the one worked out from its previous value. */
+  const renderChange = (item: Record<string, unknown>): RenderElement | null => {
+    const named = item.change === undefined || item.change === "" ? Number.NaN : Number(item.change);
+    const now = Number.parseFloat(String(item.value ?? ""));
+    const before = item.previous === undefined || item.previous === "" ? Number.NaN : Number(item.previous);
+    const change = Number.isFinite(named) ? named : Number.isFinite(now) && Number.isFinite(before) && before !== 0 ? ((now - before) / Math.abs(before)) * 100 : Number.NaN;
+    if (!Number.isFinite(change)) return null;
+    const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+    const amount = `${Math.round(Math.abs(change) * 10) / 10}%`;
+    return el("div", { class: `mar-be-metric-change mar-be-metric-change-${direction}` }, [
+      `${direction === "up" ? "▲" : direction === "down" ? "▼" : "•"} ${amount}`,
+      Number.isFinite(before) ? el("span", { class: "mar-be-metric-previous" }, [` from ${String(item.previous)}`]) : null,
+    ]);
+  };
+
+  const renderMetrics = (env: DrawEnv, block: MarBlock): RenderElement => {
+    const items = rowsOf(block);
+    const columns = Math.min(6, Math.max(1, Number(block.options.columns) || items.length || 1));
+    const chart = String(block.options.chart ?? "line");
+    return el(
+      "div",
+      { ...blockAttrs(block, `${env.blockClass(block.id)} mar-be-metrics`), contenteditable: "false", style: `--mar-metrics-columns:${columns}` },
+      items.map((item, i) =>
+        el(
+          "div",
+          { class: "mar-be-metric" },
+          [
+            el("div", { class: "mar-be-metric-value" }, [String(item.value ?? "")]),
+            renderChange(item),
+            item.label ? el("div", { class: "mar-be-metric-label" }, [String(item.label)]) : null,
+            item.note ? el("div", { class: "mar-be-metric-note" }, [String(item.note)]) : null,
+            renderChart(seriesOf(item), chart),
+          ],
+          undefined,
+          i,
+        ),
+      ),
+    );
+  };
+
+  const renderFacts = (env: DrawEnv, block: MarBlock): RenderElement => {
+    const title = String(block.options.title ?? "");
+    return el("div", { ...blockAttrs(block, `${env.blockClass(block.id)} mar-be-facts`), contenteditable: "false" }, [
+      title ? el("div", { class: "mar-be-facts-title" }, [title]) : null,
+      el(
+        "dl",
+        { class: "mar-be-facts-list" },
+        rowsOf(block).flatMap((item, i) => [
+          el("dt", { class: "mar-be-facts-label" }, [String(item.label ?? "")], undefined, `l${i}`),
+          el("dd", { class: "mar-be-facts-value" }, [String(item.value ?? "")], undefined, `v${i}`),
+        ]),
+      ),
+    ]);
+  };
+
   return {
+    metrics: ({ env, block }) => renderMetrics(env, block),
+    facts: ({ env, block }) => renderFacts(env, block),
     actions: ({ env, block }) => renderActions(env, block),
     feature: container((env, block, childTree) => renderFeature(env, block, childTree)),
     component: container((env, block, childTree) => renderComponent(env, block, childTree)),

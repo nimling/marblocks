@@ -13,7 +13,7 @@ import type {
 } from "../model/types";
 import { deltaText, hasMark, isRefOp, isTextOp, linkOf, sliceDelta, textOp, refOp } from "../model/delta";
 import { childIds } from "../model/tree";
-import { isTextKind, makeBlock, makeDocument } from "../model/schema";
+import { canonicalKind, isTextKind, makeBlock, makeDocument } from "../model/schema";
 import { fitBlocks } from "../model/normalize";
 import type { MarkdownHooks, MarkdownKindWriter, MarkdownReadKit, MarkdownWriteKit } from "./markdownHooks";
 
@@ -72,7 +72,7 @@ const childrenMd = (doc: MarDocument, block: MarBlock, depth: number, out: Out):
     .join("\n\n");
 
 /** The kinds written as a fence. The standard blocks carry two, and each block plugin that is registered adds its `fenced` kinds. */
-export const MARKDOWN_FENCED_BLOCKS = new Set<string>(["titleBlock", "guarded"]);
+export const MARKDOWN_FENCED_BLOCKS = new Set<string>(["title", "guarded"]);
 
 const fenceRun = (runs: string[] | null, mark: string): string => {
   let longest = 0;
@@ -204,7 +204,7 @@ const naturalMd = (doc: MarDocument, id: BlockId, depth: number, out: Out): stri
           ].join("\n");
         })
         .join("\n");
-    case "codeBlock": {
+    case "code": {
       const code = deltaText(deltaOf(block));
       const ticks = fenceRun(code.match(/`+/g), "`");
       const title = option(block, "title");
@@ -683,6 +683,7 @@ const fencedBlock = (
   blocks: Blocks,
   ctx: ReadContext,
 ): MarBlock | null => {
+  name = canonicalKind(name);
   const kit = readKit(blocks, ctx);
   for (const read of fenceReaders) {
     const block = read({ name, info, mark, inner }, kit);
@@ -747,7 +748,7 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
         put(
           blocks,
           makeBlock(
-            "codeBlock",
+            "code",
             { language: fence.name || "plaintext", ...(typeof title === "string" && title ? { title } : {}) },
             [textOp(body.join("\n"))],
           ),
@@ -764,7 +765,7 @@ const parseInto = (md: string, blocks: Blocks, ctx: ReadContext): BlockId[] => {
         else break;
         i += 1;
       }
-      root.push(put(blocks, makeBlock("codeBlock", { language: "plaintext" }, [textOp(body.join("\n"))])));
+      root.push(put(blocks, makeBlock("code", { language: "plaintext" }, [textOp(body.join("\n"))])));
       continue;
     }
     const heading = HEADING.exec(line);

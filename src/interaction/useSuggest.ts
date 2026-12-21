@@ -7,7 +7,7 @@ import { deleteInlineRange, insertInlineAt } from "../ops/text";
 import { refOp, textOp } from "../model/delta";
 import { getBlock } from "../model/tree";
 
-const NO_SUGGEST_TYPES = new Set(["codeBlock"]);
+const NO_SUGGEST_TYPES = new Set(["code"]);
 
 const SUGGEST_ID = "be-suggest";
 

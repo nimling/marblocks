@@ -2830,3 +2830,157 @@ textarea.mar-be-input-control {
   margin: 0.5em 0 0.5em 0.5em;
   border-radius: 0.5em;
 }
+
+.mar-be-caption {
+  padding: 0.5em 0.125em 0;
+  font-size: var(--mar-text-card-description, 0.8125em);
+  line-height: 1.5;
+  color: var(--mar-text-muted-color);
+}
+
+.mar-be-feature-note {
+  margin-top: 0.375em;
+  font-size: var(--mar-text-card-meta, 0.75em);
+  color: var(--mar-surface-500);
+}
+
+.mar-be-card-action {
+  align-self: flex-start;
+  margin-top: 0.5em;
+}
+
+.mar-block-editor-content blockquote[data-author]::after {
+  content: "— " attr(data-author);
+  display: block;
+  margin-top: 0.5em;
+  font-size: var(--mar-text-card-description, 0.8125em);
+  color: var(--mar-text-muted-color);
+}
+
+.mar-block-editor-content blockquote[data-author][data-role]::after {
+  content: "— " attr(data-author) ", " attr(data-role);
+}
+
+.mar-block-editor-content pre[data-caption]::after {
+  content: attr(data-caption);
+  display: block;
+  padding-top: 0.5em;
+  color: var(--mar-text-muted-color);
+}
+
+.mar-block-editor-content .mar-be-metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--mar-metrics-columns, 3), minmax(0, 1fr));
+  gap: 1em;
+}
+
+.mar-be-metric {
+  padding: 1em 1.125em;
+  border: 1px solid var(--mar-surface-200);
+  border-radius: var(--mar-radius-md, 0.5em);
+}
+
+.mar-be-metric-value {
+  font-size: var(--mar-text-metric-value, 1.75em);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mar-be-metric-label {
+  margin-top: 0.25em;
+  font-size: var(--mar-text-card-title, 0.9375em);
+}
+
+.mar-be-metric-note {
+  margin-top: 0.25em;
+  font-size: var(--mar-text-card-meta, 0.75em);
+  color: var(--mar-surface-500);
+}
+
+.mar-block-editor-content .mar-be-facts {
+  padding: 1em 1.125em;
+  border: 1px solid var(--mar-surface-200);
+  border-radius: var(--mar-radius-md, 0.5em);
+}
+
+.mar-be-facts-title {
+  margin-bottom: 0.625em;
+  font-size: var(--mar-text-card-title, 0.9375em);
+  font-weight: 600;
+}
+
+.mar-be-facts-list {
+  display: grid;
+  grid-template-columns: minmax(6em, max-content) minmax(0, 1fr);
+  gap: 0.375em 1.25em;
+  margin: 0;
+}
+
+.mar-be-facts-label {
+  color: var(--mar-text-muted-color);
+}
+
+.mar-be-facts-value {
+  margin: 0;
+}
+
+@media (max-width: 45rem) {
+  .mar-block-editor-content .mar-be-metrics {
+    grid-template-columns: repeat(min(var(--mar-metrics-columns, 3), 2), minmax(0, 1fr));
+  }
+}
+
+.mar-be-metric-change {
+  margin-top: 0.125em;
+  font-size: var(--mar-text-card-description, 0.8125em);
+  font-weight: 600;
+  color: var(--mar-surface-500);
+}
+
+.mar-be-metric-change-up {
+  color: var(--mar-success-600, #15803d);
+}
+
+.mar-be-metric-change-down {
+  color: var(--mar-danger-600, #b91c1c);
+}
+
+.mar-be-metric-previous {
+  font-weight: 400;
+  color: var(--mar-surface-500);
+}
+
+.mar-be-metric-chart {
+  height: 2.5em;
+  margin-top: 0.75em;
+  color: var(--mar-primary-color, currentColor);
+}
+
+.mar-be-metric-chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.125em;
+}
+
+.mar-be-metric-bar {
+  flex: 1 1 0;
+  min-width: 0.125em;
+  border-radius: 0.125em 0.125em 0 0;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.mar-be-metric-bar:last-child {
+  opacity: 1;
+}
+
+.mar-be-metric-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+}
+
+.mar-be-metric-chart-area .mar-be-metric-shape {
+  opacity: 0.35;
+}

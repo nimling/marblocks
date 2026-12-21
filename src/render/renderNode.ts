@@ -225,7 +225,7 @@ export const renderBlockNode = (
       if (mode !== "block") return renderReadonlyBlock(block, mode);
     }
     if (hasView) return view(engine, block, { contenteditable: "false" });
-    if (block.kind === "codeBlock") return renderCode(engine, block);
+    if (block.kind === "code") return renderCode(engine, block);
     if (block.kind === "html") return renderHtml(engine, block);
     return renderLeafBlock(env, block, state);
   }

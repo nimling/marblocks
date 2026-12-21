@@ -12,4 +12,6 @@ export const containersSlash: NonNullable<MarBlockPlugin["slash"]> = [
     keywords: ["section", "template", "heading", "part"],
   },
   { title: "Columns", kind: "columnList", icon: "sidebar", description: "Side by side columns", keywords: ["column", "grid"] },
+  { title: "Metrics", kind: "metrics", icon: "bar-chart", description: "Key figures side by side", keywords: ["metric", "number", "figure", "stat", "kpi"] },
+  { title: "Facts", kind: "facts", icon: "list", description: "Labels and their values in a box", keywords: ["fact", "definition", "spec", "details"] },
 ];

@@ -159,4 +159,65 @@ export const containersMenu: BlockMenuHook[] = [
       );
     },
   },
+  {
+    kinds: ["callout"],
+    build: ({ options, a, field, setOption }) => {
+      const title = String(a.title ?? "");
+      options.push(field("Title", "menu", title || "No title", title, "Heads up", (next) => setOption({ title: next })));
+    },
+  },
+  {
+    kinds: ["feature"],
+    build: ({ options, a, field, setOption }) => {
+      const note = String(a.note ?? "");
+      options.push(field("Note", "menu", note || "Small text under the body", note, "Last year", (next) => setOption({ note: next })));
+    },
+  },
+  {
+    kinds: ["metrics"],
+    build: ({ options, a, field, pick, setOption }) => {
+      const items = Array.isArray(a.items) ? (a.items as Record<string, unknown>[]) : [];
+      const text = items
+        .map((item) => [item.value, item.label, item.note, item.change ?? item.previous, Array.isArray(item.series) ? item.series.join(" ") : ""].map((part) => String(part ?? "")).join(" | ").replace(/( \| )+$/, ""))
+        .join("; ");
+      options.push(
+        pick("Chart", "bar-chart", ["line", "area", "bars", "none"], String(a.chart ?? "line"), (v) => setOption({ chart: v })),
+        field("Figures", "menu", text || "Value | label | note | change % | series, one figure per ;", text, "98% | Uptime | Last year | 2.5 | 91 94 93 98; 12 | Teams", (next) =>
+          setOption({
+            items: next
+              .split(";")
+              .map((row) => row.split("|").map((part) => part.trim()))
+              .filter((parts) => parts[0])
+              .map(([value, label, note, change, series]) => ({
+                value,
+                ...(label ? { label } : {}),
+                ...(note ? { note } : {}),
+                ...(change && Number.isFinite(Number(change)) ? { change: Number(change) } : {}),
+                ...(series ? { series: series.split(/[\s,]+/).map(Number).filter((point) => Number.isFinite(point)) } : {}),
+              })),
+          }),
+        ),
+      );
+    },
+  },
+  {
+    kinds: ["facts"],
+    build: ({ options, a, field, setOption }) => {
+      const title = String(a.title ?? "");
+      const items = Array.isArray(a.items) ? (a.items as Record<string, unknown>[]) : [];
+      const text = items.map((item) => `${String(item.label ?? "")} | ${String(item.value ?? "")}`).join("; ");
+      options.push(
+        field("Title", "menu", title || "No title", title, "Model card", (next) => setOption({ title: next })),
+        field("Facts", "menu", text || "Label | value, one fact per ;", text, "Founded | 2019; Office | Oslo", (next) =>
+          setOption({
+            items: next
+              .split(";")
+              .map((row) => row.split("|").map((part) => part.trim()))
+              .filter((parts) => parts[0])
+              .map(([label, value]) => ({ label, value: value ?? "" })),
+          }),
+        ),
+      );
+    },
+  },
 ];

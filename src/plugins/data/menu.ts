@@ -203,7 +203,7 @@ export const dataMenu: BlockMenuHook[] = [
     },
   },
   {
-    kinds: ["pageBlock"],
+    kinds: ["page"],
     build: (ctx) => {
       const { options, a, engine, setOption } = ctx;
       const pageId = String(a.assetId ?? "");

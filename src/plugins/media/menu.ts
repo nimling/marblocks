@@ -277,4 +277,24 @@ export const mediaMenu: BlockMenuHook[] = [
       );
     },
   },
+  {
+    kinds: ["video", "imageGrid"],
+    build: ({ options, a, field, setOption }) => {
+      const caption = String(a.caption ?? "");
+      options.push(field("Caption", "menu", caption || "Text under the block", caption, "What this shows", (next) => setOption({ caption: next })));
+    },
+  },
+  {
+    kinds: ["bookmark"],
+    build: ({ options, a, field, setOption }) => {
+      const title = String(a.title ?? "");
+      const description = String(a.description ?? "");
+      const label = String(a.label ?? "");
+      options.push(
+        field("Title", "menu", title || "The title of the linked page", title, "Join us", (next) => setOption({ title: next })),
+        field("Description", "menu", description || "The description of the linked page", description, "Open roles", (next) => setOption({ description: next })),
+        field("Button", "link", label || "No button on the card", label, "Apply", (next) => setOption({ label: next })),
+      );
+    },
+  },
 ];

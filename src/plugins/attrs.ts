@@ -109,3 +109,17 @@ export const framingAttrs: AttrSpec[] = [
   optionalAttr("aspect", "data-aspect"),
   jsonAttr("frame", "data-frame"),
 ];
+
+/** A list setting carried as JSON in one attribute, left out when the list is empty. */
+export const listAttr = (name: string, attr: string): AttrSpec => ({
+  name,
+  parse: (el) => {
+    try {
+      const parsed: unknown = JSON.parse(el.getAttribute(attr) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+  render: (value) => (Array.isArray(value) && value.length ? { [attr]: JSON.stringify(value) } : null),
+});

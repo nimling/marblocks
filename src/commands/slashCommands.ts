@@ -98,7 +98,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     icon: "code",
     description: "Code with syntax",
     keywords: ["code", "snippet"],
-    run: ({ engine, blockId }) => turnInto(engine, blockId, "codeBlock"),
+    run: ({ engine, blockId }) => turnInto(engine, blockId, "code"),
   },
   {
     title: "Mermaid diagram",
@@ -106,7 +106,7 @@ export const marBlockEditorDefaultCommands: SlashCommand[] = [
     description: "Diagram from text",
     keywords: ["diagram", "mermaid", "flowchart"],
     run: ({ engine, blockId }) =>
-      placeBlock(engine, blockId, makeBlock("codeBlock", { language: "mermaid" })),
+      placeBlock(engine, blockId, makeBlock("code", { language: "mermaid" })),
   },
   {
     title: "HTML",

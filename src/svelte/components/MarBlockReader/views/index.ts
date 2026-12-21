@@ -1,3 +1,4 @@
+import { canonicalKind } from "../../../../model/schema";
 import type { Component } from "svelte";
 
 type ViewModule = { default: Component<any> };
@@ -23,7 +24,8 @@ const loaders: Record<string, () => Promise<ViewModule>> = {
 const loaded = new Map<string, Component<any>>();
 const parts = new Map<BlockPartType, BlockPartDef>();
 
-export const registerBlockView = (def: BlockViewDef): void => {
+export const registerBlockView = (named: BlockViewDef): void => {
+  const def = { ...named, type: canonicalKind(named.type) };
   loaded.delete(def.type);
   if (def.component) loaded.set(def.type, def.component);
   const { component, loader } = def;
@@ -48,11 +50,12 @@ export const loadBlockViews = async (sources: (BlockViewsSource | (() => Promise
   for (const source of loaded) registerBlockViews(source);
 };
 
-export const hasBlockView = (kind: string): boolean => kind in loaders;
+export const hasBlockView = (kind: string): boolean => canonicalKind(kind) in loaders;
 
-export const loadedBlockView = (kind: string): Component<any> | undefined => loaded.get(kind);
+export const loadedBlockView = (kind: string): Component<any> | undefined => loaded.get(canonicalKind(kind));
 
-export const loadBlockView = async (kind: string): Promise<Component<any> | undefined> => {
+export const loadBlockView = async (named: string): Promise<Component<any> | undefined> => {
+  const kind = canonicalKind(named);
   const cached = loaded.get(kind);
   if (cached) return cached;
   const loader = loaders[kind];

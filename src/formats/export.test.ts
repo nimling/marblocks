@@ -78,7 +78,7 @@ describe("markdown export of a block", () => {
     expect(md).toContain("```\n:::tip Heads up\nInside\n:::\n```");
     const back = marDocumentFromMarkdown(md);
     expect(kindIds(back, "callout")).toEqual([]);
-    expect(kindIds(back, "codeBlock").length).toBe(1);
+    expect(kindIds(back, "code").length).toBe(1);
   });
 
   it("chooses a single block by its id, ahead of its kind", () => {

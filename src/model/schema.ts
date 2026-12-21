@@ -70,6 +70,17 @@ export const settingDefaults = (settings: BlockSettingDef[]): Record<string, unk
     settings.filter((setting) => storedInOptions(setting) && "default" in setting).map((setting) => [setting.name, setting.default]),
   );
 
+/** The kinds renamed when the word Block was dropped from their names. A document, a format or a host that still names the old kind reads it as the new one. */
+const KIND_ALIASES = new Map<string, string>([
+  ["codeBlock", "code"],
+  ["titleBlock", "title"],
+  ["pageBlock", "page"],
+  ["linkPreview", "bookmark"],
+]);
+
+/** The current name of a kind: the name it has now when it was renamed, the name itself otherwise. */
+export const canonicalKind = (kind: string): string => KIND_ALIASES.get(kind) ?? kind;
+
 export const schema: Record<string, SchemaSpec> = {};
 
 const shared = new Map<string, BlockSettingDef[]>();
@@ -85,13 +96,17 @@ const define = (kind: string, def: BlockDef, plugin: string): void => {
     defaults: settingDefaults(def.settings ?? []),
     edit: def.edit ?? "open",
     read: def.read ?? "document",
-    childKinds: def.childKinds ?? ANY,
-    scaffold: def.scaffold ?? [],
+    childKinds: def.childKinds === undefined || typeof def.childKinds === "string" ? (def.childKinds ?? ANY) : def.childKinds.map(canonicalKind),
+    scaffold: (def.scaffold ?? []).map(canonicalKind),
     role: def.role,
     dropWhenEmpty: def.dropWhenEmpty === true,
-    wrapWith: def.wrapWith,
+    wrapWith: def.wrapWith === undefined ? undefined : canonicalKind(def.wrapWith),
     templateRoot: def.templateRoot === true,
   };
+  for (const [old, current] of KIND_ALIASES) {
+    if (current !== kind) continue;
+    Object.defineProperty(schema, old, { get: () => schema[kind], enumerable: false, configurable: true });
+  }
 };
 
 /** Adds the block kinds of a plugin to the schema, with the settings every block of the plugin carries. A `flow` kind is allowed wherever the flow blocks are. */
@@ -100,7 +115,8 @@ const mediaOptionsOf = new Map<string, NonNullable<MarBlockPlugin["mediaOptions"
 export const registerPluginKinds = (plugin: MarBlockPlugin): void => {
   shared.set(plugin.name, plugin.shared ?? []);
   for (const [kind, options] of Object.entries(plugin.mediaOptions ?? {})) mediaOptionsOf.set(kind, options);
-  for (const [kind, def] of Object.entries(plugin.blocks)) {
+  for (const [named, def] of Object.entries(plugin.blocks)) {
+    const kind = canonicalKind(named);
     define(kind, def, plugin.name);
     if (def.flow && !FLOW_CHILDREN.includes(kind)) FLOW_CHILDREN.push(kind);
   }
@@ -153,7 +169,7 @@ export const accepts = (parentKind: string | null, childKind: string): boolean =
   const declared = parentKind ? schema[parentKind]?.childKinds : "flow";
   if (!declared) return false;
   if (declared === ANY || childKind === "guarded") return true;
-  return (declared === "flow" ? FLOW_CHILDREN : declared).includes(childKind);
+  return (declared === "flow" ? FLOW_CHILDREN : declared).includes(canonicalKind(childKind));
 };
 
 export const emptyContent = (kind: string): BlockContent => {
@@ -166,11 +182,13 @@ export const emptyContent = (kind: string): BlockContent => {
 const isBlockIds = (content?: Delta | BlockId[]): content is BlockId[] =>
   Array.isArray(content) && typeof content[0] === "string";
 
+
 export const makeBlock = (
-  kind: string,
+  rawKind: string,
   options: Record<string, unknown> = {},
   content?: Delta | BlockId[],
 ): MarBlock => {
+  const kind = canonicalKind(rawKind);
   const spec = schema[kind];
   const shape = spec?.contentShape ?? "delta";
   let blockContent: BlockContent;

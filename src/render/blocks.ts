@@ -91,6 +91,13 @@ const renderEmptyImage = (): RenderElement =>
     EMPTY_HINT,
   );
 
+/** The caption of a block that carries one, drawn under it. Nothing when the block has no caption. */
+export const renderCaption = (block: MarBlock, extra = ""): RenderElement | null => {
+  const caption = option(block, "caption");
+  const text = [caption, extra].filter(Boolean).join(" · ");
+  return text ? el("div", { class: "mar-be-caption", contenteditable: "false" }, [text]) : null;
+};
+
 export const renderImage = (env: DrawEnv, block: MarBlock): RenderElement => {
   const o = block.options;
   const src = option(block, "src");
@@ -128,6 +135,7 @@ export const renderImage = (env: DrawEnv, block: MarBlock): RenderElement => {
         : env.editing
           ? renderEmptyImage()
           : null,
+      renderCaption(block),
     ],
   );
 };
@@ -135,7 +143,7 @@ export const renderImage = (env: DrawEnv, block: MarBlock): RenderElement => {
 export const renderCard = (
   env: DrawEnv,
   block: MarBlock,
-  parts: { thumb?: string; image?: string; title: string; description?: string; meta?: string; inline?: boolean },
+  parts: { thumb?: string; image?: string; title: string; description?: string; meta?: string; inline?: boolean; label?: string },
   on?: RenderEvents,
 ): RenderElement =>
   el(
@@ -151,6 +159,7 @@ export const renderCard = (
         el("div", { class: "mar-be-card-title" }, [parts.title]),
         parts.description ? el("div", { class: "mar-be-card-description" }, [parts.description]) : null,
         parts.meta ? el("div", { class: "mar-be-card-meta" }, [parts.meta]) : null,
+        parts.label ? el("span", { class: "mar-be-action mar-be-action-primary mar-be-card-action" }, [parts.label]) : null,
       ]),
     ],
     on,
@@ -198,6 +207,7 @@ export interface DrawKit {
   followLink: typeof followLink;
   renderEmpty: typeof renderEmpty;
   renderCard: typeof renderCard;
+  renderCaption: typeof renderCaption;
   deltaText: typeof deltaText;
   childIds: typeof childIds;
   hostData: typeof hostData;
@@ -219,6 +229,7 @@ export const drawKit: DrawKit = {
   followLink,
   renderEmpty,
   renderCard,
+  renderCaption,
   deltaText,
   childIds,
   hostData,

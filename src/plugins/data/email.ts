@@ -112,7 +112,7 @@ export const emailData = (kit: EmailKit): Record<string, EmailWriter> => {
 
   return {
     tableOfContents: ({ doc, block }) => tableOfContentsEmail(doc, block),
-    pageBlock: ({ block }) => linkPanel("Page", option(block, "label") || "Page", "", ""),
+    page: ({ block }) => linkPanel("Page", option(block, "label") || "Page", "", ""),
     article: ({ block }) => articleEmail(block),
     weather: ({ block }) =>
       textPanel("Weather", [

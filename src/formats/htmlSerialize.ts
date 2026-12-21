@@ -43,7 +43,7 @@ export const serializeBlock = (doc: MarDocument, id: string): string => {
   const block = doc.blocks[id];
   if (!block) return "";
   if (block.kind === "image") return serializeImage(block);
-  if (block.kind === "codeBlock") return serializeCodeBlock(block);
+  if (block.kind === "code") return serializeCodeBlock(block);
   if (block.kind === "html") return serializeHtmlBlock(block);
   if (block.kind === "taskItem") return serializeTaskItem(doc, block);
 

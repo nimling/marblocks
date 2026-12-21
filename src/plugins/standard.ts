@@ -13,14 +13,26 @@ const isFramed = (block: MarBlock): boolean =>
   isSet(block.options.frame) ||
   (isSet(block.options.objectFit) && block.options.objectFit !== "cover");
 
-/** An image is the plain `![alt](src)` form, and a fence with its options as JSON when one of those settings is set. */
+/** A quote with an author or a role is a fence with its options as JSON, which holds the quote's blocks. */
+const isAttributed = (block: MarBlock): boolean => isSet(block.options.author) || isSet(block.options.role);
+
+/** An image is the plain `![alt](src)` form, and a fence with its options as JSON when one of those settings is set, or a caption. */
 const standardMarkdown: MarkdownHooks = {
   write: {
     image: {
-      natural: (block, kit) => (isFramed(block) ? kit.wrap("image", JSON.stringify(block.options), "") : null),
+      natural: (block, kit) =>
+        isFramed(block) || isSet(block.options.caption) ? kit.wrap("image", JSON.stringify(block.options), "") : null,
+    },
+    blockquote: {
+      natural: (block, kit) =>
+        isAttributed(block) ? kit.wrap("blockquote", JSON.stringify(block.options), kit.children(block, 0)) : null,
     },
   },
-  fence: ({ name, info }, kit) => (name === "image" ? kit.makeBlock("image", kit.json(info)) : null),
+  fence: ({ name, info, inner }, kit) => {
+    if (name === "image") return kit.makeBlock("image", kit.json(info));
+    if (name === "blockquote") return kit.makeBlock("blockquote", kit.json(info), inner ? kit.parse(inner) : []);
+    return null;
+  },
 };
 
 const FLOW = "flow" as const;
@@ -44,18 +56,18 @@ export const standardPlugin: MarBlockPlugin = {
   blocks: {
     paragraph: { category: "data", contentShape: "delta", text: true, settings: [{ name: "align", type: "choice", default: "left", choices: ["left","center","right","justify"] }, { name: "width", type: "choice", default: "full", choices: ["full","narrow"] }, { name: "wrap", type: "choice", default: "wrap", choices: ["wrap","balance","nowrap"] }, { name: "padTop", type: "choice", default: "none", choices: ["none","sm","md","lg"] }], flow: true },
     heading: { category: "data", contentShape: "delta", text: true, settings: [{ name: "level", type: "number", default: 1 }, { name: "collapsed", type: "boolean", default: false }], flow: true },
-    titleBlock: { category: "data", contentShape: "delta", text: true, flow: true },
-    blockquote: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "default", choices: ["default","primary","muted"] }, { name: "size", type: "choice", default: "md", choices: ["sm","md","lg"] }], childKinds: FLOW, flow: true },
+    title: { category: "data", contentShape: "delta", text: true, flow: true },
+    blockquote: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "default", choices: ["default","primary","muted"] }, { name: "size", type: "choice", default: "md", choices: ["sm","md","lg"] }, { name: "author", type: "text", label: "Author", description: "Who the quote is from, drawn under it" }, { name: "role", type: "text", label: "Role", description: "The role of the author, drawn after the name" }], childKinds: FLOW, flow: true },
     bulletList: { category: "layout", contentShape: "slot", childKinds: ["listItem"], flow: true },
     orderedList: { category: "layout", contentShape: "slot", settings: [{ name: "listStyle", type: "choice", default: "decimal", choices: ["decimal","lower-alpha","lower-roman"] }], childKinds: ["listItem"], flow: true },
     listItem: { category: "layout", contentShape: "slot", childKinds: ["paragraph","bulletList","orderedList","taskList"] },
     taskList: { category: "layout", contentShape: "slot", childKinds: ["taskItem"], flow: true },
     taskItem: { category: "layout", contentShape: "slot", settings: [{ name: "checked", type: "boolean", default: false }], childKinds: ["paragraph","bulletList","orderedList","taskList"] },
-    codeBlock: { category: "data", contentShape: "delta", settings: [{ name: "language", type: "text", default: "plaintext" }, { name: "lineNumbers", type: "boolean", default: true }, { name: "lineWrap", type: "boolean", default: false }], flow: true },
+    code: { category: "data", contentShape: "delta", settings: [{ name: "language", type: "text", default: "plaintext" }, { name: "lineNumbers", type: "boolean", default: true }, { name: "lineWrap", type: "boolean", default: false }, { name: "caption", type: "text", label: "Caption", description: "The line drawn under the code" }], flow: true },
     html: { category: "data", contentShape: "delta", settings: [{ name: "html", type: "text", default: "" }, { name: "source", type: "boolean", default: false }], flow: true },
     horizontalRule: { category: "shape", contentShape: "none", flow: true },
     guarded: { category: "data", contentShape: "none", edit: "lockContent" },
-    image: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "objectFit", type: "choice", default: "cover", choices: ["cover","contain","fill","none","scale-down"] }, { name: "height", type: "number", default: null }, { name: "cropX", type: "number", default: 0 }, { name: "cropY", type: "number", default: 0 }, { name: "cropScale", type: "number", default: 1 }, ...framingSettings], flow: true },
+    image: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "alt", type: "text", label: "Alt text", description: "The text a reader and a screen reader get for the picture" }, { name: "caption", type: "text", label: "Caption", description: "The line drawn under the picture" }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "objectFit", type: "choice", default: "cover", choices: ["cover","contain","fill","none","scale-down"] }, { name: "height", type: "number", default: null }, { name: "cropX", type: "number", default: 0 }, { name: "cropY", type: "number", default: 0 }, { name: "cropScale", type: "number", default: 1 }, ...framingSettings], flow: true },
     table: { category: "layout", contentShape: "slot", settings: [{ name: "align", type: "choice", default: "left", choices: ["left","center","right"] }, { name: "fullWidth", type: "boolean", default: false }, { name: "textAlign", type: "choice", default: "left", choices: ["left","center","right"] }], childKinds: ["tableRow"], flow: true },
     tableRow: { category: "layout", contentShape: "slot", childKinds: ["tableHeader","tableCell"] },
     tableHeader: { category: "layout", contentShape: "slot", settings: [{ name: "colspan", type: "number", default: 1 }, { name: "rowspan", type: "number", default: 1 }], childKinds: FLOW },
@@ -78,7 +90,7 @@ export const standardPlugin: MarBlockPlugin = {
       attrs: [omitBoolAttr("collapsed", "data-collapsed", true), optionalAttr("anchor", "id")],
     },
     {
-      type: "titleBlock",
+      type: "title",
       tag: "h1",
       dataType: "title",
       attrs: [],
@@ -89,6 +101,8 @@ export const standardPlugin: MarBlockPlugin = {
       attrs: [
         dataAttr("variant", "data-variant", "default", true),
         dataAttr("size", "data-size", "md", true),
+        optionalAttr("author", "data-author"),
+        optionalAttr("role", "data-role"),
       ],
     },
     { type: "bulletList", tag: "ul", attrs: [] },
@@ -111,9 +125,9 @@ export const standardPlugin: MarBlockPlugin = {
       attrs: [boolAttr("checked", "data-checked", false)],
     },
     {
-      type: "codeBlock",
+      type: "code",
       tag: "pre",
-      attrs: [dataAttr("language", "data-language", "plaintext", false)],
+      attrs: [dataAttr("language", "data-language", "plaintext", false), optionalAttr("caption", "data-caption")],
     },
     {
       type: "horizontalRule",
@@ -126,6 +140,7 @@ export const standardPlugin: MarBlockPlugin = {
       attrs: [
         passAttr("src", "src"),
         optionalAttr("alt", "data-alt"),
+        optionalAttr("caption", "data-caption"),
         optionalAttr("title", "data-title"),
         dataAttr("align", "data-align", "center", false),
         {
@@ -162,7 +177,7 @@ export const standardPlugin: MarBlockPlugin = {
       attrs: [numberAttr("colspan", "colspan"), numberAttr("rowspan", "rowspan"), optionalAttr("align", "data-align")],
     },
   ],
-  fenced: ["titleBlock", "guarded"],
+  fenced: ["title", "guarded"],
   markdown: standardMarkdown,
   viewOptions: { image: (c) => ({ requestMedia: c.requestMedia }) },
 };

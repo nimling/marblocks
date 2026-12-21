@@ -89,7 +89,7 @@ export const drawBlockNode = (engine: ReaderEngine, block: MarBlock, state: Rend
       if (mode !== "block") return renderReadonlyBlock(block, mode);
     }
     if (hasView) return readView(engine, block, { contenteditable: "false" });
-    if (block.kind === "codeBlock") return renderCodeFallback(block);
+    if (block.kind === "code") return renderCodeFallback(block);
     if (block.kind === "html") return renderHtmlFrame(env, block);
     return renderLeafBlock(env, block, state);
   }

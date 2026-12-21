@@ -296,7 +296,7 @@ export const drawData = (kit: DrawKit): Record<string, BlockDraw> => {
     countdown: ({ env, block }) => renderCountdown(env, block),
     tableOfContents: ({ env, block }) => renderTableOfContents(env, block),
     poll: ({ env, block, state }) => renderPoll(env, block, state),
-    pageBlock: ({ env, block }) => renderPageBlock(env, block),
+    page: ({ env, block }) => renderPageBlock(env, block),
     weather: ({ env, block }) => renderWeather(env, block),
     article: ({ env, block }) => renderArticle(env, block),
   };

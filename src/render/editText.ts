@@ -82,7 +82,7 @@ const placeholderOf = (block: MarBlock, engine: BlockEngine): string | undefined
   if (!engine.editable.value) return undefined;
   if (blockDelta(block).length) return undefined;
   if (block.kind === "heading") return `Heading ${Number(block.options.level) || 1}`;
-  if (block.kind === "titleBlock") return "Untitled";
+  if (block.kind === "title") return "Untitled";
   if (block.kind !== "paragraph") return undefined;
   return engine.config.placeholder || DEFAULT_PLACEHOLDER;
 };
