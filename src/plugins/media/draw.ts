@@ -2,10 +2,11 @@ import type { MarBlock } from "../../model/types";
 import type { DrawEnv, DrawKit } from "../../render/blocks";
 import type { RenderChild, RenderElement } from "../../render/renderTypes";
 import type { BlockDraw } from "../types";
+import { gridImage } from "./images";
 
 /** The drawing of the media kinds: video, audio, pdf, file, embed, bookmark, link preview, map, image grid and meeting notes. */
 export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
-  const { el, icon, option, rem, leafAttrs, renderEmpty, renderCard, hostData } = kit;
+  const { el, icon, option, rem, leafAttrs, renderEmpty, renderCard, hostData, mediaFraming } = kit;
 
   const EMPTY_HINT = "Set the source from the block menu";
 
@@ -79,10 +80,12 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
     const gap = Math.max(0, Number(o.gap) || 0);
     const radius = Math.max(0, Number(o.radius) || 0);
     const showTitle = o.showTitle !== false;
-    const images = Array.isArray(o.images) ? (o.images as string[]) : [];
+    const images = Array.isArray(o.images) ? o.images.map(gridImage) : [];
+    const framing = mediaFraming(o, o.frame, true);
+    const className = ["mar-be-image-grid", framing.sizeClass].filter(Boolean).join(" ");
     return el(
       "div",
-      showTitle ? { class: "mar-be-image-grid" } : leafAttrs(env, block, "mar-be-image-grid"),
+      showTitle ? { class: className } : leafAttrs(env, block, className),
       [
         showTitle
           ? el(
@@ -101,14 +104,15 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
             style: `grid-template-columns:repeat(${columns}, 1fr);gap:${rem(gap)}`,
           },
           Array.from({ length: columns * rows }, (_, i) => {
-            const image = images[i] ?? "";
+            const image = images[i] ?? { src: "" };
+            const media = mediaFraming(o, image.frame ?? o.frame, true).media;
             return el(
               "div",
               {
-                class: image ? "mar-be-image-grid-cell" : "mar-be-image-grid-cell mar-be-image-grid-cell-empty",
-                style: `border-radius:${rem(radius)}`,
+                class: image.src ? "mar-be-image-grid-cell" : "mar-be-image-grid-cell mar-be-image-grid-cell-empty",
+                style: [`border-radius:${rem(radius)}`, framing.box].filter(Boolean).join(";"),
               },
-              image ? [el("img", { src: image, alt: "" })] : [],
+              image.src ? [el("img", { src: image.src, alt: "", style: media || undefined })] : [],
               undefined,
               i,
             );
@@ -134,16 +138,24 @@ export const drawMedia = (kit: DrawKit): Record<string, BlockDraw> => {
   const renderVideo = (env: DrawEnv, block: MarBlock): RenderElement => {
     const src = option(block, "src");
     const height = Number(block.options.height) || 0;
-    return el("div", leafAttrs(env, block, "mar-be-video"), [
-      src
-        ? el("video", {
-            src,
-            controls: true,
-            preload: "metadata",
-            class: block.options.fit === false ? "mar-be-video-auto" : undefined,
-            style: height ? `height:${rem(height)}` : undefined,
-          })
-        : renderEmptyMedia("video"),
+    const framing = mediaFraming(block.options);
+    const framed = !!(framing.box || framing.region);
+    const video = (style: string): RenderElement =>
+      el("video", {
+        src,
+        poster: option(block, "poster") || undefined,
+        controls: true,
+        preload: "metadata",
+        class: block.options.fit === false && !framed ? "mar-be-video-auto" : undefined,
+        style: style || undefined,
+      });
+    const sized = height ? `height:${rem(height)}` : "";
+    return el("div", leafAttrs(env, block, ["mar-be-video", framing.sizeClass].filter(Boolean).join(" ")), [
+      !src
+        ? renderEmptyMedia("video")
+        : framed
+          ? el("div", { class: "mar-be-video-frame", style: [sized, framing.box].filter(Boolean).join(";") || undefined }, [video(framing.media)])
+          : video([sized, framing.media].filter(Boolean).join(";")),
     ]);
   };
 

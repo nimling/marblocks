@@ -12,7 +12,7 @@ export const containersPlugin: MarBlockPlugin = {
   name: "containers",
   shared: [...stylingSettings],
   blocks: {
-    callout: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "info", choices: ["info","success","warn","danger","neutral","tip","note","warning","check","abstract","question","failure","bug","example","quote"] }, { name: "icon", type: "text", default: "info" }], childKinds: FLOW, flow: true },
+    callout: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "variant", type: "choice", default: "info", choices: ["info","success","warn","danger","neutral","tip","note","warning","check","abstract","question","failure","bug","example","quote","highlight"] }, { name: "icon", type: "text", default: "info" }], childKinds: FLOW, flow: true },
     toggle: { category: "layout", role: "nest", contentShape: "slot", settings: [{ name: "open", type: "boolean", default: true }, { name: "summary", type: "text", default: "" }, { name: "background", type: "boolean", default: true }], childKinds: FLOW, flow: true },
     section: { category: "layout", role: "section", templateRoot: true, contentShape: "slot", settings: [{ name: "heading", type: "text", default: "" }, { name: "key", type: "text", default: "" }], edit: "lockBlock", read: "document", childKinds: FLOW, flow: true },
     columnList: { category: "layout", role: "columns", dropWhenEmpty: true, wrapWith: "column", contentShape: "slot", childKinds: ["column"], scaffold: ["column", "column"], flow: true },

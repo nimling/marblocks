@@ -15,6 +15,7 @@ import { makeBlock, makeDocument, contentShapeOf, isTextKind } from "../model/sc
 import { fitBlocks } from "../model/normalize";
 import { specByType, kindByTag, kindByDataType } from "../serialize/domSpec";
 import { inlineOf, parseInlineNode, readAttrs } from "../render/inlineParse";
+import { framingAttrs } from "../plugins/attrs";
 
 type Blocks = Record<BlockId, MarBlock>;
 
@@ -92,6 +93,12 @@ const childIdsOf = (parent: HTMLElement, blocks: Blocks): BlockId[] => {
 const parseImage = (el: HTMLElement, blocks: Blocks): BlockId => {
   const img = (el.tagName.toLowerCase() === "img" ? el : el.querySelector("img")) as HTMLElement | null;
   const heightRaw = img ? parseInt(img.style.height, 10) : NaN;
+  const framing = Object.fromEntries(
+    framingAttrs.flatMap((spec) => {
+      const value = img ? spec.parse(img) : null;
+      return value ? [[spec.name, value]] : [];
+    }),
+  );
   return put(
     blocks,
     makeBlock("image", {
@@ -100,6 +107,7 @@ const parseImage = (el: HTMLElement, blocks: Blocks): BlockId => {
       fit: img?.getAttribute("data-fit") !== "0",
       objectFit: img?.getAttribute("data-object-fit") ?? "cover",
       height: Number.isFinite(heightRaw) ? heightRaw : null,
+      ...framing,
     }),
   );
 };

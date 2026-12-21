@@ -139,6 +139,22 @@ The core sets these on its own elements. A host can override them on `.mar-block
 | `--mar-toc-side-width`, `--mar-toc-side-gutter`, `--mar-toc-side-reserve`, `--mar-toc-scale`, `--mar-toc-depth` | The table of contents |
 | `--mar-page-from`, `--mar-page-count` | Page numbering |
 
+## Media framing
+
+A picture, a video and an image grid take the framing settings their plugin declares: `size`, `aspect`, `frame` and `objectFit`, and a video its `poster`. The shared drawing sets them as css, in the editor and in every reader entry, so Vue, Svelte, React and the element entry draw them alike. A class a block carries is set on the element of the picture too.
+
+| Setting | Drawn as |
+|---|---|
+| `size` | `small` or `medium` sets `mar-be-media-small` or `mar-be-media-medium` on the block, which takes `--mar-media-width-small`, a third of the column by default, or `--mar-media-width-medium`, two thirds. `full`, or no value, takes all of it |
+| `aspect` | A ratio such as `16:9`, or `16/9`, set as the `aspect-ratio` of the frame. The picture or the video fills the frame |
+| `frame` | The region the frame shows, `{ "x", "y", "width", "height" }` as fractions of the picture, with width and height from 0.05 to 1: the shape `MarImage` takes as its `frame` in components-nimtech. It needs an `aspect` or a height. Its left and top edge is the focus, and one divided by its width is the zoom |
+| `objectFit` | `cover` crops the picture to fill its frame, `contain` fits all of it inside |
+| `poster` | The still a video shows before it plays |
+
+The block menu sets the size, the aspect, the focus across and down, and the zoom, which is 1 to 4, of a picture, a video and an image grid. Those controls are in the editor only.
+
+A callout with the `highlight` tone draws on `--mar-highlight-background`, with a bar in `--mar-primary-color`.
+
 ## Overlay classes
 
 The built in overlays of [Overlays](/integration/overlays) carry these classes, so a host restyles them with its own rules. A reader draws two overlays, the tooltip and the mention card, and its stylesheet holds `mar-overlay`, `mar-overlay-tooltip`, `mar-overlay-mentionCard` and `mar-overlay-fixed`. The slash menu, the block menu and their rows are in the editor stylesheet.

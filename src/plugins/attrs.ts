@@ -88,3 +88,24 @@ export const sizeAttrs: AttrSpec[] = [
   numberAttr("height", "data-height"),
 ];
 
+
+/** An object option kept as JSON in one attribute, left out when it is not set. */
+export const jsonAttr = (name: string, attr: string): AttrSpec => ({
+  name,
+  parse: (el) => {
+    try {
+      const value: unknown = JSON.parse(el.getAttribute(attr) || "null");
+      return value && typeof value === "object" ? value : null;
+    } catch {
+      return null;
+    }
+  },
+  render: (value) => (value && typeof value === "object" ? { [attr]: JSON.stringify(value) } : null),
+});
+
+/** The framing settings in the HTML form of a picture, a video and an image grid. */
+export const framingAttrs: AttrSpec[] = [
+  optionalAttr("size", "data-size"),
+  optionalAttr("aspect", "data-aspect"),
+  jsonAttr("frame", "data-frame"),
+];

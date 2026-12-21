@@ -15,6 +15,7 @@ const CALLOUT_TYPES = new Set([
   "bug",
   "example",
   "quote",
+  "highlight",
 ]);
 
 const TAB_MARKER = /^::tab[ \t]+(.+?)[ \t]*$/;

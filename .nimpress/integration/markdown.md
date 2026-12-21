@@ -97,7 +97,7 @@ The reader takes every container nimpress registers. The containers, tabs, cards
 
 ## marblocks fences
 
-A kind its plugin lists in `fenced` writes as a fence named after the kind, with its options as JSON on the opening line. The writer uses colon fences by default and backtick fences with `{ fence: "backtick" }`. Both read back into the same blocks.
+A kind its plugin lists in `fenced` writes as a fence named after the kind, with its options as JSON on the opening line. The writer uses colon fences by default and backtick fences with `{ fence: "backtick" }`. Both read back into the same blocks. An image is written as `![alt](src)`, and as an `image` fence with its options as JSON when its size, aspect, frame or a fit other than cover is set, so those settings read back too.
 
 ```ts
 marDocumentToMarkdown(doc);

@@ -22,6 +22,7 @@ export const emailContainers = (kit: EmailKit): Record<string, EmailWriter> => {
     bug: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
     example: { bg: "#faf5ff", fg: "#7e22ce", border: "#e9d5ff" },
     quote: { bg: PANEL, fg: MUTED, border: BORDER },
+    highlight: { bg: "#eef2ff", fg: "#4338ca", border: "#c7d2fe" },
   };
 
   const calloutEmail = (doc: MarDocument, block: MarBlock, ctx: EmailContext): string => {

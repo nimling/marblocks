@@ -102,6 +102,47 @@ export const readonlyDisplaySetting: BlockSettingDef = {
   description: "How the block is drawn when it is read: as a link or as the full block",
 };
 
+/** How much of the column a picture, a video or an image grid takes. Left out, all of it. */
+export const sizeSetting: BlockSettingDef = {
+  name: "size",
+  type: "choice",
+  group: "render",
+  choices: ["small", "medium", "full"],
+  label: "Size",
+  description: "How much of the column the media takes: a third, two thirds or all of it",
+};
+
+/** The shape of the frame, a ratio of width to height such as `16:9`. Left out, the media keeps its own shape. */
+export const aspectSetting: BlockSettingDef = {
+  name: "aspect",
+  type: "text",
+  group: "render",
+  label: "Aspect",
+  description: "The shape of the frame as width to height, such as 16:9",
+};
+
+/** The region of the picture the frame shows, `{ x, y, width, height }` as fractions of the picture, width and height from 0.05 to 1. It is drawn in a frame with a shape, from `aspect` or a height. */
+export const frameSetting: BlockSettingDef = {
+  name: "frame",
+  type: "json",
+  group: "render",
+  label: "Frame",
+  description: "The region of the picture the frame shows, as fractions of it",
+};
+
+/** The framing settings a picture, a video and an image grid carry. */
+export const framingSettings: BlockSettingDef[] = [sizeSetting, aspectSetting, frameSetting];
+
+/** How the media fills its frame: `cover` crops it to fill the frame, `contain` fits all of it inside. */
+export const objectFitSetting: BlockSettingDef = {
+  name: "objectFit",
+  type: "choice",
+  group: "render",
+  choices: ["cover", "contain"],
+  label: "Fit",
+  description: "Whether the media fills its frame, cropped, or fits inside it whole",
+};
+
 /** What a plugin draws one block with. `children` is the tree of the block's own blocks for a kind that holds blocks, and null for one that does not. A null result lets the base draw the bare element of the kind. */
 export interface BlockDrawArgs {
   env: DrawEnv;

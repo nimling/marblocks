@@ -12,7 +12,8 @@ import { ancestorContentLocked, childBlocks, descendantIds, getBlock, insertBloc
 import { contentShapeOf, getMediaOptions, makeBlock } from "../model/schema";
 import { pluginMenus } from "../plugins";
 import { readsAsLink } from "../render/nodeProps";
-import type { MarMediaKind } from "../types/media.types";
+import { mediaFrame } from "../render/mediaFrame";
+import type { MarMediaFrame, MarMediaKind } from "../types/media.types";
 import { deltaText } from "../model/delta";
 import { cutBlocks, putGuarded, setBlockKind, takeGuarded } from "../ops/blocks";
 import { setListType } from "../ops/lists";
@@ -97,6 +98,8 @@ export interface BlockMenuContext {
   addressField: (current: string, description: string) => BlockOption;
   /** The size options of a picture or a video: scale to fit, the `between` options, taller, shorter, reset and replace. */
   sized: (mediaKind: MarMediaKind, between: BlockOption[]) => BlockOption[];
+  /** The framing options of a picture, a video and an image grid: size, aspect, focus across and down, and zoom. */
+  framing: () => BlockOption[];
   setOption: (patch: Record<string, unknown>) => void;
   setRecord: (patch: Partial<Pick<MarBlock, "edit" | "read" | "inherits">>) => void;
   updateAll: (fn: (b: MarBlock) => MarBlock) => void;
@@ -144,6 +147,32 @@ const lineHeights = ["tight", "normal", "relaxed", "loose"];
 const fontSizes = ["sm", "md", "lg", "xl"];
 const paraPadTops = ["none", "sm", "md", "lg"];
 const OBJECT_FITS = ["cover", "contain", "fill", "none", "scale-down"];
+
+/** The framing choices of a picture, a video and an image grid. The aspect is free when it is left out. */
+const FRAME_SIZES = ["full", "medium", "small"];
+const FRAME_ASPECTS = ["free", "1:1", "4:3", "3:2", "16:9", "9:16"];
+const FRAME_ZOOMS = ["1", "1.5", "2", "3", "4"];
+const FOCUS_VALUES = ["0", "0.5", "1"];
+const FOCUS_X_LABEL: Record<string, string> = { "0": "Left", "0.5": "Center", "1": "Right" };
+const FOCUS_Y_LABEL: Record<string, string> = { "0": "Top", "0.5": "Middle", "1": "Bottom" };
+
+/** The zoom of a region: how many times the picture is enlarged to fill the frame, 1 when no region is set. */
+const zoomOf = (frame: MarMediaFrame | null): number => (frame ? Math.round((1 / frame.width) * 10) / 10 : 1);
+
+/** Where a region sits across or down the picture, 0 at the start, 0.5 in the middle and 1 at the end of the slack. */
+const focusOf = (frame: MarMediaFrame | null, axis: "x" | "y"): number => {
+  if (!frame) return 0.5;
+  const size = axis === "x" ? frame.width : frame.height;
+  const start = axis === "x" ? frame.x : frame.y;
+  return size < 1 ? Math.min(1, Math.max(0, Math.round((start / (1 - size)) * 2) / 2)) : 0.5;
+};
+
+/** The region that zooms the picture by `zoom` around the focus. Null at a zoom of 1, when the picture is shown whole. */
+const frameAt = (zoom: number, focusX: number, focusY: number): MarMediaFrame | null => {
+  if (zoom <= 1) return null;
+  const size = 1 / zoom;
+  return { x: focusX * (1 - size), y: focusY * (1 - size), width: size, height: size };
+};
 const LANGUAGES = [
   "plaintext", "javascript", "typescript", "python", "go", "rust", "java",
   "c", "cpp", "csharp", "ruby", "php", "html", "css", "scss", "json", "yaml",
@@ -534,9 +563,23 @@ export const getBlockOptions = (
     ];
   };
 
+  const framing = (): BlockOption[] => {
+    const frame = mediaFrame(a.frame);
+    const zoom = zoomOf(frame);
+    const focusX = focusOf(frame, "x");
+    const focusY = focusOf(frame, "y");
+    return [
+      pick("Size", "arrows-horizontal", FRAME_SIZES, String(a.size ?? "full"), (v) => setOption({ size: v === "full" ? null : v })),
+      pick("Aspect", "square", FRAME_ASPECTS, String(a.aspect ?? "free"), (v) => setOption({ aspect: v === "free" ? null : v })),
+      pick("Focus across", "arrows-horizontal", FOCUS_VALUES, String(focusX), (v) => setOption({ frame: frameAt(zoom, Number(v), focusY) }), (v) => FOCUS_X_LABEL[v] ?? v),
+      pick("Focus down", "arrow-down", FOCUS_VALUES, String(focusY), (v) => setOption({ frame: frameAt(zoom, focusX, Number(v)) }), (v) => FOCUS_Y_LABEL[v] ?? v),
+      pick("Zoom", "search", FRAME_ZOOMS, String(zoom), (v) => setOption({ frame: frameAt(Number(v), focusX, focusY) }), (v) => `${v}x`),
+    ];
+  };
+
   const menu: BlockMenuContext = {
     engine, blocks, block, blockId, ids, many, merged, a, options, authoring,
-    common, flag, pick, toggle, field, mediaField, coordinatesField, addressField, sized,
+    common, flag, pick, toggle, field, mediaField, coordinatesField, addressField, sized, framing,
     setOption, setRecord, updateAll, dispatchAll, blockText,
     kit: { makeBlock, putBlocks, insertBlock, removeBlock, updateBlock, childBlocks, contentShapeOf, capitalize, fontSizes, fontSizeLabel, FONT_SIZE_META },
   };
@@ -724,6 +767,7 @@ export const getBlockOptions = (
       options.push(
         ...sized("image", [
           pick("Content fit", "expand", OBJECT_FITS, String(a.objectFit ?? "cover"), (v) => setOption({ objectFit: v }), undefined, FIT_META),
+          ...framing(),
           ...(cropped
             ? [{ title: "Reset crop", icon: "refresh", description: "Clear pan and zoom", run: () => setOption({ cropX: 0, cropY: 0, cropScale: 1 }) }]
             : []),

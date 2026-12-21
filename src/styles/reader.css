@@ -1912,6 +1912,12 @@ button.mar-be-empty:not(:disabled):hover {
   --mar-callout-color: var(--mar-surface-600);
 }
 
+.mar-callout-highlight {
+  background: var(--mar-highlight-background);
+  box-shadow: inset 0.1875em 0 0 var(--mar-primary-color);
+  --mar-callout-color: var(--mar-primary-color);
+}
+
 .mar-be-toggle {
   margin: 0.25em 0;
   border-radius: 0.5em;
@@ -2055,11 +2061,19 @@ button.mar-be-empty:not(:disabled):hover {
   text-align: right;
 }
 
+.mar-be-media-small {
+  --mar-media-width: var(--mar-media-width-small, 33.333%);
+}
+
+.mar-be-media-medium {
+  --mar-media-width: var(--mar-media-width-medium, 66.667%);
+}
+
 .mar-be-image-frame {
   position: relative;
   display: inline-block;
   width: 100%;
-  max-width: 100%;
+  max-width: var(--mar-media-width, 100%);
   border-radius: 0.375em;
   overflow: hidden;
   vertical-align: top;
@@ -2085,6 +2099,19 @@ button.mar-be-empty:not(:disabled):hover {
 .mar-be-image-frame-auto img {
   width: auto;
   max-width: 100%;
+}
+
+/* A frame with an aspect takes its height from the ratio, so its picture and its video sit on it, not in the flow. */
+.mar-be-image-frame-shaped img,
+.mar-be-image-grid-cell img,
+.mar-be-video-frame video {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+.mar-be-image-grid-cell {
+  position: relative;
 }
 
 .mar-be-image-grid {
@@ -2122,6 +2149,7 @@ button.mar-be-empty:not(:disabled):hover {
 
 .mar-be-image-grid-grid {
   display: grid;
+  max-width: var(--mar-media-width, 100%);
 }
 
 .mar-be-image-grid-cell {
@@ -2565,7 +2593,7 @@ textarea.mar-be-input-control {
 .mar-be-video video {
   display: inline-block;
   inline-size: 100%;
-  max-inline-size: 100%;
+  max-inline-size: var(--mar-media-width, 100%);
   border-radius: 0.375em;
   background: var(--mar-surface-950);
   vertical-align: top;
@@ -2573,6 +2601,26 @@ textarea.mar-be-input-control {
 
 .mar-be-video video.mar-be-video-auto {
   inline-size: auto;
+}
+
+.mar-be-video-frame {
+  position: relative;
+  display: inline-block;
+  inline-size: 100%;
+  max-inline-size: var(--mar-media-width, 100%);
+  overflow: hidden;
+  border-radius: 0.375em;
+  background: var(--mar-surface-950);
+  vertical-align: top;
+}
+
+.mar-be-video-frame video {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  border-radius: 0;
+  object-fit: cover;
 }
 
 .mar-be-audio {

@@ -9,6 +9,7 @@
   import { blockAttrs, blockTag, readsAsLink, readonlyDisplayOf } from "@/render/nodeProps";
   import { blockReadAs, readerDrawsKind } from "@/plugins";
   import { drawBlockNode } from "@/reader/draw";
+  import { mediaFraming } from "@/render/mediaFrame";
   import type { IconType } from "@/types/icon.types";
   import BlockIcon from "./BlockIcon.svelte";
   import BlockText from "./BlockText.svelte";
@@ -23,7 +24,7 @@
 
   const Checkbox = resolveBlockPart("checkbox")?.component;
 
-  const kit: BlockViewKit = { ctx, BlockIcon, BlockTree, portal, childIds, deltaText, contentShapeOf };
+  const kit: BlockViewKit = { ctx, BlockIcon, BlockTree, portal, childIds, deltaText, contentShapeOf, mediaFraming };
 
   const shape = $derived(contentShapeOf(block));
   const text = $derived(isTextKind(block.kind));

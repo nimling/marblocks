@@ -1,5 +1,5 @@
-import { stylingSettings, type MarBlockPlugin, readonlyDisplaySetting } from "./types";
-import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, roAttr, mediaSrc, urlAttr, displayAttr, sizeAttrs } from "./attrs";
+import { framingSettings, objectFitSetting, stylingSettings, type MarBlockPlugin, readonlyDisplaySetting } from "./types";
+import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, roAttr, mediaSrc, urlAttr, displayAttr, sizeAttrs, framingAttrs } from "./attrs";
 import { drawMedia } from "./media/draw";
 import { mediaAssetOptions, mediaReadAs, mediaViewOptions } from "./media/hooks";
 import { mediaMarkdown } from "./media/markdown";
@@ -11,7 +11,7 @@ export const mediaPlugin: MarBlockPlugin = {
   name: "media",
   shared: [...stylingSettings],
   blocks: {
-    video: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "height", type: "number", default: null }, { name: "autoplay", type: "boolean", default: false }, readonlyDisplaySetting], flow: true },
+    video: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "height", type: "number", default: null }, { name: "autoplay", type: "boolean", default: false }, { name: "poster", type: "url", label: "Poster", description: "The still shown before the video plays" }, objectFitSetting, ...framingSettings, readonlyDisplaySetting], flow: true },
     audio: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "title", type: "text", default: "" }, { name: "description", type: "text", default: "" }, { name: "layout", type: "choice", default: "large", choices: ["large","full","card","slim","compact","meta","mini"] }, { name: "cover", type: "url", default: "" }, { name: "waveform", type: "list", default: [] }, { name: "autoplay", type: "boolean", default: false }, readonlyDisplaySetting], flow: true },
     pdf: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "name", type: "text", default: null }, { name: "fullWidth", type: "boolean", default: true }, { name: "height", type: "number", default: null }, readonlyDisplaySetting], flow: true },
     file: { category: "data", contentShape: "delta", settings: [{ name: "assetId", type: "text", default: null }, { name: "name", type: "text", default: "File" }, { name: "url", type: "url", default: null }, { name: "mimeType", type: "text", default: "" }, readonlyDisplaySetting], flow: true },
@@ -19,7 +19,7 @@ export const mediaPlugin: MarBlockPlugin = {
     bookmark: { category: "data", contentShape: "delta", settings: [{ name: "url", type: "url", default: null }, { name: "display", type: "choice", default: null, choices: ["card","inline"] }, readonlyDisplaySetting], flow: true },
     linkPreview: { category: "data", contentShape: "delta", settings: [{ name: "url", type: "url", default: null }, { name: "display", type: "choice", default: null, choices: ["card","inline"] }, readonlyDisplaySetting], flow: true },
     map: { category: "data", contentShape: "delta", settings: [{ name: "lat", type: "number", default: 59.9139 }, { name: "lng", type: "number", default: 10.7522 }, { name: "zoom", type: "number", default: 13 }, { name: "label", type: "text", default: "" }, { name: "address", type: "text", default: "" }, { name: "variant", type: "choice", default: "inline", choices: ["inline","card"] }, { name: "interactive", type: "boolean", default: false }], flow: true },
-    imageGrid: { category: "data", contentShape: "delta", text: true, settings: [{ name: "images", type: "list", default: [] }, { name: "columns", type: "number", default: 3 }, { name: "rows", type: "number", default: 2 }, { name: "gap", type: "number", default: 0 }, { name: "radius", type: "number", default: 0 }, { name: "showTitle", type: "boolean", default: true }, { name: "titleSize", type: "choice", default: "md", choices: ["sm","md","lg","xl"] }], flow: true },
+    imageGrid: { category: "data", contentShape: "delta", text: true, settings: [{ name: "images", type: "list", default: [] }, { name: "columns", type: "number", default: 3 }, { name: "rows", type: "number", default: 2 }, { name: "gap", type: "number", default: 0 }, { name: "radius", type: "number", default: 0 }, { name: "showTitle", type: "boolean", default: true }, { name: "titleSize", type: "choice", default: "md", choices: ["sm","md","lg","xl"] }, objectFitSetting, ...framingSettings], flow: true },
     meetingNotes: { category: "data", contentShape: "delta", settings: [{ name: "recId", type: "text", default: null }, { name: "transcript", type: "text", default: "" }], flow: true },
   },
   html: [
@@ -33,6 +33,9 @@ export const mediaPlugin: MarBlockPlugin = {
         boolAttr("fit", "data-fit", true),
         numberAttr("height", "data-height"),
         boolAttr("autoplay", "data-autoplay", false),
+        optionalAttr("poster", "data-poster"),
+        optionalAttr("objectFit", "data-object-fit"),
+        ...framingAttrs,
       ],
     },
     {
@@ -137,6 +140,8 @@ export const mediaPlugin: MarBlockPlugin = {
         numberAttr("radius", "data-radius"),
         boolAttr("showTitle", "data-show-title", true),
         dataAttr("titleSize", "data-title-size", "md", true),
+        optionalAttr("objectFit", "data-object-fit"),
+        ...framingAttrs,
       ],
     },
     {

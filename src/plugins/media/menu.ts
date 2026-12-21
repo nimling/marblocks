@@ -18,8 +18,15 @@ const DISPLAY_META: ChoiceMeta = {
 export const mediaMenu: BlockMenuHook[] = [
   {
     kinds: ["video"],
-    build: ({ options, a, toggle, flag, setOption, sized }) => {
-      options.push(...sized("video", [toggle("Autoplay", "refresh", flag("autoplay", !!a.autoplay), "On", "Off", (next) => setOption({ autoplay: next }))]));
+    build: ({ options, a, toggle, flag, pick, setOption, sized, framing, mediaField }) => {
+      options.push(
+        ...sized("video", [
+          toggle("Autoplay", "refresh", flag("autoplay", !!a.autoplay), "On", "Off", (next) => setOption({ autoplay: next })),
+          mediaField("image", "Poster", String(a.poster ?? ""), "poster"),
+          pick("Content fit", "expand", ["cover", "contain"], String(a.objectFit ?? "cover"), (v) => setOption({ objectFit: v })),
+          ...framing(),
+        ]),
+      );
     },
   },
   {
@@ -209,7 +216,7 @@ export const mediaMenu: BlockMenuHook[] = [
   {
     kinds: ["imageGrid"],
     build: (ctx) => {
-      const { options, a, flag, pick, toggle, setOption } = ctx;
+      const { options, a, flag, pick, toggle, setOption, framing } = ctx;
       const { capitalize, fontSizes, fontSizeLabel, FONT_SIZE_META } = ctx.kit;
       const gridColumns = Math.min(6, Math.max(1, Number(a.columns) || 3));
       const gridRows = Math.min(6, Math.max(1, Number(a.rows) || 2));
@@ -265,6 +272,8 @@ export const mediaMenu: BlockMenuHook[] = [
           (v) => fontSizeLabel[v] ?? capitalize(v),
           FONT_SIZE_META,
         ),
+        pick("Content fit", "expand", ["cover", "contain"], String(a.objectFit ?? "cover"), (v) => setOption({ objectFit: v })),
+        ...framing(),
       );
     },
   },

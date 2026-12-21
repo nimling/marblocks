@@ -7,6 +7,7 @@ import { childIds } from "../model/tree";
 import { deltaText } from "../model/delta";
 import { blockReadAs, pluginDrawFactories, type BlockDraw } from "../plugins";
 import { blockAttrs, blockTag, headingMeta } from "./nodeProps";
+import { mediaFraming } from "./mediaFrame";
 import {
   el,
   icon,
@@ -94,26 +95,31 @@ export const renderImage = (env: DrawEnv, block: MarBlock): RenderElement => {
   const o = block.options;
   const src = option(block, "src");
   const height = Number(o.height) || 0;
+  const framing = mediaFraming(o);
   const cropX = Number(o.cropX ?? 0);
   const cropY = Number(o.cropY ?? 0);
   const cropScale = Number(o.cropScale ?? 1);
   const cropped = cropX !== 0 || cropY !== 0 || cropScale !== 1;
   const frame = [
     "mar-be-image-frame",
-    o.fit === false ? "mar-be-image-frame-auto" : "",
-    cropped || height ? "mar-be-image-frame-cropped" : "",
+    o.fit === false && !framing.box && !framing.region ? "mar-be-image-frame-auto" : "",
+    cropped || height || framing.box ? "mar-be-image-frame-cropped" : "",
+    framing.box ? "mar-be-image-frame-shaped" : "",
   ]
     .filter(Boolean)
     .join(" ");
+  const box = [height ? `height:${rem(height)}` : "", framing.box].filter(Boolean).join(";");
   return el(
     "div",
-    leafAttrs(env, block, `mar-be-image mar-be-image-${String(o.align ?? "center")}`),
+    leafAttrs(env, block, ["mar-be-image", `mar-be-image-${String(o.align ?? "center")}`, framing.sizeClass].filter(Boolean).join(" ")),
     [
       src
-        ? el("div", { class: frame, style: height ? `height:${rem(height)}` : undefined }, [
+        ? el("div", { class: frame, style: box || undefined }, [
             el("img", {
               src,
-              style: `object-fit:${String(o.objectFit ?? "cover")};transform:translate(${rem(cropX)}, ${rem(cropY)}) scale(${cropScale})`,
+              style: framing.region
+                ? framing.media
+                : `object-fit:${String(o.objectFit ?? "cover")};transform:translate(${rem(cropX)}, ${rem(cropY)}) scale(${cropScale})`,
               draggable: "false",
               alt: option(block, "alt"),
               title: o.title ? String(o.title) : undefined,
@@ -197,6 +203,7 @@ export interface DrawKit {
   hostData: typeof hostData;
   putHostData: typeof putHostData;
   countdownDrawn: typeof countdownDrawn;
+  mediaFraming: typeof mediaFraming;
   teaserLimit: typeof ARTICLE_TEASER_LIMIT;
 }
 
@@ -217,6 +224,7 @@ export const drawKit: DrawKit = {
   hostData,
   putHostData,
   countdownDrawn,
+  mediaFraming,
   teaserLimit: ARTICLE_TEASER_LIMIT,
 };
 

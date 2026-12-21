@@ -1,5 +1,27 @@
-import { stylingSettings, type BlockSettingDef, type MarBlockPlugin } from "./types";
-import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr } from "./attrs";
+import { framingSettings, stylingSettings, type BlockSettingDef, type MarBlockPlugin } from "./types";
+import { dataAttr, passAttr, optionalAttr, boolAttr, omitBoolAttr, numberAttr, framingAttrs } from "./attrs";
+import type { MarBlock } from "../model/types";
+import type { MarkdownHooks } from "../formats/markdownHooks";
+
+/** Whether a setting holds a value, so a null or an empty one is left out. */
+const isSet = (value: unknown): boolean => value !== undefined && value !== null && value !== "";
+
+/** Whether a picture carries a setting that a plain Markdown image cannot hold: its size, its aspect, the region it shows or a fit other than cover. */
+const isFramed = (block: MarBlock): boolean =>
+  isSet(block.options.size) ||
+  isSet(block.options.aspect) ||
+  isSet(block.options.frame) ||
+  (isSet(block.options.objectFit) && block.options.objectFit !== "cover");
+
+/** An image is the plain `![alt](src)` form, and a fence with its options as JSON when one of those settings is set. */
+const standardMarkdown: MarkdownHooks = {
+  write: {
+    image: {
+      natural: (block, kit) => (isFramed(block) ? kit.wrap("image", JSON.stringify(block.options), "") : null),
+    },
+  },
+  fence: ({ name, info }, kit) => (name === "image" ? kit.makeBlock("image", kit.json(info)) : null),
+};
 
 const FLOW = "flow" as const;
 
@@ -33,7 +55,7 @@ export const standardPlugin: MarBlockPlugin = {
     html: { category: "data", contentShape: "delta", settings: [{ name: "html", type: "text", default: "" }, { name: "source", type: "boolean", default: false }], flow: true },
     horizontalRule: { category: "shape", contentShape: "none", flow: true },
     guarded: { category: "data", contentShape: "none", edit: "lockContent" },
-    image: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "objectFit", type: "choice", default: "cover", choices: ["cover","contain","fill","none","scale-down"] }, { name: "height", type: "number", default: null }, { name: "cropX", type: "number", default: 0 }, { name: "cropY", type: "number", default: 0 }, { name: "cropScale", type: "number", default: 1 }], flow: true },
+    image: { category: "data", contentShape: "delta", settings: [{ name: "src", type: "url", default: "" }, { name: "align", type: "choice", default: "center", choices: ["left","center","right"] }, { name: "fit", type: "boolean", default: true }, { name: "objectFit", type: "choice", default: "cover", choices: ["cover","contain","fill","none","scale-down"] }, { name: "height", type: "number", default: null }, { name: "cropX", type: "number", default: 0 }, { name: "cropY", type: "number", default: 0 }, { name: "cropScale", type: "number", default: 1 }, ...framingSettings], flow: true },
     table: { category: "layout", contentShape: "slot", settings: [{ name: "align", type: "choice", default: "left", choices: ["left","center","right"] }, { name: "fullWidth", type: "boolean", default: false }, { name: "textAlign", type: "choice", default: "left", choices: ["left","center","right"] }], childKinds: ["tableRow"], flow: true },
     tableRow: { category: "layout", contentShape: "slot", childKinds: ["tableHeader","tableCell"] },
     tableHeader: { category: "layout", contentShape: "slot", settings: [{ name: "colspan", type: "number", default: 1 }, { name: "rowspan", type: "number", default: 1 }], childKinds: FLOW },
@@ -116,6 +138,7 @@ export const standardPlugin: MarBlockPlugin = {
         numberAttr("cropX", "data-crop-x"),
         numberAttr("cropY", "data-crop-y"),
         numberAttr("cropScale", "data-crop-scale"),
+        ...framingAttrs,
       ],
     },
     {
@@ -140,6 +163,7 @@ export const standardPlugin: MarBlockPlugin = {
     },
   ],
   fenced: ["titleBlock", "guarded"],
+  markdown: standardMarkdown,
   viewOptions: { image: (c) => ({ requestMedia: c.requestMedia }) },
 };
 

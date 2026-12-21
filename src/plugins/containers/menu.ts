@@ -3,7 +3,7 @@ import type { ReadMode } from "../../model/types";
 
 const calloutVariants = [
   "info", "success", "warn", "danger", "neutral",
-  "tip", "note", "warning", "check", "abstract", "question", "failure", "bug", "example", "quote",
+  "tip", "note", "warning", "check", "abstract", "question", "failure", "bug", "example", "quote", "highlight",
 ];
 const calloutIcons: Record<string, string> = {
   info: "info",
@@ -21,6 +21,7 @@ const calloutIcons: Record<string, string> = {
   bug: "code",
   example: "chevron-right",
   quote: "bookmark",
+  highlight: "sparkles",
 };
 const CALLOUT_META: ChoiceMeta = {
   info: { icon: "info", desc: "Information" },
@@ -38,6 +39,7 @@ const CALLOUT_META: ChoiceMeta = {
   bug: { icon: "code", desc: "Bug" },
   example: { icon: "chevron-right", desc: "Example" },
   quote: { icon: "bookmark", desc: "Quote" },
+  highlight: { icon: "sparkles", desc: "Highlight" },
 };
 const readModes = ["document", "section"];
 const readModeLabel: Record<string, string> = {

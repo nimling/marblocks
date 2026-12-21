@@ -4,6 +4,7 @@ import { childIds } from "../model/tree";
 import { contentShapeOf, isTextKind } from "../model/schema";
 import { specByType } from "../serialize/domSpec";
 import { escapeAttr, escapeText, renderAttrs, serializeInline } from "../render/inline";
+import { framingAttrs } from "../plugins/attrs";
 
 export { escapeAttr, escapeText, mentionDeclared, renderAttrs, serializeInline } from "../render/inline";
 
@@ -14,7 +15,7 @@ const serializeImage = (block: MarBlock): string => {
   parts.push(`data-fit="${o.fit === false ? "0" : "1"}"`);
   parts.push(`data-object-fit="${escapeAttr(String(o.objectFit ?? "cover"))}"`);
   const style = o.height ? ` style="height:${Number(o.height)}px"` : "";
-  return `<div class="mar-image"><img ${parts.join(" ")}${style}></div>`;
+  return `<div class="mar-image"><img ${parts.join(" ")}${style}${renderAttrs(o, framingAttrs)}></div>`;
 };
 
 const serializeCodeBlock = (block: MarBlock): string => {

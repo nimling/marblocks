@@ -1,6 +1,7 @@
 import type { EmailKit, EmailWriter } from "../../formats/emailHooks";
 import type { MarBlock } from "../../model/types";
 import type { EmailContext } from "../../formats/emailHooks";
+import { gridImage } from "./images";
 
 /** The email of the media kinds. */
 export const emailMedia = (kit: EmailKit): Record<string, EmailWriter> => {
@@ -24,7 +25,7 @@ export const emailMedia = (kit: EmailKit): Record<string, EmailWriter> => {
   };
 
   const imageGridEmail = (block: MarBlock): string => {
-    const images = listOption(block, "images").map(String).filter(Boolean);
+    const images = listOption(block, "images").map((entry) => gridImage(entry).src).filter(Boolean);
     const caption = captionOf(block);
     if (!images.length) return caption ? shell(caption, "margin:0 0 16px 0;") : "";
     const columns = Math.max(1, numberOption(block, "columns") || 1);
