@@ -26,6 +26,24 @@ describe("the Svelte reader", () => {
     host.remove();
   });
 
+  it("draws the figures of a metrics block and the values of a facts block", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const metrics = makeBlock("metrics", { items: [{ value: "98%", label: "Uptime" }] });
+    const facts = makeBlock("facts", { title: "Model card", items: [{ label: "Founded", value: "2019" }] });
+    const app = mount(MarBlockReader, {
+      target: host,
+      props: { value: makeDocument([metrics.id, facts.id], { [metrics.id]: metrics, [facts.id]: facts }), contentType: "json" } as never,
+    });
+    await vi.waitFor(() => {
+      flushSync();
+      expect(host.querySelector(".mar-be-metric-value")?.textContent).toBe("98%");
+      expect(host.querySelector(".mar-be-facts-title")?.textContent).toBe("Model card");
+      expect(host.querySelector("dl.mar-be-facts-list dd")?.textContent).toBe("2019");
+    });
+    unmount(app);
+    host.remove();
+  });
+
   it("draws a document read only", async () => {
     const host = document.body.appendChild(document.createElement("div"));
     const opened: MountedReader["opened"] = [];

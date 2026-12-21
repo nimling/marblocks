@@ -172,6 +172,7 @@ export const containersPlugin: MarBlockPlugin = {
   menu: containersMenu,
   slash: containersSlash,
   email: emailContainers,
+  readerDraws: { metrics: () => true, facts: () => true },
   fenced: ["toggle","section","columnList","column","features","feature","actions","metrics","facts","cards","codeGroup","tabs","component"],
 };
 
